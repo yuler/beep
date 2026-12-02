@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v7.0.1
 
       - name: Dokploy Compose Deployment
-        uses: benbristow/dokploy-deploy-action@0.2.2
+        uses: benbristow/dokploy-deploy-action@0.3.0
         with:
           api_token: ${{ secrets.DOKPLOY_API_KEY }}
           dokploy_url: ${{ secrets.DOKPLOY_URL }}
