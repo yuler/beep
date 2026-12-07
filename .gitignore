@@ -78,3 +78,9 @@ bin/beep
 docs/superpowers
 docs/todos
 docs/reviews
+
+# iOS local signing
+apps/ios/Signing.xcconfig
+apps/ios/*.xcodeproj
+apps/ios/*.xcworkspace
+apps/ios/DerivedData/

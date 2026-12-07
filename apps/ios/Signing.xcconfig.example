@@ -1,0 +1,3 @@
+// Copy to Signing.xcconfig (gitignored) and set your Apple Team ID for local iPhone builds.
+CODE_SIGN_STYLE = Automatic
+DEVELOPMENT_TEAM =
