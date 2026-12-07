@@ -26,5 +26,6 @@ Default API base: `https://beep.yuler.cc` (Mode B same-origin `/api/v1`). Overri
 
 ## TestFlight
 
-See `.github/workflows/ios-release.yml` and yuler/brain `workflows/ios-testflight.md`.
+See `.github/workflows/ios-release.yml` and `./scripts/setup-testflight.sh`.
+Copy `.env.ios.example` to `.env.ios` (gitignored), then run `./scripts/setup-testflight.sh check`.
 Bundle ID: `cc.yuler.beep`.

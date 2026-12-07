@@ -12,6 +12,7 @@ pnpm-debug.log*
 .env*
 !.env.example
 !.env.dokploy.example
+!.env.ios.example
 
 # OS files
 .DS_Store
