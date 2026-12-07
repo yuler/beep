@@ -1,6 +1,6 @@
 # Notification Channel System
 
-The **Channel** system is Beep's notification delivery infrastructure. A Channel is one user-owned destination row. Kinds today: CLI (`beep up`), [Web Push](web-push.md), and email (webhook is planned, not implemented yet). Terms: [`TERMS.md`](../TERMS.md).
+The **Channel** system is Beep's notification delivery infrastructure. A Channel is one user-owned destination row. Kinds today: CLI (`beep up`), [Web Push](web-push.md), email, and iOS (APNs via the Beep iOS app). Webhook is planned, not implemented yet. Terms: [`TERMS.md`](../TERMS.md).
 
 ---
 
@@ -13,6 +13,7 @@ flowchart TD
     Router -->|Email| Mail[BeepMailer]
     Router -->|WebPush| FCM[WebPush Protocol]
     Router -->|CLI Channel| CliInbox[CLI Channel Queue]
+    Router -->|iOS| APNs[APNs]
   end
 
   subgraph Host ["Beep CLI: beep up"]
@@ -38,12 +39,12 @@ flowchart TD
 
 ### Class Hierarchy & Separation
 - **`Channel` (`core/app/models/channel.rb`)**: Core destination entity (`account_id`, `user_id`, `kind`, `name`, `token`, `status`, `config`). Delegates delivery and validation to strategy handlers via `Channel#handler`.
-- **`Channel::Handlers::*` (`core/app/models/channel/handlers/`)**: Protocol adapters implementing delivery and validation (`Handlers::Cli`, `Handlers::Email`, `Handlers::WebPush`, `Handlers::Webhook`).
+- **`Channel::Handlers::*` (`core/app/models/channel/handlers/`)**: Protocol adapters implementing delivery and validation (`Handlers::Cli`, `Handlers::Email`, `Handlers::WebPush`, `Handlers::Ios`, `Handlers::Webhook`).
 - **`Channel::Authorization` (`core/app/models/channel/authorization.rb`)**: RFC 8628 Device Authorization pairing records.
 - **`Channel::Delivery` (`core/app/models/channel/delivery.rb`)**: Delivery status and inbox pull queue records.
 
 ### Database Tables
-- **`channels`**: `account_id`, `user_id`, `kind` (`cli`, `email`, `web_push`; `webhook` planned, not implemented), `name`, `token` (CLI token / `beep_ct_`), `status` (`active`, `disabled`), `config`, `last_seen_at`.
+- **`channels`**: `account_id`, `user_id`, `kind` (`cli`, `email`, `web_push`, `ios`; `webhook` planned, not implemented), `name`, `token` (channel token / `beep_ct_`), `status` (`active`, `disabled`), `config`, `last_seen_at`.
 - **`channel_authorizations`**: `account_id`, `user_id`, `channel_id`, `device_code`, `user_code`, `channel_name`, `status` (`pending`, `approved`, `access_denied`, `expired`), `expires_at`, `last_polled_at` (RFC 8628 OAuth 2.0 Device Flow).
 - **`channel_deliveries`**: `beep_run_id`, `channel_id`, `status` (`pending` → `claimed` → `succeeded` / `failed` / `expired`), `payload` (JSON), `expires_at`.
 
@@ -154,13 +155,25 @@ esac
 
 ---
 
-## 7. Future / Multi-Platform Roadmap
+## 7. iOS Channel (`kind=ios`)
+
+Native SwiftUI client in [`apps/ios/`](../../apps/ios/) (“Beep Up”). Delivery uses APNs token authentication (`.p8`), not pull/long-poll.
+
+1. App requests device authorization: `POST /api/v1/channels/ios/authorizations`.
+2. User approves on the existing web device page (`/device/channel?code=…`) — the authorization row stores `kind=ios`, so approval creates an iOS Channel.
+3. App polls `POST /api/v1/channels/ios/authorizations/token`, stores `beep_ct_…` in Keychain.
+4. App registers the APNs device token: `POST /api/v1/channels/ios/device_token` (Bearer / `X-Channel-Token`).
+5. Core delivers `beep.fired` / `channel.test` via APNs; inbox history is available at `GET /api/v1/channels/ios/inbox`.
+
+Env (core): `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC` / `APNS_BUNDLE_ID` (`cc.yuler.beep`), `APNS_KEY_PATH` or `APNS_KEY_P8` / `APNS_KEY_BASE64`, `APNS_ENVIRONMENT` (`sandbox` / `production`).
+
+## 8. Future / Multi-Platform Roadmap
 
 The primary motivation for establishing the **Channel** abstraction is extensibility: the core scheduling engine remains completely platform-agnostic, while new notification targets and client endpoints can be plugged in as first-class adapters:
 
-- **Mobile** (`kind=ios` / `kind=android`, planned):
-  - **iOS**: Native APNs Push, Live Activities, and critical alerts.
-  - **Android**: FCM / UnifiedPush / local background services.
+- **Mobile**:
+  - **iOS**: Shipped as `kind=ios` (APNs). Live Activities / critical alerts can come later.
+  - **Android** (`kind=android`, planned): FCM / UnifiedPush / local background services.
 - **Desktop** (`kind=desktop`, planned; not Beep CLI / `beep up`):
   - Native apps: macOS Menu Bar, Windows Tray, Linux App (Omarchy GUI).
 - **Third-Party Integrations**:
