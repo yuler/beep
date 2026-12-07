@@ -1,5 +1,5 @@
 class User < ApplicationRecord
-  NOTIFICATION_CHANNELS = %w[ email web_push cli ].freeze
+  NOTIFICATION_CHANNELS = %w[ email web_push cli ios ].freeze
   DEFAULT_NOTIFICATION_CHANNELS = %w[ email ].freeze
 
   include Role

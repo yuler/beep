@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_09_20_172500) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_07_012139) do
   create_table "account_charges", id: :uuid, force: :cascade do |t|
     t.uuid "account_id", null: false
     t.uuid "subscription_id"
@@ -253,6 +253,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_09_20_172500) do
     t.string "device_code", null: false
     t.string "user_code", null: false
     t.string "channel_name"
+    t.string "kind", default: "cli", null: false
     t.string "status", default: "pending", null: false
     t.datetime "expires_at", null: false
     t.datetime "last_polled_at"

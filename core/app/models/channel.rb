@@ -1,11 +1,12 @@
 class Channel < ApplicationRecord
   TOKEN_PREFIX = "beep_ct_" # ct = channel token
   NAME_MAX_LENGTH = 80
-  KINDS = %w[ email cli web_push webhook ].freeze
+  KINDS = %w[ email cli web_push webhook ios ].freeze
   Cli = Handlers::Cli
   Email = Handlers::Email
   WebPush = Handlers::WebPush
   Webhook = Handlers::Webhook
+  Ios = Handlers::Ios
 
   PERMITTED_ENDPOINT_HOSTS = Handlers::WebPush::PERMITTED_ENDPOINT_HOSTS
 
@@ -19,7 +20,8 @@ class Channel < ApplicationRecord
 
   has_secure_token prefix: TOKEN_PREFIX
 
-  store_accessor :config, :endpoint, :p256dh_key, :auth_key, :user_agent
+  store_accessor :config, :endpoint, :p256dh_key, :auth_key, :user_agent,
+    :device_token, :apns_environment, :app_version, :system_version
 
   normalizes :name, with: ->(value) { value&.strip.presence }
 
@@ -30,9 +32,14 @@ class Channel < ApplicationRecord
 
   scope :active_cli, -> { active.cli }
   scope :for_endpoint, ->(ep) { where("json_extract(config, '$.endpoint') = ?", ep) }
+  scope :for_device_token, ->(token) { where("json_extract(config, '$.device_token') = ?", token) }
 
   def self.upsert_web_push_for!(user, attributes)
     Handlers::WebPush.upsert_for!(user, attributes)
+  end
+
+  def self.upsert_ios_for!(user, attributes)
+    Handlers::Ios.upsert_for!(user, attributes)
   end
 
   ONLINE_TIMEOUT = 5.minutes

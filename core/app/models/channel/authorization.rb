@@ -17,13 +17,14 @@ class Channel::Authorization < ApplicationRecord
   validates :device_code, presence: true, uniqueness: true
   validates :user_code, presence: true, uniqueness: true
   validates :expires_at, presence: true
+  validates :kind, presence: true, inclusion: { in: %w[cli ios] }
 
   scope :active, -> { where(status: "pending").where("expires_at > ?", Time.current) }
 
-  def self.create_request!(channel_name: nil)
+  def self.create_request!(channel_name: nil, kind: "cli")
     retries = 3
     begin
-      create!(channel_name: channel_name.presence)
+      create!(channel_name: channel_name.presence, kind: kind.to_s)
     rescue ActiveRecord::RecordNotUnique
       retries -= 1
       retries >= 0 ? retry : raise
@@ -43,10 +44,12 @@ class Channel::Authorization < ApplicationRecord
     with_lock do
       return false if expired? || status != "pending"
 
-      target_name = name.presence || channel_name.presence || "CLI Channel"
+      channel_kind = kind.presence || "cli"
+      default_name = channel_kind == "ios" ? "iOS Device" : "CLI Channel"
+      target_name = name.presence || channel_name.presence || default_name
       new_channel = user.account.channels.create!(
         user: user,
-        kind: "cli",
+        kind: channel_kind,
         name: target_name
       )
 
