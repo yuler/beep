@@ -73,7 +73,7 @@ function AccountChannelDeviceAuthPage() {
 			try {
 				const info = await verifyDeviceCode(account.slug, cleaned);
 				setAuthInfo(info);
-				setChannelName(info.channel_name || "CLI Device");
+				setChannelName(info.channel_name || (info.kind === "ios" ? "iOS Device" : "CLI Device"));
 				setStatus("verified");
 				void navigate({ search: {}, replace: true });
 			} catch (err) {

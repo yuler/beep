@@ -5,6 +5,7 @@ import {
 } from "@tanstack/react-router";
 
 import { ChannelManagementSettings } from "@/components/settings/channel-management-settings";
+import { IosChannelSettings } from "@/components/settings/ios-channel-settings";
 import { NotificationChannelSettings } from "@/components/settings/notification-channel-settings";
 import { WebPushSettings } from "@/components/settings/web-push-settings";
 import { m } from "@/locale/paraglide/messages";
@@ -38,6 +39,7 @@ function ChannelSettingsPage() {
 				onChanged={() => router.invalidate()}
 			/>
 			<ChannelManagementSettings slug={slug} />
+			<IosChannelSettings slug={slug} />
 			<WebPushSettings slug={slug} />
 		</div>
 	);
