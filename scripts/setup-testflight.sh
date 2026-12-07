@@ -180,7 +180,7 @@ cmd_init_app() {
     --sku "$APP_SKU" \
     --primary-locale "$PRIMARY_LOCALE" \
     --platform IOS \
-    --confirm
+    --if-exists skip
 
   echo ""
   echo "Next: record the created App ID and run:"
