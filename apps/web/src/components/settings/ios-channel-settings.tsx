@@ -105,9 +105,13 @@ export function IosChannelSettings({ slug }: { slug: string }) {
 					</p>
 				) : null}
 				{loading ? (
-					<p className="text-sm text-muted-foreground">{m.channels_loading()}</p>
+					<p className="text-sm text-muted-foreground">
+						{m.channels_loading()}
+					</p>
 				) : channels.length === 0 ? (
-					<p className="text-sm text-muted-foreground">{m.channels_ios_empty()}</p>
+					<p className="text-sm text-muted-foreground">
+						{m.channels_ios_empty()}
+					</p>
 				) : (
 					<ul className="flex flex-col gap-3">
 						{channels.map((ch) => (
@@ -143,7 +147,9 @@ export function IosChannelSettings({ slug }: { slug: string }) {
 											<Send className="size-3.5" />
 										)}
 										<span>
-											{testSentId === ch.id ? m.channels_sent() : m.channels_test()}
+											{testSentId === ch.id
+												? m.channels_sent()
+												: m.channels_test()}
 										</span>
 									</Button>
 									<Button
