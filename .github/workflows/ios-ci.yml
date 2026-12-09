@@ -25,7 +25,8 @@ permissions:
 jobs:
   ios-test:
     name: iOS Test & Build
-    runs-on: macos-latest
+    # External fork PRs always use hosted runners. Same-repo jobs honor CI_USE_SELF_HOSTED_MAC.
+    runs-on: ${{ vars.CI_USE_SELF_HOSTED_MAC == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","ARM64","beep"]') || 'xcode-27' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -33,7 +34,22 @@ jobs:
           fetch-tags: true
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v xcodegen >/dev/null 2>&1; then
+            echo "Using preinstalled xcodegen: $(command -v xcodegen)"
+            exit 0
+          fi
+          XCODEGEN_VERSION="2.48.0"
+          CACHE_DIR="${RUNNER_TOOL_CACHE:-$RUNNER_TEMP}/xcodegen/$XCODEGEN_VERSION"
+          if [[ ! -x "$CACHE_DIR/xcodegen/bin/xcodegen" ]]; then
+            mkdir -p "$CACHE_DIR"
+            curl -fsSL --retry 3 --retry-delay 2 -o "$RUNNER_TEMP/xcodegen.zip" \
+              "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+            unzip -qo "$RUNNER_TEMP/xcodegen.zip" -d "$CACHE_DIR"
+          fi
+          echo "$CACHE_DIR/xcodegen/bin" >> "$GITHUB_PATH"
 
       - name: Prepare unsigned signing config
         run: cp apps/ios/Signing.xcconfig.example apps/ios/Signing.xcconfig
@@ -64,5 +80,10 @@ jobs:
             -scheme Beep \
             -configuration Debug \
             -destination "platform=iOS Simulator,id=$SIM_ID" \
+            -derivedDataPath "$RUNNER_WORKSPACE/_derivedData" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
+
+      - name: Shutdown simulators
+        if: always()
+        run: xcrun simctl shutdown all >/dev/null 2>&1 || true
