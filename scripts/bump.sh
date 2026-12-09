@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Bump Beep version across all components.
+# Legacy: bump Beep VERSION file and optionally tag.
+#
+# Prefer merge-to-main auto-release (`.github/workflows/release.yml`):
+# default patch bump; put [minor] / [major] in the PR/commit body when needed.
 #
 # Usage:
 #   ./scripts/bump.sh              # interactive (gum choose)

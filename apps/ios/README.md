@@ -30,6 +30,7 @@ Read and deleted state is stored only on this device. Deliveries received before
 
 ## TestFlight
 
-See `.github/workflows/ios-release.yml` and `./scripts/setup-testflight.sh`.
-Copy `.env.ios.example` to `.env.ios` (gitignored), then run `./scripts/setup-testflight.sh check`.
+Merges to `main` that change `apps/ios/**` (or related scripts) are released by [`.github/workflows/release.yml`](../../.github/workflows/release.yml): auto tag → GitHub Release → [`.github/workflows/ios-release.yml`](../../.github/workflows/ios-release.yml) upload.
+
+Manual: Actions → **Release** (or **iOS TestFlight**). Setup: `./scripts/setup-testflight.sh` (see `.env.ios.example`).
 Bundle ID: `cc.yuler.beep`.
