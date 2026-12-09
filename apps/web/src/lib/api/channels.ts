@@ -72,6 +72,7 @@ export async function testChannel(
 export interface DeviceAuthInfo {
 	user_code: string;
 	channel_name: string | null;
+	kind?: string;
 	status: string;
 	expires_in: number;
 }

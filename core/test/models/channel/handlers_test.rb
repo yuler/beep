@@ -6,6 +6,7 @@ class Channel::HandlersTest < ActiveSupport::TestCase
     assert_equal Channel::Handlers::Email, Channel::Handlers.for("email")
     assert_equal Channel::Handlers::WebPush, Channel::Handlers.for("web_push")
     assert_equal Channel::Handlers::Webhook, Channel::Handlers.for("webhook")
+    assert_equal Channel::Handlers::Ios, Channel::Handlers.for("ios")
   end
 
   test "raises NotImplementedError for unknown kind" do
@@ -33,5 +34,6 @@ class Channel::HandlersTest < ActiveSupport::TestCase
     assert_equal Channel::Handlers::Email, Channel::Email
     assert_equal Channel::Handlers::WebPush, Channel::WebPush
     assert_equal Channel::Handlers::Webhook, Channel::Webhook
+    assert_equal Channel::Handlers::Ios, Channel::Ios
   end
 end

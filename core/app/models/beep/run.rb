@@ -90,6 +90,11 @@ class Beep::Run < ApplicationRecord
         persist_result(payload_result)
       end
 
+      if channels.include?("ios") || channels.any? { |c| c.to_s.start_with?("ios:") }
+        payload_result = deliver_ios(user, channels, payload_result)
+        persist_result(payload_result)
+      end
+
       channel_ids = channels.select { |c| c.to_s.match?(/\A[0-9a-zA-Z_-]{10,40}\z/) && !c.to_s.in?(User::NOTIFICATION_CHANNELS) }
       if channel_ids.any?
         user.channels.active.where(id: channel_ids).each do |channel|
@@ -159,7 +164,7 @@ class Beep::Run < ApplicationRecord
     end
 
     def failed_delivery_groups(payload_result)
-      %w[ cli web_push ].select do |kind|
+      %w[ cli web_push ios ].select do |kind|
         deliveries = Array(payload_result.dig(kind, "deliveries"))
         deliveries.any? { |d| d["status"] == "error" } &&
           deliveries.none? { |d| d["status"].in?(%w[ sent queued ]) }
@@ -212,6 +217,27 @@ class Beep::Run < ApplicationRecord
       elsif new_channels.any?
         new_deliveries = new_channels.map { |ch| deliver_to(ch) }
         payload_result.merge("cli" => { "deliveries" => existing_deliveries + new_deliveries })
+      else
+        payload_result
+      end
+    end
+
+    def deliver_ios(user, channels, payload_result)
+      existing_deliveries = payload_result.dig("ios", "deliveries") || []
+      existing_channel_ids = attempted_channel_ids(existing_deliveries)
+
+      target_channels = user.channels.active.where(kind: :ios)
+      specific_names = channels.select { |c| c.to_s.start_with?("ios:") }.map { |c| c.to_s.delete_prefix("ios:") }
+      target_channels = target_channels.where(name: specific_names) if specific_names.any?
+      target_channels = target_channels.to_a
+
+      new_channels = target_channels.reject { |ch| existing_channel_ids.include?(ch.id) }
+
+      if target_channels.empty? && existing_deliveries.empty?
+        payload_result.merge("ios" => { "reason" => "no_channels" })
+      elsif new_channels.any?
+        new_deliveries = new_channels.map { |ch| deliver_to(ch) }
+        payload_result.merge("ios" => { "deliveries" => existing_deliveries + new_deliveries })
       else
         payload_result
       end

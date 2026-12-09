@@ -3,7 +3,8 @@ module Channel::Handlers
     "cli" => "Channel::Handlers::Cli",
     "email" => "Channel::Handlers::Email",
     "web_push" => "Channel::Handlers::WebPush",
-    "webhook" => "Channel::Handlers::Webhook"
+    "webhook" => "Channel::Handlers::Webhook",
+    "ios" => "Channel::Handlers::Ios"
   }.freeze
 
   def self.for(kind)

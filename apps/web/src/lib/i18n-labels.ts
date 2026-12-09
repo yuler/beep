@@ -92,6 +92,7 @@ export function jobStatusLabel(status: string): string {
 export function channelLabel(channel: NotificationChannel): string {
 	if (channel === "email") return m.push_channel_email();
 	if (channel === "cli") return m.push_channel_cli();
+	if (channel === "ios") return m.push_channel_ios();
 	return m.push_channel_web_push();
 }
 

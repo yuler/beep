@@ -9,8 +9,9 @@ Monorepo for the beep project, based on the MonoSolo template.
 ├── core/                # Rails backend (API, Background Jobs & Core Logic)
 ├── apps/                # Client applications (Consumer-facing)
 │   ├── web/             # TanStack Router (Primary web application / SaaS product)
+│   ├── ios/             # SwiftUI iOS client (Beep Up / APNs channel)
 │   ├── admin/           # Vite + Vue3 (Internal dashboard & B2B management)
-│   ├── mobile/          # Mobile application (Capacitor/React Native)
+│   ├── mobile/          # Mobile application placeholder
 │   └── desktop/         # Desktop application (Tauri/Electron)
 ├── beeper_apps/         # Runtime probe mini-apps & manifest templates
 ├── packages/            # Shared workspace packages

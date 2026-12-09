@@ -103,6 +103,16 @@ Rails.application.routes.draw do
             resource :token, only: :create
           end
         end
+        namespace :ios do
+          resource :inbox, only: %i[ show ]
+          resource :connection, only: %i[ destroy ]
+          resource :me, only: %i[ show ], controller: "mes"
+          resource :device_token, only: %i[ create ]
+          resources :authorizations, param: :user_code, only: %i[ create show update destroy ]
+          namespace :authorizations do
+            resource :token, only: :create
+          end
+        end
       end
 
       # Beep

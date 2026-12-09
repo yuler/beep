@@ -12,6 +12,7 @@ pnpm-debug.log*
 .env*
 !.env.example
 !.env.dokploy.example
+!.env.ios.example
 
 # OS files
 .DS_Store
@@ -78,3 +79,9 @@ bin/beep
 docs/superpowers
 docs/todos
 docs/reviews
+
+# iOS local signing
+apps/ios/Signing.xcconfig
+apps/ios/*.xcodeproj
+apps/ios/*.xcworkspace
+apps/ios/DerivedData/

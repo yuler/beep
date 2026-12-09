@@ -37,6 +37,9 @@ gem "geared_pagination"
 gem "web-push"
 gem "net-http-persistent"
 
+# Apple Push Notification service (token auth / HTTP2)
+gem "apnotic"
+
 # LLM
 gem "ruby_llm"
 
