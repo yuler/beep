@@ -8,4 +8,5 @@ json.channel do
   json.device_token_registered @channel.device_token.present?
   json.apns_environment @channel.apns_environment
   json.account_slug @channel.account.slug
+  json.email @channel.user.identity&.email
 end

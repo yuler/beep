@@ -164,6 +164,7 @@ Native SwiftUI client in [`apps/ios/`](../../apps/ios/) (“Beep Up”). Deliver
 3. App polls `POST /api/v1/channels/ios/authorizations/token`, stores `beep_ct_…` in Keychain.
 4. App registers the APNs device token: `POST /api/v1/channels/ios/device_token` (Bearer / `X-Channel-Token`).
 5. Core delivers `beep.fired` / `channel.test` via APNs; inbox history is available at `GET /api/v1/channels/ios/inbox`.
+6. The app reads its channel and the owner's email from `GET /api/v1/channels/ios/me`, and can ask for a test push with `POST /api/v1/channels/ios/test`.
 
 Env (core): `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC` / `APNS_BUNDLE_ID` (`cc.yuler.beep`), `APNS_KEY_PATH` or `APNS_KEY_P8` / `APNS_KEY_BASE64`, `APNS_ENVIRONMENT` (`sandbox` / `production`).
 
