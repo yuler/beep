@@ -54,6 +54,9 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: 24
+          # setup-node v5 auto-caches from the root packageManager (pnpm), but
+          # these jobs only run node built-ins and never install pnpm.
+          package-manager-cache: false
       - name: Run resolve-release tests
         run: node --test .github/scripts/resolve-release.test.mjs
 
@@ -79,6 +82,9 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: 24
+          # setup-node v5 auto-caches from the root packageManager (pnpm), but
+          # these jobs only run node built-ins and never install pnpm.
+          package-manager-cache: false
 
       - name: Test release scripts
         run: node --test .github/scripts/resolve-release.test.mjs
