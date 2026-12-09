@@ -2,31 +2,31 @@ import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject private var session: AppSession
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
             if session.isPaired {
-                MainTabView()
+                HomeView()
             } else {
-                PairingView()
+                LoginView()
             }
         }
         .task {
             await session.bootstrap()
         }
-        .alert("Error", isPresented: Binding(
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task { await session.didBecomeActive() }
+            }
+        }
+        .alert(L("Something went wrong"), isPresented: Binding(
             get: { session.errorMessage != nil },
             set: { if !$0 { session.errorMessage = nil } }
         )) {
-            Button("OK", role: .cancel) { session.errorMessage = nil }
+            Button(L("OK"), role: .cancel) { session.errorMessage = nil }
         } message: {
             Text(session.errorMessage ?? "")
-        }
-        .onChange(of: session.pendingOpenURL) { _, url in
-            if let url {
-                UIApplication.shared.open(url)
-                session.pendingOpenURL = nil
-            }
         }
     }
 }

@@ -3,6 +3,32 @@ import Foundation
 import UIKit
 import UserNotifications
 
+enum SignOutReason: Equatable {
+    /// 401: the channel was deleted, disabled, or its token revoked on the web.
+    case removed
+}
+
+struct Toast: Identifiable, Equatable {
+    let id = UUID()
+    let message: String
+    /// Deliveries to restore when the user taps Undo.
+    var undoIDs: Set<String>? = nil
+}
+
+enum HealthLevel { case ok, warn, bad }
+
+enum HealthFix { case openSettings, requestPermission, registerAgain, reload }
+
+struct HealthCheck: Identifiable {
+    let id: String
+    let title: String
+    let level: HealthLevel
+    let detail: String
+    /// One-line description shown on the home warning bar.
+    let problem: String
+    let fix: HealthFix?
+}
+
 @MainActor
 final class AppSession: ObservableObject {
     static let shared = AppSession()
@@ -10,12 +36,18 @@ final class AppSession: ObservableObject {
     @Published private(set) var channelToken: String?
     @Published private(set) var channel: ChannelInfo?
     @Published private(set) var deliveries: [DeliveryItem] = []
-    @Published var pairing: DeviceAuthorizationResponse?
-    @Published var isPairing = false
-    @Published var isBusy = false
+    @Published private(set) var local: LocalInboxState?
+    @Published private(set) var notificationStatus: UNAuthorizationStatus = .notDetermined
+    @Published private(set) var serverReachable = true
+    @Published private(set) var pairing: DeviceAuthorizationResponse?
+    @Published private(set) var pairingExpiresAt: Date?
+    @Published private(set) var isBusy = false
+    @Published private(set) var isSendingTest = false
+    @Published var filter: InboxFilter = .all
+    @Published var toast: Toast?
     @Published var errorMessage: String?
     @Published var lastPushError: String?
-    @Published var pendingOpenURL: URL?
+    @Published var signOutReason: SignOutReason?
 
     private let store: TokenStore
     private var api: BeepAPIClient
@@ -23,11 +55,60 @@ final class AppSession: ObservableObject {
 
     var isPaired: Bool { channelToken != nil }
 
-    init(store: TokenStore = KeychainStore(), api: BeepAPIClient = BeepAPIClient()) {
+    init(store: TokenStore = KeychainStore()) {
         self.store = store
-        self.api = api
+        self.api = BeepAPIClient(baseURL: AppConfig.apiRoot)
         self.channelToken = store.loadToken()
+        if channelToken != nil {
+            // Installs paired before local state existed start with everything read.
+            let state = LocalInboxStore.load() ?? LocalInboxState(pairedAt: Date())
+            LocalInboxStore.save(state)
+            local = state
+        }
     }
+
+    // MARK: - Inbox
+
+    var entries: [InboxEntry] { Inbox.entries(deliveries, state: local) }
+
+    var unreadCount: Int { entries.filter(\.isUnread).count }
+
+    var groups: [BeepGroup] { Inbox.groups(entries, testGroupName: L("Test notifications")) }
+
+    func group(id: String) -> BeepGroup? { groups.first { $0.id == id } }
+
+    func markRead(_ ids: Set<String>) {
+        updateLocal { $0.readIDs.formUnion(ids) }
+    }
+
+    func markAllRead() {
+        markRead(Set(entries.map(\.id)))
+    }
+
+    /// Hides deliveries from this device's inbox; the toast offers Undo.
+    func delete(_ ids: Set<String>) {
+        guard !ids.isEmpty else { return }
+        updateLocal { $0.deletedIDs.formUnion(ids) }
+        toast = Toast(message: L("Deleted %d", ids.count), undoIDs: ids)
+    }
+
+    func undoDelete(_ ids: Set<String>) {
+        updateLocal { $0.deletedIDs.subtract(ids) }
+        toast = nil
+    }
+
+    func showToast(_ message: String) {
+        toast = Toast(message: message)
+    }
+
+    private func updateLocal(_ change: (inout LocalInboxState) -> Void) {
+        guard var state = local else { return }
+        change(&state)
+        local = state
+        LocalInboxStore.save(state)
+    }
+
+    // MARK: - Lifecycle
 
     func refreshAPIBase() {
         api = BeepAPIClient(baseURL: AppConfig.apiRoot)
@@ -35,26 +116,107 @@ final class AppSession: ObservableObject {
 
     func bootstrap() async {
         refreshAPIBase()
-        guard let channelToken else { return }
-        do {
-            channel = try await api.fetchMe(channelToken: channelToken)
-            await refreshInbox()
-            await requestNotificationPermissionAndRegister()
-        } catch {
-            errorMessage = error.localizedDescription
+        guard channelToken != nil else { return }
+        await refreshAll()
+        await requestNotificationPermissionAndRegister()
+    }
+
+    /// Scene became active: refresh state and check a pending pairing right away.
+    func didBecomeActive() async {
+        await refreshNotificationStatus()
+        if let pairing {
+            await pollOnce(deviceCode: pairing.deviceCode)
+        } else if channelToken != nil {
+            await refreshAll()
         }
     }
 
+    func refreshAll() async {
+        async let me: Void = refreshMe()
+        async let inbox: Void = refreshInbox()
+        _ = await (me, inbox)
+    }
+
+    func refreshMe() async {
+        guard let channelToken else { return }
+        do {
+            channel = try await api.fetchMe(channelToken: channelToken)
+            serverReachable = true
+        } catch {
+            if !handleUnauthorized(error) { serverReachable = false }
+        }
+    }
+
+    func refreshInbox() async {
+        guard let channelToken else { return }
+        do {
+            let items = try await api.fetchInbox(channelToken: channelToken)
+            deliveries = items
+            serverReachable = true
+            updateLocal { $0.prune(keeping: Set(items.map(\.id))) }
+        } catch {
+            if !handleUnauthorized(error) { serverReachable = false }
+        }
+    }
+
+    func sendTest() async {
+        guard let channelToken, !isSendingTest else { return }
+        isSendingTest = true
+        defer { isSendingTest = false }
+        do {
+            try await api.sendTest(channelToken: channelToken)
+            showToast(L("Test notification sent"))
+            await refreshInbox()
+        } catch {
+            if !handleUnauthorized(error) { errorMessage = error.localizedDescription }
+        }
+    }
+
+    /// Log out: unregister the channel on the server, then forget it locally.
+    func logOut() async {
+        if let channelToken {
+            isBusy = true
+            try? await api.disconnect(channelToken: channelToken)
+            isBusy = false
+        }
+        clearSession(reason: nil)
+    }
+
+    /// Returns true when the error was a 401 and the session was cleared.
+    private func handleUnauthorized(_ error: Error) -> Bool {
+        guard let apiError = error as? BeepAPIError, apiError.isUnauthorized else { return false }
+        clearSession(reason: .removed)
+        return true
+    }
+
+    private func clearSession(reason: SignOutReason?) {
+        store.deleteToken()
+        LocalInboxStore.clear()
+        channelToken = nil
+        channel = nil
+        deliveries = []
+        local = nil
+        filter = .all
+        toast = nil
+        lastPushError = nil
+        serverReachable = true
+        signOutReason = reason
+        cancelPairing()
+    }
+
+    // MARK: - Pairing
+
     func startPairing() async {
         errorMessage = nil
+        signOutReason = nil
         isBusy = true
         defer { isBusy = false }
         refreshAPIBase()
-        let name = UIDevice.current.name
         do {
-            let auth = try await api.createAuthorization(channelName: name)
+            let auth = try await api.createAuthorization(channelName: UIDevice.current.name)
             pairing = auth
-            isPairing = true
+            pairingExpiresAt = Date().addingTimeInterval(TimeInterval(auth.expiresIn))
+            openVerification()
             startPolling(deviceCode: auth.deviceCode, interval: auth.interval)
         } catch {
             errorMessage = error.localizedDescription
@@ -66,69 +228,65 @@ final class AppSession: ObservableObject {
         UIApplication.shared.open(url)
     }
 
+    /// Link for a desktop browser that is already signed in.
+    func copyVerificationLink() {
+        UIPasteboard.general.string = pairing?.verificationUriComplete
+    }
+
     func cancelPairing() {
         pollTask?.cancel()
         pollTask = nil
-        isPairing = false
         pairing = nil
+        pairingExpiresAt = nil
     }
 
-    func refreshInbox() async {
-        guard let channelToken else { return }
+    private func startPolling(deviceCode: String, interval: Int) {
+        pollTask?.cancel()
+        pollTask = Task { [weak self] in
+            let delay = max(interval, 5)
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(delay))
+                guard let self, !Task.isCancelled, self.pairing != nil else { return }
+                await self.pollOnce(deviceCode: deviceCode)
+            }
+        }
+    }
+
+    private func pollOnce(deviceCode: String) async {
+        guard pairing?.deviceCode == deviceCode else { return }
+        if let expires = pairingExpiresAt, Date() >= expires {
+            cancelPairing()
+            errorMessage = L("The code expired. Please try again.")
+            return
+        }
         do {
-            deliveries = try await api.fetchInbox(channelToken: channelToken)
+            let response = try await api.pollToken(deviceCode: deviceCode)
+            guard pairing?.deviceCode == deviceCode else { return }
+            if let err = response.error {
+                if err == "authorization_pending" || err == "slow_down" { return }
+                cancelPairing()
+                errorMessage = response.errorDescription ?? err
+                return
+            }
+            if let token = response.accessToken {
+                cancelPairing()
+                store.saveToken(token)
+                let state = LocalInboxState(pairedAt: Date())
+                LocalInboxStore.save(state)
+                local = state
+                channelToken = token
+                await bootstrap()
+            }
         } catch {
-            errorMessage = error.localizedDescription
+            // Network hiccup: keep polling until the code expires.
         }
     }
 
-    func disconnect() async {
-        guard let channelToken else { return }
-        isBusy = true
-        defer { isBusy = false }
-        do {
-            try await api.disconnect(channelToken: channelToken)
-        } catch {
-            // Local sign-out even if server call fails (already revoked).
-            errorMessage = error.localizedDescription
-        }
-        store.deleteToken()
-        self.channelToken = nil
-        channel = nil
-        deliveries = []
-        cancelPairing()
-    }
+    // MARK: - Notifications
 
-    func renameLocally(_ name: String) {
-        // Name is set during web approval; keep local display in sync if server returns it.
-        if var channel {
-            // ChannelInfo is a let-struct; refresh from server instead.
-            _ = name
-            _ = channel
-        }
-    }
-
-    func handleAPNsToken(_ hex: String) async {
-        guard let channelToken else { return }
-        #if DEBUG
-        let environment = "sandbox"
-        #else
-        let environment = "production"
-        #endif
-        let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
-        let systemVersion = UIDevice.current.systemVersion
-        do {
-            channel = try await api.registerDeviceToken(
-                channelToken: channelToken,
-                deviceToken: hex,
-                environment: environment,
-                appVersion: appVersion,
-                systemVersion: systemVersion,
-                channelName: UIDevice.current.name
-            )
-        } catch {
-            lastPushError = error.localizedDescription
-        }
+    func refreshNotificationStatus() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        notificationStatus = settings.authorizationStatus
     }
 
     func requestNotificationPermissionAndRegister() async {
@@ -140,48 +298,103 @@ final class AppSession: ObservableObject {
         } catch {
             lastPushError = error.localizedDescription
         }
+        await refreshNotificationStatus()
     }
 
-    func handleNotificationOpen(userInfo: [AnyHashable: Any]) {
-        if let url = NotificationPayloadMapper.openURL(from: userInfo, apiBase: AppConfig.apiBaseURL) {
-            pendingOpenURL = url
+    func handleAPNsToken(_ hex: String) async {
+        guard let channelToken else { return }
+        #if DEBUG
+        let environment = "sandbox"
+        #else
+        let environment = "production"
+        #endif
+        let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+        do {
+            channel = try await api.registerDeviceToken(
+                channelToken: channelToken,
+                deviceToken: hex,
+                environment: environment,
+                appVersion: appVersion,
+                systemVersion: UIDevice.current.systemVersion,
+                channelName: UIDevice.current.name
+            )
+            lastPushError = nil
+            await refreshMe()
+        } catch {
+            if !handleUnauthorized(error) { lastPushError = error.localizedDescription }
         }
     }
 
-    private func startPolling(deviceCode: String, interval: Int) {
-        pollTask?.cancel()
-        pollTask = Task { [weak self] in
-            let delay = max(interval, 5)
-            while let self, !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000_000)
-                if Task.isCancelled { return }
-                do {
-                    let response = try await self.api.pollToken(deviceCode: deviceCode)
-                    if let err = response.error {
-                        if err == "authorization_pending" || err == "slow_down" {
-                            continue
-                        }
-                        await MainActor.run {
-                            self.errorMessage = response.errorDescription ?? err
-                            self.cancelPairing()
-                        }
-                        return
-                    }
-                    if let token = response.accessToken {
-                        await MainActor.run {
-                            self.store.saveToken(token)
-                            self.channelToken = token
-                            self.cancelPairing()
-                        }
-                        await self.bootstrap()
-                        return
-                    }
-                } catch {
-                    await MainActor.run {
-                        self.errorMessage = error.localizedDescription
-                    }
-                }
+    /// Lock-screen tap: mark the delivery read and open its url.
+    func handleNotificationOpen(deliveryID: String?, url: URL?) {
+        if let deliveryID { markRead([deliveryID]) }
+        if let url { UIApplication.shared.open(url) }
+    }
+
+    func handleForegroundPush() async {
+        await refreshInbox()
+    }
+
+    func perform(_ fix: HealthFix) async {
+        switch fix {
+        case .openSettings:
+            if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                _ = await UIApplication.shared.open(url)
             }
+        case .requestPermission, .registerAgain:
+            await requestNotificationPermissionAndRegister()
+        case .reload:
+            await refreshAll()
         }
+    }
+
+    // MARK: - Delivery health
+
+    var healthChecks: [HealthCheck] {
+        [notificationCheck, apnsCheck, channelCheck]
+    }
+
+    var healthIssues: [HealthCheck] { healthChecks.filter { $0.level != .ok } }
+
+    private var notificationCheck: HealthCheck {
+        let title = L("Notification permission")
+        switch notificationStatus {
+        case .authorized, .provisional, .ephemeral:
+            return HealthCheck(id: "notifications", title: title, level: .ok, detail: L("Allowed"), problem: "", fix: nil)
+        case .denied:
+            return HealthCheck(id: "notifications", title: title, level: .bad, detail: L("Off"),
+                               problem: L("Notifications are off; you may miss beeps"), fix: .openSettings)
+        default:
+            return HealthCheck(id: "notifications", title: title, level: .warn, detail: L("Not asked yet"),
+                               problem: L("Notifications are not enabled yet"), fix: .requestPermission)
+        }
+    }
+
+    private var apnsCheck: HealthCheck {
+        let title = L("APNs token")
+        if channel == nil || channel?.deviceTokenRegistered == true {
+            let env = channel?.apnsEnvironment.map { " · \($0)" } ?? ""
+            return HealthCheck(id: "apns", title: title, level: .ok, detail: L("Registered") + env, problem: "", fix: nil)
+        }
+        let canRetry = notificationStatus == .authorized || notificationStatus == .provisional
+        return HealthCheck(id: "apns", title: title, level: .bad, detail: lastPushError ?? L("Not registered"),
+                           problem: L("This iPhone has no push token yet"), fix: canRetry ? .registerAgain : nil)
+    }
+
+    private var channelCheck: HealthCheck {
+        let title = L("Channel")
+        if !serverReachable {
+            return HealthCheck(id: "channel", title: title, level: .warn, detail: L("Can't reach server"),
+                               problem: L("Can't reach the Beep server"), fix: .reload)
+        }
+        guard let channel else {
+            return HealthCheck(id: "channel", title: title, level: .ok, detail: "…", problem: "", fix: nil)
+        }
+        if channel.isActive {
+            let seen = channel.lastSeenDate.map { BeepTime.short($0) } ?? L("Never")
+            return HealthCheck(id: "channel", title: title, level: .ok, detail: L("Online · %@", seen), problem: "", fix: nil)
+        }
+        return HealthCheck(id: "channel", title: title, level: .bad, detail: channel.status,
+                           problem: L("This channel is not active"), fix: .reload)
     }
 }
