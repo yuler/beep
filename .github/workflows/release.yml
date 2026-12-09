@@ -134,12 +134,15 @@ jobs:
       - name: Verify release assets
         run: |
           set -euo pipefail
+          shopt -s nullglob
+          assets=(artifacts/*.tar.gz artifacts/*.zip artifacts/checksums.txt)
           echo "=== Collected release artifacts ==="
-          find artifacts -type f -exec ls -lh {} \;
-          if [ -z "$(find artifacts -type f | head -n 1)" ]; then
-            echo "::error::No CLI release artifacts found"
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "::error::No CLI release archives found (expected *.tar.gz / *.zip / checksums.txt)"
+            find artifacts -print || true
             exit 1
           fi
+          ls -lh "${assets[@]}"
 
       - name: Create Git Tag and GitHub Release
         env:
@@ -150,7 +153,8 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          assets=(artifacts/*)
+          # Files only — never pass GoReleaser's unpacked binary directories to gh.
+          assets=(artifacts/*.tar.gz artifacts/*.zip artifacts/checksums.txt)
           if [ "${#assets[@]}" -eq 0 ]; then
             echo "::error::No assets under artifacts/"
             exit 1

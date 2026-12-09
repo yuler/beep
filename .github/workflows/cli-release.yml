@@ -111,5 +111,10 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: ${{ (inputs.snapshot == true || inputs.snapshot == 'true') && 'beep-cli-snapshot' || 'cli-binaries' }}
-          path: dist/
+          # Upload packaged archives only — dist/ also contains unpacked binary
+          # dirs (beep_*_*/), which GitHub Releases cannot accept as assets.
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/checksums.txt
           if-no-files-found: error
