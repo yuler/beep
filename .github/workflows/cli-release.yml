@@ -1,23 +1,38 @@
 name: CLI Release
 
 on:
-  push:
-    tags:
-      - "v*"
+  workflow_call:
+    inputs:
+      version:
+        description: "Release version without leading v (e.g. 0.3.5)"
+        required: true
+        type: string
+      ref:
+        description: "Git commit SHA or ref to build"
+        required: true
+        type: string
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional version override (e.g. 0.3.5)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
-    name: GoReleaser
+  build:
+    name: Build CLI Binaries
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@v5
         with:
+          ref: ${{ inputs.ref || github.sha }}
           fetch-depth: 0
+          fetch-tags: true
 
       - name: Set up Go
         uses: actions/setup-go@v7
@@ -25,19 +40,40 @@ jobs:
           go-version-file: apps/cli/go.mod
           cache-dependency-path: apps/cli/go.sum
 
+      - name: Determine version
+        id: version
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version || '' }}
+        run: |
+          set -euo pipefail
+          if [ -n "$INPUT_VERSION" ]; then
+            APP_VERSION="${INPUT_VERSION#v}"
+          else
+            APP_VERSION="$(./scripts/resolve-version.sh)"
+          fi
+          if [[ ! "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid version: $APP_VERSION" >&2
+            exit 1
+          fi
+          echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
+          echo "Building CLI version: $APP_VERSION"
+
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v7
         with:
           distribution: goreleaser
           version: "~> v2"
-          # Manual dispatch → snapshot build only (never publishes a release).
-          args: ${{ github.event_name == 'workflow_dispatch' && 'release --snapshot --clean' || 'release --clean' }}
+          # workflow_call → real versioned build, skip GitHub publish (orchestrator owns the Release).
+          # standalone workflow_dispatch → snapshot only.
+          args: ${{ github.event_name == 'workflow_dispatch' && 'release --snapshot --clean' || 'release --clean --skip=publish' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GORELEASER_CURRENT_TAG: v${{ steps.version.outputs.app_version }}
 
-      - name: Upload snapshot artifacts
-        if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v7
+      - name: Upload CLI artifacts
+        uses: actions/upload-artifact@v5
         with:
-          name: beep-cli-snapshot
+          name: ${{ github.event_name == 'workflow_dispatch' && 'beep-cli-snapshot' || 'cli-binaries' }}
           path: dist/
+          if-no-files-found: error

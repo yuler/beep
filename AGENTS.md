@@ -50,7 +50,7 @@ mise cli:install
 - Do not run `git commit` / `git push` unless explicitly requested.
 - Do not add agent trailers to commits (`Made-with:`, `Co-Authored-By: Claude`, Cursor, etc.). Message body only when it adds real context.
 - PR title follows the same format as the git commit title.
-- All version strings must come from the [`VERSION`](VERSION) file at the repo root (`APP_VERSION` build arg in Docker/CI overrides it).
+- Release version source of truth is the highest `vX.Y.Z` Git tag. Merges to `main` that touch CLI/iOS (or related release scripts) auto bump **patch**, create the tag + GitHub Release, and upload TestFlight when iOS paths changed. Use `[minor]` / `[major]` in the PR/commit body to bump higher, or `[skip release]` on the HEAD subject to skip. Manual: Actions → **Release**. Local/CI resolve via [`scripts/resolve-version.sh`](scripts/resolve-version.sh) (`BEEP_VERSION` → latest tag → legacy [`VERSION`](VERSION) → `0.0.0`). Docker still accepts `APP_VERSION` build arg.
 - Markdown tables must be auto-aligned (pad columns so pipes line up).
 - Do not use superpower or other speculative-driven skills unless explicitly declared.
 - Do not add speculative backwards compatibility or legacy fallback code without asking first; confirm with the user to avoid unnecessary complexity.

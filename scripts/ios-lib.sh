@@ -15,7 +15,9 @@ load_app_version() {
   local major="${BASH_REMATCH[1]}"
   local minor="${BASH_REMATCH[2]}"
   local patch="${BASH_REMATCH[3]}"
-  APP_BUILD=$(( 10#$major * 10000 + 10#$minor * 100 + 10#$patch ))
+  # major*1e6 + minor*1e3 + patch keeps CFBundleVersion monotonic under frequent
+  # auto-patch releases (patch can exceed 99 within a minor line).
+  APP_BUILD=$(( 10#$major * 1000000 + 10#$minor * 1000 + 10#$patch ))
   [[ "$APP_BUILD" -lt 1 ]] && APP_BUILD=1
   export APP_VERSION APP_BUILD
 }

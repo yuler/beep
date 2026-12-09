@@ -1,0 +1,177 @@
+name: Release
+
+on:
+  pull_request:
+    paths:
+      - ".github/scripts/**"
+      - ".github/workflows/release.yml"
+      - ".github/workflows/cli-release.yml"
+      - ".github/workflows/ios-release.yml"
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Semver bump type (ignored if explicit version is set)"
+        type: choice
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+      version:
+        description: "Explicit version without leading v (e.g. 0.3.5, optional)"
+        type: string
+        required: false
+        default: ""
+      ios:
+        description: "iOS TestFlight upload mode"
+        type: choice
+        default: always
+        options:
+          - always
+          - auto
+          - skip
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  test-scripts:
+    name: Test Release Scripts
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Run resolve-release tests
+        run: node --test .github/scripts/resolve-release.test.mjs
+
+  plan:
+    name: Plan Release
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.resolve.outputs.skip }}
+      version: ${{ steps.resolve.outputs.version }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      create_tag: ${{ steps.resolve.outputs.create_tag }}
+      ios_changed: ${{ steps.resolve.outputs.ios_changed }}
+      sha: ${{ steps.resolve.outputs.sha }}
+      bump: ${{ steps.resolve.outputs.bump }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Test release scripts
+        run: node --test .github/scripts/resolve-release.test.mjs
+
+      - name: Resolve release plan
+        id: resolve
+        env:
+          INPUT_BUMP: ${{ inputs.bump || 'patch' }}
+          INPUT_VERSION: ${{ inputs.version || '' }}
+          INPUT_IOS: ${{ inputs.ios || 'always' }}
+        run: node .github/scripts/resolve-release.mjs
+
+  cli:
+    name: Build CLI
+    needs: plan
+    if: needs.plan.outputs.skip != 'true'
+    uses: ./.github/workflows/cli-release.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+      ref: ${{ needs.plan.outputs.sha }}
+
+  publish:
+    name: Tag & Release
+    needs: [plan, cli]
+    if: >-
+      always() &&
+      needs.plan.result == 'success' &&
+      needs.plan.outputs.skip != 'true' &&
+      needs.cli.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout target commit
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.plan.outputs.sha }}
+
+      - name: Download CLI artifacts
+        uses: actions/download-artifact@v5
+        with:
+          name: cli-binaries
+          path: artifacts
+
+      - name: Verify release assets
+        run: |
+          set -euo pipefail
+          echo "=== Collected release artifacts ==="
+          find artifacts -type f -exec ls -lh {} \;
+          if [ -z "$(find artifacts -type f | head -n 1)" ]; then
+            echo "::error::No CLI release artifacts found"
+            exit 1
+          fi
+
+      - name: Create Git Tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          TARGET_SHA: ${{ needs.plan.outputs.sha }}
+          CREATE_TAG: ${{ needs.plan.outputs.create_tag }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          assets=(artifacts/*)
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "::error::No assets under artifacts/"
+            exit 1
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "GitHub Release $TAG already exists; uploading assets with --clobber."
+            gh release upload "$TAG" "${assets[@]}" --clobber
+          elif [ "$CREATE_TAG" = "true" ]; then
+            gh release create "$TAG" \
+              --target "$TARGET_SHA" \
+              --title "$TAG" \
+              --generate-notes \
+              "${assets[@]}"
+          else
+            gh release create "$TAG" \
+              --title "$TAG" \
+              --generate-notes \
+              "${assets[@]}"
+          fi
+
+  ios:
+    name: Upload iOS TestFlight
+    needs: [plan, publish]
+    if: needs.plan.outputs.skip != 'true' && needs.plan.outputs.ios_changed == 'true'
+    uses: ./.github/workflows/ios-release.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+      ref: ${{ needs.plan.outputs.sha }}
+    secrets: inherit

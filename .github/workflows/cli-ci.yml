@@ -68,6 +68,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
+        with:
+          fetch-tags: true
 
       - name: Set up Go
         uses: actions/setup-go@v7
@@ -80,7 +82,7 @@ jobs:
           mkdir -p bin
           cd apps/cli
           go build -ldflags="-s -w \
-            -X beep/internal/version.Version=$(cat ../../VERSION) \
+            -X beep/internal/version.Version=$(../../scripts/resolve-version.sh) \
             -X beep/internal/version.GitCommit=${{ github.sha }} \
             -X beep/internal/version.BuildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             -o ../../bin/beep .

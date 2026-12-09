@@ -23,7 +23,7 @@ description = "Clean logs, caches and local env files (interactive)"
 run = "bash scripts/clean.sh"
 
 [tasks.bump]
-description = "Bump version across all components (patch | minor | major | X.Y.Z)"
+description = "Legacy VERSION bump + tag (prefer merge-to-main auto-release; use [minor]/[major] in PR body)"
 run = "bash scripts/bump.sh"
 
 [tasks."core:dev"]
@@ -61,7 +61,7 @@ description = "Build the Go beep CLI binary for production"
 dir = "apps/cli"
 run = """
 go build -ldflags="-s -w \
-  -X beep/internal/version.Version=$(cat ../../VERSION) \
+  -X beep/internal/version.Version=$(../../scripts/resolve-version.sh) \
   -X beep/internal/version.GitCommit=$(git rev-parse --short HEAD) \
   -X beep/internal/version.BuildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
   -o ../../bin/beep .
