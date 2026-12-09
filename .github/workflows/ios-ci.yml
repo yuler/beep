@@ -25,7 +25,8 @@ permissions:
 jobs:
   ios-test:
     name: iOS Test & Build
-    runs-on: macos-latest
+    # External fork PRs always use hosted runners. Same-repo jobs honor CI_USE_SELF_HOSTED_MAC.
+    runs-on: ${{ vars.CI_USE_SELF_HOSTED_MAC == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","ARM64","beep"]') || 'xcode-27' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -33,7 +34,22 @@ jobs:
           fetch-tags: true
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v xcodegen >/dev/null 2>&1; then
+            echo "Using preinstalled xcodegen: $(command -v xcodegen)"
+            exit 0
+          fi
+          XCODEGEN_VERSION="2.48.0"
+          CACHE_DIR="${RUNNER_TOOL_CACHE:-$RUNNER_TEMP}/xcodegen/$XCODEGEN_VERSION"
+          if [[ ! -x "$CACHE_DIR/xcodegen/bin/xcodegen" ]]; then
+            mkdir -p "$CACHE_DIR"
+            curl -fsSL --retry 3 --retry-delay 2 -o "$RUNNER_TEMP/xcodegen.zip" \
+              "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+            unzip -qo "$RUNNER_TEMP/xcodegen.zip" -d "$CACHE_DIR"
+          fi
+          echo "$CACHE_DIR/xcodegen/bin" >> "$GITHUB_PATH"
 
       - name: Prepare unsigned signing config
         run: cp apps/ios/Signing.xcconfig.example apps/ios/Signing.xcconfig
@@ -44,25 +60,47 @@ jobs:
       - name: Run unit tests on iOS Simulator
         run: |
           set -euo pipefail
-          SIM_ID=$(xcrun simctl list devices available iPhone -j | python3 -c '
-          import json, sys
+          # Prefer a standard iPhone on the base iOS runtime. Device-specific
+          # runtimes (e.g. iPhone Duo / iOS-*-iPhone19-4) can fail to launch
+          # under headless LaunchDaemon with invalidDigitCount / NSPOSIXErrorDomain 3.
+          IFS=$'\t' read -r SIM_ID SIM_NAME SIM_RUNTIME < <(
+            xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
           data = json.load(sys.stdin)
-          runtimes = sorted(
-              (k for k in data.get("devices", {}) if "SimRuntime.iOS" in k),
-              reverse=True,
-          )
-          for rt in runtimes:
-              for dev in data["devices"][rt]:
-                  if dev.get("isAvailable") and "iPhone" in dev.get("name", ""):
-                      print(dev["udid"])
-                      sys.exit(0)
-          sys.exit(1)
+          candidates = []
+          for rt_key, devices in data.get("devices", {}).items():
+              if "SimRuntime.iOS" not in rt_key:
+                  continue
+              # Base runtimes look like SimRuntime.iOS-27-2; skip device-tied ones.
+              rt_suffix = rt_key.split("SimRuntime.iOS", 1)[-1]
+              is_base_runtime = int(bool(re.fullmatch(r"-\d+(?:-\d+)*", rt_suffix)))
+              for idx, dev in enumerate(devices):
+                  if not dev.get("isAvailable"):
+                      continue
+                  name = dev.get("name", "")
+                  if "iPhone" not in name:
+                      continue
+                  if any(bad in name for bad in ("Duo", "Fold")):
+                      continue
+                  is_standard = int(bool(re.fullmatch(r"iPhone \d+(?: Pro(?: Max)?|e)?", name)))
+                  candidates.append(((is_base_runtime, is_standard, -idx), dev["udid"], name, rt_key))
+          if not candidates:
+              sys.exit(1)
+          candidates.sort(key=lambda item: item[0], reverse=True)
+          _, udid, name, rt_key = candidates[0]
+          print(f"{udid}\t{name}\t{rt_key}")
           ')
-          echo "Using iOS Simulator UDID: $SIM_ID"
+          echo "Using iOS Simulator: $SIM_NAME ($SIM_ID, $SIM_RUNTIME)"
+          xcrun simctl boot "$SIM_ID" >/dev/null 2>&1 || true
           xcodebuild test \
             -project apps/ios/Beep.xcodeproj \
             -scheme Beep \
             -configuration Debug \
             -destination "platform=iOS Simulator,id=$SIM_ID" \
+            -derivedDataPath "$RUNNER_WORKSPACE/_derivedData" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
+
+      - name: Shutdown simulators
+        if: always()
+        run: xcrun simctl shutdown all >/dev/null 2>&1 || true

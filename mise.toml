@@ -118,3 +118,15 @@ run = "bash scripts/dev.sh"
 description = "Run common core rails commands (interactive)"
 env = { RAILS_ENV = "development" }
 run = "bash scripts/core.sh"
+
+[tasks."ci:mac:local"]
+description = "Route GitHub Actions macOS jobs to local Mac mini runner (updates repo var + .env)"
+run = "./scripts/ci-mac-runner.sh local"
+
+[tasks."ci:mac:hosted"]
+description = "Route GitHub Actions macOS jobs to GitHub-hosted xcode-27 (updates repo var + .env)"
+run = "./scripts/ci-mac-runner.sh hosted"
+
+[tasks."ci:mac:status"]
+description = "Show CI_USE_SELF_HOSTED_MAC state (remote + .env) and Mac mini runner status"
+run = "./scripts/ci-mac-runner.sh status"
