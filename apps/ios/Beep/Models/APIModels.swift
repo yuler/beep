@@ -1,6 +1,6 @@
 import Foundation
 
-struct DeviceAuthorizationResponse: Decodable {
+struct DeviceAuthorizationResponse: Decodable, Sendable {
     let deviceCode: String
     let userCode: String
     let verificationUri: String
@@ -18,7 +18,7 @@ struct DeviceAuthorizationResponse: Decodable {
     }
 }
 
-struct TokenPollResponse: Decodable {
+struct TokenPollResponse: Decodable, Sendable {
     let accessToken: String?
     let tokenType: String?
     let channelId: String?
@@ -38,7 +38,7 @@ struct TokenPollResponse: Decodable {
     }
 }
 
-struct ChannelInfo: Decodable, Identifiable, Hashable {
+struct ChannelInfo: Decodable, Identifiable, Hashable, Sendable {
     let id: String
     let name: String
     let kind: String
@@ -48,26 +48,30 @@ struct ChannelInfo: Decodable, Identifiable, Hashable {
     let deviceTokenRegistered: Bool?
     let apnsEnvironment: String?
     let accountSlug: String?
+    let email: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, name, kind, status
+        case id, name, kind, status, email
         case lastSeenAt = "last_seen_at"
         case createdAt = "created_at"
         case deviceTokenRegistered = "device_token_registered"
         case apnsEnvironment = "apns_environment"
         case accountSlug = "account_slug"
     }
+
+    var isActive: Bool { status == "active" }
+    var lastSeenDate: Date? { BeepDate.parse(lastSeenAt) }
 }
 
-struct ChannelEnvelope: Decodable {
+struct ChannelEnvelope: Decodable, Sendable {
     let channel: ChannelInfo
 }
 
-struct InboxResponse: Decodable {
+struct InboxResponse: Decodable, Sendable {
     let deliveries: [DeliveryItem]
 }
 
-struct DeliveryItem: Decodable, Identifiable, Hashable {
+struct DeliveryItem: Decodable, Identifiable, Hashable, Sendable {
     let id: String
     let status: String
     let createdAt: String?
@@ -83,6 +87,23 @@ struct DeliveryItem: Decodable, Identifiable, Hashable {
         case createdAt = "created_at"
         case expiresAt = "expires_at"
         case beepId = "beep_id"
+    }
+
+    var createdDate: Date? { BeepDate.parse(createdAt) }
+    var isFailed: Bool { status == "failed" || status == "expired" }
+
+    func openURL(apiBase: URL) -> URL? {
+        NotificationPayloadMapper.resolve(url, apiBase: apiBase)
+    }
+}
+
+enum BeepDate {
+    static func parse(_ raw: String?) -> Date? {
+        guard let raw, !raw.isEmpty else { return nil }
+        if let date = try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(raw) {
+            return date
+        }
+        return try? Date.ISO8601FormatStyle().parse(raw)
     }
 }
 
@@ -111,9 +132,18 @@ enum NotificationPayloadMapper {
         return ""
     }
 
+    static func deliveryID(from userInfo: [AnyHashable: Any]) -> String? {
+        let data = userInfo["data"] as? [String: Any]
+        return (data?["delivery_id"] as? String) ?? (userInfo["delivery_id"] as? String)
+    }
+
     static func openURL(from userInfo: [AnyHashable: Any], apiBase: URL) -> URL? {
         let data = userInfo["data"] as? [String: Any]
         let raw = (data?["url"] as? String) ?? (userInfo["url"] as? String)
+        return resolve(raw, apiBase: apiBase)
+    }
+
+    static func resolve(_ raw: String?, apiBase: URL) -> URL? {
         guard let raw, !raw.isEmpty else { return nil }
         if let absolute = URL(string: raw), absolute.scheme != nil {
             return absolute

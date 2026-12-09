@@ -2,7 +2,7 @@ name: Beep
 options:
   bundleIdPrefix: cc.yuler
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "26.0"
   createIntermediateGroups: true
   developmentLanguage: en
   knownRegions:
@@ -13,7 +13,7 @@ configFiles:
   Release: Signing.xcconfig
 settings:
   base:
-    SWIFT_VERSION: "5.9"
+    SWIFT_VERSION: "6.0"
     CODE_SIGN_STYLE: Automatic
 targets:
   Beep:
@@ -30,7 +30,7 @@ targets:
       MARKETING_VERSION: "${APP_VERSION}"
       CURRENT_PROJECT_VERSION: "${APP_BUILD}"
       TARGETED_DEVICE_FAMILY: "1"
-      IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+      IPHONEOS_DEPLOYMENT_TARGET: "26.0"
       CODE_SIGN_ENTITLEMENTS: Beep/Beep.entitlements
   BeepTests:
     type: bundle.unit-test
@@ -42,7 +42,7 @@ targets:
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: cc.yuler.beep.tests
       GENERATE_INFOPLIST_FILE: YES
-      IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+      IPHONEOS_DEPLOYMENT_TARGET: "26.0"
 schemes:
   Beep:
     build:

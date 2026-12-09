@@ -1,10 +1,15 @@
 import Foundation
 
-enum BeepAPIError: LocalizedError {
+enum BeepAPIError: LocalizedError, Sendable {
     case invalidURL
     case http(Int, String?)
     case decoding
     case message(String)
+
+    var isUnauthorized: Bool {
+        if case .http(401, _) = self { return true }
+        return false
+    }
 
     var errorDescription: String? {
         switch self {
@@ -16,15 +21,11 @@ enum BeepAPIError: LocalizedError {
     }
 }
 
-actor BeepAPIClient {
-    var baseURL: URL
+struct BeepAPIClient: Sendable {
+    let baseURL: URL
 
     init(baseURL: URL = AppConfig.apiRoot) {
         self.baseURL = baseURL
-    }
-
-    func updateBaseURL(_ url: URL) {
-        baseURL = url
     }
 
     func createAuthorization(channelName: String) async throws -> DeviceAuthorizationResponse {
@@ -50,7 +51,7 @@ actor BeepAPIClient {
         systemVersion: String,
         channelName: String?
     ) async throws -> ChannelInfo {
-        var body: [String: Any] = [
+        var body: [String: String] = [
             "device_token": deviceToken,
             "apns_environment": environment,
             "app_version": appVersion,
@@ -69,19 +70,27 @@ actor BeepAPIClient {
         return envelope.channel
     }
 
-    func fetchInbox(channelToken: String, limit: Int = 50) async throws -> [DeliveryItem] {
+    func fetchInbox(channelToken: String, limit: Int = 100) async throws -> [DeliveryItem] {
         let request = try makeRequest(path: "channels/ios/inbox?limit=\(limit)", method: "GET", authToken: channelToken)
         let response: InboxResponse = try await send(request)
         return response.deliveries
     }
 
+    func sendTest(channelToken: String) async throws {
+        let request = try makeRequest(path: "channels/ios/test", method: "POST", authToken: channelToken)
+        try await sendRaw(request)
+    }
+
     func disconnect(channelToken: String) async throws {
         let request = try makeRequest(path: "channels/ios/connection", method: "DELETE", authToken: channelToken)
-        _ = try await sendRaw(request)
+        try await sendRaw(request)
     }
 
     private func makeRequest(path: String, method: String, authToken: String?) throws -> URLRequest {
-        guard let url = URL(string: path, relativeTo: baseURL)?.absoluteURL else {
+        // Join by string so a base without a trailing slash keeps its last segment (`/api/v1`).
+        var root = baseURL.absoluteString
+        while root.hasSuffix("/") { root.removeLast() }
+        guard let url = URL(string: "\(root)/\(path)") else {
             throw BeepAPIError.invalidURL
         }
         var request = URLRequest(url: url)
@@ -96,7 +105,7 @@ actor BeepAPIClient {
     }
 
     private func send<T: Decodable>(_ request: URLRequest) async throws -> T {
-        let (data, response) = try await sendRaw(request)
+        let (data, _) = try await sendRaw(request)
         let decoder = JSONDecoder()
         do {
             return try decoder.decode(T.self, from: data)

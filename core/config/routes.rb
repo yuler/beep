@@ -84,11 +84,8 @@ Rails.application.routes.draw do
       resource :settings, only: %i[ show update ]
       resource :dashboard, only: :show, controller: "dashboard"
 
-      resources :channels, only: %i[ index create destroy ] do
-        scope module: :channels do
-          resource :test, only: %i[ create ]
-        end
-      end
+      # Declared before `resources :channels` so fixed paths like /channels/ios/test
+      # win over /channels/:channel_id/test.
       namespace :channels do
         namespace :cli do
           resource :inbox, only: %i[ show ]
@@ -108,10 +105,16 @@ Rails.application.routes.draw do
           resource :connection, only: %i[ destroy ]
           resource :me, only: %i[ show ], controller: "mes"
           resource :device_token, only: %i[ create ]
+          resource :test, only: %i[ create ]
           resources :authorizations, param: :user_code, only: %i[ create show update destroy ]
           namespace :authorizations do
             resource :token, only: :create
           end
+        end
+      end
+      resources :channels, only: %i[ index create destroy ] do
+        scope module: :channels do
+          resource :test, only: %i[ create ]
         end
       end
 

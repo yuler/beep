@@ -16,10 +16,12 @@ struct BeepApp: App {
                 .environmentObject(language)
                 .preferredColorScheme(appearance.colorScheme)
                 .environment(\.locale, language.locale)
+                .tint(BeepTheme.ink)
         }
     }
 }
 
+@MainActor
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(
         _ application: UIApplication,
@@ -31,34 +33,30 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         let hex = deviceToken.map { String(format: "%02x", $0) }.joined()
-        Task { @MainActor in
-            await AppSession.shared.handleAPNsToken(hex)
-        }
+        Task { await AppSession.shared.handleAPNsToken(hex) }
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        Task { @MainActor in
-            AppSession.shared.lastPushError = error.localizedDescription
-        }
+        AppSession.shared.lastPushError = error.localizedDescription
     }
 
-    func userNotificationCenter(
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification,
-        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
-    ) {
-        completionHandler([.banner, .sound, .badge])
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        Task { @MainActor in await AppSession.shared.handleForegroundPush() }
+        return [.banner, .list, .sound]
     }
 
-    func userNotificationCenter(
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse,
-        withCompletionHandler completionHandler: @escaping () -> Void
-    ) {
+        didReceive response: UNNotificationResponse
+    ) async {
         let userInfo = response.notification.request.content.userInfo
-        Task { @MainActor in
-            AppSession.shared.handleNotificationOpen(userInfo: userInfo)
+        let deliveryID = NotificationPayloadMapper.deliveryID(from: userInfo)
+        let url = NotificationPayloadMapper.openURL(from: userInfo, apiBase: AppConfig.apiBaseURL)
+        await MainActor.run {
+            AppSession.shared.handleNotificationOpen(deliveryID: deliveryID, url: url)
         }
-        completionHandler()
     }
 }
