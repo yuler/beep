@@ -69,6 +69,29 @@ jobs:
           echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
           echo "Building CLI version: $APP_VERSION"
 
+      # Release orchestrator builds CLI before creating the remote tag. GoReleaser
+      # still requires GORELEASER_CURRENT_TAG to exist on HEAD, so create a local
+      # tag when missing. Never push it; publish job owns the real tag/release.
+      - name: Ensure local tag for GoReleaser
+        if: inputs.snapshot != true && inputs.snapshot != 'true'
+        shell: bash
+        env:
+          TAG: v${{ steps.version.outputs.app_version }}
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            tag_sha="$(git rev-list -n 1 "$TAG")"
+            head_sha="$(git rev-parse HEAD)"
+            if [ "$tag_sha" != "$head_sha" ]; then
+              echo "::error::Tag $TAG points at $tag_sha, but HEAD is $head_sha"
+              exit 1
+            fi
+            echo "Using existing tag $TAG on HEAD"
+          else
+            git tag "$TAG"
+            echo "Created local tag $TAG for GoReleaser validation"
+          fi
+
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v7
         with:
