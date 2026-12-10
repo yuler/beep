@@ -6,7 +6,7 @@ import (
 )
 
 // Notification channel kinds supported by the server (mirrors User::NOTIFICATION_CHANNELS).
-var NotificationChannelKinds = []string{"email", "web_push", "cli"}
+var NotificationChannelKinds = []string{"email", "web_push", "cli", "ios"}
 
 // DefaultNotificationChannels matches the server default for new users.
 var DefaultNotificationChannels = []string{"email"}

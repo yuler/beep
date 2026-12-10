@@ -183,6 +183,22 @@ func TestRequireNotificationChannels(t *testing.T) {
 	}
 }
 
+func TestNotificationChannelOptionsIncludeIOS(t *testing.T) {
+	found := false
+	for _, o := range NotificationChannelOptions() {
+		if o.Value == "ios" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("expected ios in NotificationChannelOptions")
+	}
+	got := client.SanitizeChannelDefaults([]string{"email", "ios"})
+	if len(got) != 2 || got[1] != "ios" {
+		t.Fatalf("expected ios to be preserved in defaults, got %v", got)
+	}
+}
+
 func TestCommonIANATimezonesAreValid(t *testing.T) {
 	zones := CommonIANATimezones()
 	if len(zones) == 0 {

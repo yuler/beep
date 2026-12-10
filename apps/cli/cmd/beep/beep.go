@@ -19,8 +19,12 @@ import (
 func NewCmdBeep() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "beep",
-		Short: "Manage beeps and notifications",
-		Long:  ui.Bold(ui.Cyan("Beep Management")) + ` - Create, list, trigger, pause, and delete beeps.`,
+		Short: fmt.Sprintf("Alias for top-level beep commands (%[1]s beep create = %[1]s create)", config.BinaryName()),
+		Long: ui.Bold(ui.Cyan("Beep Management")) + fmt.Sprintf(` - Create, list, trigger, pause, and delete beeps.
+
+These commands are also available at the top level, so the extra "beep" can be omitted:
+  %[1]s beep create  ==  %[1]s create
+  %[1]s beep list    ==  %[1]s list`, config.BinaryName()),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return cmd.Help()
 		},
