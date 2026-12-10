@@ -10,12 +10,13 @@ import (
 )
 
 // NotificationChannelOptions returns the fixed set of selectable channels,
-// mirroring account settings (email / web_push / cli).
+// mirroring account settings (email / web_push / cli / ios).
 func NotificationChannelOptions() []huh.Option[string] {
 	return []huh.Option[string]{
 		huh.NewOption("Email", "email"),
 		huh.NewOption("Web Push", "web_push"),
 		huh.NewOption("CLI", "cli"),
+		huh.NewOption("iOS", "ios"),
 	}
 }
 
@@ -45,7 +46,7 @@ func PromptNotificationChannels(defaultChannels []string) (string, error) {
 		return "", err
 	}
 
-	// Preserve option order (email, web_push, cli) regardless of toggle order.
+	// Preserve option order (email, web_push, cli, ios) regardless of toggle order.
 	ordered := make([]string, 0, len(selected))
 	included := make(map[string]bool, len(selected))
 	for _, s := range selected {

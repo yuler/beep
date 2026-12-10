@@ -113,7 +113,7 @@ GEM
   specs:
     action_text-trix (2.1.19)
       railties
-    addressable (2.9.2)
+    addressable (2.10.0)
       public_suffix (>= 2.0.2, < 8.0)
     apnotic (1.8.0)
       base64

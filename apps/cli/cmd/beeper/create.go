@@ -215,7 +215,7 @@ Examples:
 	cmd.Flags().StringVarP(&flagBody, "body", "b", "", "Description / body for this monitor")
 	cmd.Flags().StringVarP(&flagCron, "cron", "c", "", "Recurring cron schedule (e.g. '*/5 * * * *')")
 	cmd.Flags().StringVarP(&flagTimezone, "timezone", "z", "", "Timezone (defaults to local timezone)")
-	cmd.Flags().StringVar(&flagChannels, "channels", "", "Comma-separated notification channel names or IDs")
+	cmd.Flags().StringVar(&flagChannels, "channels", "", "Comma-separated channel kinds (email, web_push, cli, ios) or channel IDs")
 	cmd.Flags().StringSliceVar(&flagConfigs, "config", nil, "App config key=value pair (can be specified multiple times)")
 
 	return cmd
