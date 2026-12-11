@@ -20,11 +20,23 @@ body.light {
 .cap { font-size: 12px; color: var(--dim); text-align: center; }
 .legend { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12px; line-height: 1.4; color: var(--dim); }
 .legend li { display: flex; gap: 6px; align-items: flex-start; }
-.pill, .pin {
+.pill {
   flex: none; display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px;
   border-radius: 8px; background: var(--pri); color: var(--pri-fg); font-size: 10px; font-weight: 600;
 }
-.pin { position: absolute; z-index: 30; box-shadow: 0 0 0 2px var(--p-ground); }
+.pin {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px;
+  border-radius: 8px; background: var(--pri); color: var(--pri-fg); font-size: 10px; font-weight: 600;
+  position: absolute; z-index: 30; box-shadow: 0 0 0 2px var(--p-ground);
+}
+.pin-r { flex-direction: row-reverse; }
+/* Inline pin notes: board.css supplies the text via [data-note]::after; here we style the unfolded pill. */
+.pin[data-note]::after {
+  white-space: normal; font-size: 11px; line-height: 1.35; font-weight: 400;
+  border-radius: 8px; background: var(--bg); color: var(--fg); box-shadow: 0 2px 8px var(--shadow);
+}
+.pin[data-note].on::after,
+body.inline-notes .pin[data-note]::after { max-width: 190px; padding: 4px 8px; }
 .be {
   display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 3px; font-size: 10px; line-height: 15px; font-weight: 400;
   background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); vertical-align: 1px;
@@ -99,7 +111,7 @@ mark { background: color-mix(in srgb, var(--ink) 16%, transparent); color: inher
 .searchbar .x { margin-left: auto; color: var(--gray-subtle); display: flex; }
 .btoolbar { position: absolute; left: 14px; right: 14px; bottom: 24px; height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: space-around; font-size: 14px; z-index: 12; }
 .btoolbar span { display: flex; align-items: center; gap: 6px; }
-.toast { position: absolute; left: 34px; right: 34px; bottom: 82px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 13px; z-index: 13; }
+.undo-bar { position: absolute; left: 34px; right: 34px; bottom: 82px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 13px; z-index: 13; }
 .dim-bg { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.32); z-index: 14; }
 .dim-bg.light { background: rgba(0, 0, 0, 0.08); }
 .menu { position: absolute; top: 94px; right: 14px; width: 200px; border-radius: 22px; padding: 6px; z-index: 15; font-size: 14px; }

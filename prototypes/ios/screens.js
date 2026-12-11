@@ -19,15 +19,15 @@
   }
   const chrome = '<div class="isl"></div><div class="sb"><span>9:41</span><i></i></div><div class="hm"></div>'
   const phone = (inner, cls = '') => `<div class="phone"><div class="scr ${cls}">${inner}${chrome}</div></div>`
-  // Pins inside a phone carry the matching legend line as `data-note`; board.js turns them into click/focus popups.
+  // Pins inside a phone carry the matching legend line as `data-note`; board.js unfolds it beside the pin.
   const attr = html => html.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
   const stack = (cap, ph, legend = []) => {
-    const withNotes = ph.replace(/<span class="pin" style="([^"]*)">(\d+)<\/span>/g, (m, style, n) =>
-      legend[n - 1] ? `<span class="pin" style="${style}" data-note="${attr(legend[n - 1])}">${n}</span>` : m)
+    const withNotes = ph.replace(/<span class="pin([^"]*)" style="([^"]*)">(\d+)<\/span>/g, (m, extra, style, n) =>
+      legend[n - 1] ? `<span class="pin${extra}" style="${style}" data-note="${attr(legend[n - 1])}">${n}</span>` : m)
     return `<div class="stack">${withNotes}<div class="cap note">${cap}</div>${legend.length ? `<ol class="legend note">${legend.map((l, i) => `<li><span class="pill">${i + 1}</span><span>${l}</span></li>`).join('')}</ol>` : ''}</div>`
   }
   const set = (...stacks) => `<div class="set">${stacks.join('')}</div>`
-  const pin = (n, style) => `<span class="pin" style="${style}">${n}</span>`
+  const pin = (n, style) => `<span class="pin${style.includes('right:') ? ' pin-r' : ''}" style="${style}">${n}</span>`
 
   // ---------- data ----------
   const D = {
@@ -139,7 +139,7 @@
     <div class="body">${head('通知', '2 条未读')}${chips(0, 2)}
       <div class="list">${card('Timeway 可用性', '3 条 · 1 未读', [D.down, D.up2, D.down2])}${card('下班提醒', '1 条 · 1 未读', [D.off])}${card('Lamgo 用量', '1 条', [D.lamgo])}</div></div>
     ${topbar()}<div class="fade-b"></div>
-    <div class="toast glass"><span>已删除 1 条</span><b>撤销</b></div>
+    <div class="undo-bar glass"><span>已删除 1 条</span><b>撤销</b></div>
     <div class="searchbar glass">${I.search}<span>搜索通知</span></div>${pin(1, 'left:10px;bottom:92px')}`)
 
   // ---------- 04 search ----------
