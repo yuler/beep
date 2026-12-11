@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 const STRICT_SEMVER_RE = /^v?(\d+)\.(\d+)\.(\d+)$/;
 const FLEX_SEMVER_RE = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
 const BUMP_RANK = { patch: 0, minor: 1, major: 2 };
+export const ZERO_SHA = "0000000000000000000000000000000000000000";
 
 export function parseSemver(version) {
   const m = STRICT_SEMVER_RE.exec(String(version || "").trim());
@@ -38,6 +39,15 @@ export function bumpSemver([maj, min, pat], kind) {
   return [maj, min, pat + 1];
 }
 
+export function isCliPath(file) {
+  return (
+    file.startsWith("apps/cli/") ||
+    file === ".goreleaser.yaml" ||
+    file === ".github/workflows/cli-release.yml" ||
+    file === "scripts/resolve-version.sh"
+  );
+}
+
 export function isIosPath(file) {
   return (
     file.startsWith("apps/ios/") ||
@@ -50,19 +60,7 @@ export function isIosPath(file) {
 }
 
 export function isReleasePath(file) {
-  return (
-    file.startsWith("apps/cli/") ||
-    file.startsWith("apps/ios/") ||
-    file === ".goreleaser.yaml" ||
-    file === "scripts/ios-lib.sh" ||
-    file === "scripts/ios-xcodegen.sh" ||
-    file === "scripts/resolve-ios-version.sh" ||
-    file === "scripts/resolve-version.sh" ||
-    file === ".github/workflows/cli-release.yml" ||
-    file === ".github/workflows/ios-release.yml" ||
-    file === ".github/workflows/release.yml" ||
-    file.startsWith(".github/scripts/")
-  );
+  return isCliPath(file) || isIosPath(file);
 }
 
 export function hasSkipRelease(subject) {
@@ -144,8 +142,6 @@ function parseLogRecords(raw) {
 export function collectUnreleasedChanges(cwd, baseTag, targetSha) {
   const range = baseTag ? `${baseTag}..${targetSha}` : targetSha;
 
-  // First-parent walk for changed files (captures full PR diffs cleanly while
-  // allowing direct [skip release] commits on main to be excluded).
   const firstParentRaw = git(
     ["log", "--first-parent", "--format=%H%x1f%s%x1f%B%x1e", range],
     cwd
@@ -160,8 +156,6 @@ export function collectUnreleasedChanges(cwd, baseTag, targetSha) {
     }
   }
 
-  // Full commit walk for bump markers so [minor]/[major] works in Squash,
-  // Rebase, and Merge Commit workflows alike.
   const allRaw = git(["log", "--format=%H%x1f%s%x1f%B%x1e", range], cwd);
   const allCommits = parseLogRecords(allRaw);
 
@@ -178,6 +172,69 @@ export function collectUnreleasedChanges(cwd, baseTag, targetSha) {
   };
 }
 
+export function collectPushChanges(cwd, beforeSha, targetSha) {
+  const cleanedBefore = String(beforeSha || "").trim();
+  if (!cleanedBefore || cleanedBefore === ZERO_SHA) {
+    throw new Error(`Invalid push before SHA: ${cleanedBefore || "(empty)"}`);
+  }
+  if (!gitOk(["cat-file", "-e", `${cleanedBefore}^{commit}`], cwd)) {
+    throw new Error(`Unknown push before commit: ${cleanedBefore}`);
+  }
+
+  const diffOut = git(["diff", "--name-only", cleanedBefore, targetSha], cwd);
+  const changedFiles = diffOut
+    ? diffOut
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+
+  const allRaw = git(
+    ["log", "--format=%H%x1f%s%x1f%B%x1e", `${cleanedBefore}..${targetSha}`],
+    cwd
+  );
+  const allCommits = parseLogRecords(allRaw);
+
+  let bump = "patch";
+  for (const commit of allCommits) {
+    if (hasSkipRelease(commit.subject)) continue;
+    bump = pickHigherBump(bump, detectBumpFromMessage(commit.body));
+  }
+
+  return {
+    commitCount: allCommits.length,
+    changedFiles,
+    bump,
+  };
+}
+
+function resolveMainTip(cwd, mainTip) {
+  const cleaned = String(mainTip || "").trim();
+  if (cleaned) {
+    return git(["rev-parse", cleaned], cwd);
+  }
+  if (gitOk(["rev-parse", "--verify", "refs/remotes/origin/main"], cwd)) {
+    return git(["rev-parse", "refs/remotes/origin/main"], cwd);
+  }
+  return null;
+}
+
+function makeSkipPlan({ sha, version = "", tag = "", bump = "patch", stale = false, reason }) {
+  return {
+    skip: true,
+    version,
+    tag,
+    createTag: false,
+    runCli: false,
+    runIos: false,
+    makeLatest: false,
+    stale,
+    sha,
+    bump,
+    reason,
+  };
+}
+
 export function resolveReleasePlan({
   cwd = process.cwd(),
   eventName = process.env.GITHUB_EVENT_NAME || "push",
@@ -185,6 +242,8 @@ export function resolveReleasePlan({
   ref = process.env.GITHUB_REF || "",
   refName = process.env.GITHUB_REF_NAME || "",
   targetSha = process.env.TARGET_SHA || "",
+  beforeSha = process.env.BEFORE_SHA || "",
+  mainTip = process.env.MAIN_TIP || "",
   inputBump = process.env.INPUT_BUMP || "patch",
   inputVersion = process.env.INPUT_VERSION || "",
   inputIos = process.env.INPUT_IOS || "always",
@@ -192,6 +251,7 @@ export function resolveReleasePlan({
   const sha = targetSha
     ? git(["rev-parse", targetSha], cwd)
     : git(["rev-parse", "HEAD"], cwd);
+  const resolvedMainTip = resolveMainTip(cwd, mainTip);
   const allTags = listSemverTags(cwd);
   const highestTag = allTags[0] || null;
   const mergedTags = listSemverTags(cwd, { mergedRef: sha });
@@ -208,15 +268,22 @@ export function resolveReleasePlan({
     if (!isValidVersion(cleaned)) {
       throw new Error(`Invalid release tag: ${refName} (expected vX.Y.Z)`);
     }
+    const semver = parseSemver(cleaned);
+    const makeLatest = Boolean(
+      semver && (!highestTag || cmpSemver(semver, highestTag.semver) >= 0)
+    );
     return {
       skip: false,
       version: cleaned,
       tag: `v${cleaned}`,
       createTag: false,
-      iosChanged: true,
+      runCli: true,
+      runIos: true,
+      makeLatest,
+      stale: false,
       sha,
       bump: "manual-tag",
-      reason: `manual tag push v${cleaned}`,
+      reason: `manual tag push v${cleaned} (latest=${makeLatest})`,
     };
   }
 
@@ -242,114 +309,222 @@ export function resolveReleasePlan({
       version = fmtSemver(bumpSemver(base, bump));
     }
 
-    let iosChanged = true;
+    let runIos = true;
     if (inputIos === "skip") {
-      iosChanged = false;
+      runIos = false;
     } else if (inputIos === "auto") {
       const changes = collectUnreleasedChanges(cwd, baseTag?.tag || null, sha);
-      iosChanged = changes.changedFiles.some(isIosPath);
+      runIos = changes.changedFiles.some(isIosPath);
     }
+
+    const stale = Boolean(resolvedMainTip && sha !== resolvedMainTip);
+    const targetSemver = parseSemver(version);
+    const lowerThanHighest = Boolean(
+      highestTag && (!targetSemver || cmpSemver(targetSemver, highestTag.semver) < 0)
+    );
+    const runCli = true;
+    const makeLatest = !stale && !lowerThanHighest && runCli;
 
     return {
       skip: false,
       version,
       tag: `v${version}`,
       createTag: true,
-      iosChanged,
+      runCli,
+      runIos,
+      makeLatest,
+      stale,
       sha,
       bump,
-      reason: `manual workflow_dispatch (${bump})`,
+      reason: `manual workflow_dispatch (${bump}, stale=${stale}, latest=${makeLatest})`,
     };
   }
 
   // 3. Automatic release on push to main
+  const changes = collectPushChanges(cwd, beforeSha, sha);
+
   const headSubject = git(["log", "-1", "--format=%s", sha], cwd);
   if (hasSkipRelease(headSubject)) {
-    return {
-      skip: true,
-      version: "",
-      tag: "",
-      createTag: false,
-      iosChanged: false,
+    return makeSkipPlan({
       sha,
-      bump: "patch",
       reason: "HEAD commit subject contains [skip release]",
-    };
+    });
   }
+
+  const cliChanged = changes.changedFiles.some(isCliPath);
+  const iosChanged = changes.changedFiles.some(isIosPath);
+  const stale = Boolean(resolvedMainTip && sha !== resolvedMainTip);
 
   const headTags = git(["tag", "--points-at", sha], cwd)
     .split(/\r?\n/)
     .map((t) => t.trim())
-    .filter((t) => parseSemver(t) !== null);
-  if (headTags.length > 0) {
-    return {
-      skip: true,
-      version: normalizeVersion(headTags[0]),
-      tag: headTags[0],
-      createTag: false,
-      iosChanged: false,
-      sha,
-      bump: "patch",
-      reason: `HEAD is already tagged as ${headTags[0]}`,
-    };
-  }
+    .filter((t) => parseSemver(t) !== null)
+    .sort((a, b) => cmpSemver(parseSemver(b), parseSemver(a)));
 
-  // Prevent out-of-order/stale CI runs from releasing an older commit
-  if (highestTag && gitOk(["merge-base", "--is-ancestor", sha, highestTag.tag], cwd)) {
-    return {
-      skip: true,
-      version: "",
-      tag: "",
-      createTag: false,
-      iosChanged: false,
-      sha,
-      bump: "patch",
-      reason: `commit ${sha.slice(0, 7)} is already an ancestor of ${highestTag.tag}`,
-    };
-  }
-
-  const changes = collectUnreleasedChanges(cwd, baseTag?.tag || null, sha);
-  if (changes.commitCount === 0) {
-    return {
-      skip: true,
-      version: "",
-      tag: "",
-      createTag: false,
-      iosChanged: false,
-      sha,
-      bump: "patch",
-      reason: `no new commits since ${baseTag?.tag || "initial commit"}`,
-    };
-  }
-
-  const matchedReleaseFiles = changes.changedFiles.filter(isReleasePath);
-  if (matchedReleaseFiles.length === 0) {
-    return {
-      skip: true,
-      version: "",
-      tag: "",
-      createTag: false,
-      iosChanged: false,
+  if (!cliChanged && !iosChanged) {
+    return makeSkipPlan({
       sha,
       bump: changes.bump,
-      reason: `no release-affecting files changed since ${baseTag?.tag || "initial commit"}`,
+      stale,
+      reason: `no release-affecting files changed in ${beforeSha.slice(0, 7)}..${sha.slice(0, 7)}`,
+    });
+  }
+
+  if (stale) {
+    if (!iosChanged) {
+      return makeSkipPlan({
+        sha,
+        bump: changes.bump,
+        stale: true,
+        reason: `stale commit ${sha.slice(0, 7)} != origin/main (${resolvedMainTip.slice(0, 7)}) and no iOS scope`,
+      });
+    }
+
+    if (headTags.length > 0) {
+      const existingTag = headTags[0];
+      return {
+        skip: false,
+        version: normalizeVersion(existingTag),
+        tag: existingTag,
+        createTag: false,
+        runCli: false,
+        runIos: true,
+        makeLatest: false,
+        stale: true,
+        sha,
+        bump: changes.bump,
+        reason: `stale iOS-only re-run reusing ${existingTag}`,
+      };
+    }
+
+    const base = highestTag ? highestTag.semver : [0, 0, 0];
+    const nextVersion = fmtSemver(bumpSemver(base, changes.bump));
+    return {
+      skip: false,
+      version: nextVersion,
+      tag: `v${nextVersion}`,
+      createTag: true,
+      runCli: false,
+      runIos: true,
+      makeLatest: false,
+      stale: true,
+      sha,
+      bump: changes.bump,
+      reason: `stale iOS-only release at ${sha.slice(0, 7)} (latest=false)`,
     };
   }
 
-  const iosChanged = changes.changedFiles.some(isIosPath);
+  if (headTags.length > 0) {
+    return makeSkipPlan({
+      sha,
+      version: normalizeVersion(headTags[0]),
+      tag: headTags[0],
+      reason: `HEAD is already tagged as ${headTags[0]}`,
+    });
+  }
+
+  if (highestTag && gitOk(["merge-base", "--is-ancestor", sha, highestTag.tag], cwd)) {
+    return makeSkipPlan({
+      sha,
+      reason: `commit ${sha.slice(0, 7)} is already an ancestor of ${highestTag.tag}`,
+    });
+  }
+
   const base = highestTag ? highestTag.semver : [0, 0, 0];
   const nextVersion = fmtSemver(bumpSemver(base, changes.bump));
+  const matchedFiles = changes.changedFiles.filter(isReleasePath);
 
   return {
     skip: false,
     version: nextVersion,
     tag: `v${nextVersion}`,
     createTag: true,
-    iosChanged,
+    runCli: cliChanged,
+    runIos: iosChanged,
+    makeLatest: cliChanged,
+    stale: false,
     sha,
     bump: changes.bump,
-    reason: `matched ${matchedReleaseFiles.slice(0, 5).join(", ")} since ${baseTag?.tag || "root"} (bump=${changes.bump}, ios=${iosChanged})`,
+    reason: `matched ${matchedFiles.slice(0, 5).join(", ")} (bump=${changes.bump}, cli=${cliChanged}, ios=${iosChanged}, latest=${cliChanged})`,
   };
+}
+
+export function reserveReleaseTag({
+  cwd = process.cwd(),
+  tag,
+  sha,
+  remote = "origin",
+  allowBump = true,
+  maxAttempts = 20,
+}) {
+  let candidateTag = tag;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (gitOk(["rev-parse", "-q", "--verify", `refs/tags/${candidateTag}`], cwd)) {
+      const existingSha = git(["rev-list", "-n", "1", candidateTag], cwd);
+      if (existingSha === sha) {
+        git(["push", remote, `refs/tags/${candidateTag}`], cwd);
+        return {
+          tag: candidateTag,
+          version: normalizeVersion(candidateTag),
+          created: false,
+        };
+      }
+      if (!allowBump) {
+        throw new Error(
+          `Tag ${candidateTag} already points to ${existingSha.slice(0, 7)}, not ${sha.slice(0, 7)}`
+        );
+      }
+      const parsed = parseSemver(candidateTag);
+      if (!parsed) {
+        throw new Error(`Cannot bump non-semver tag: ${candidateTag}`);
+      }
+      candidateTag = `v${fmtSemver(bumpSemver(parsed, "patch"))}`;
+      continue;
+    }
+
+    git(
+      [
+        "-c",
+        "user.name=github-actions[bot]",
+        "-c",
+        "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+        "tag",
+        "-a",
+        candidateTag,
+        "-m",
+        `Release ${candidateTag}`,
+        sha,
+      ],
+      cwd
+    );
+
+    try {
+      git(["push", remote, `refs/tags/${candidateTag}`], cwd);
+      return {
+        tag: candidateTag,
+        version: normalizeVersion(candidateTag),
+        created: true,
+      };
+    } catch {
+      git(["tag", "-d", candidateTag], cwd);
+      git(["fetch", remote, "--tags", "--force"], cwd);
+      if (!allowBump) {
+        if (gitOk(["rev-parse", "-q", "--verify", `refs/tags/${candidateTag}`], cwd)) {
+          const existingSha = git(["rev-list", "-n", "1", candidateTag], cwd);
+          if (existingSha === sha) {
+            return {
+              tag: candidateTag,
+              version: normalizeVersion(candidateTag),
+              created: false,
+            };
+          }
+        }
+        throw new Error(`Failed to reserve explicit tag ${candidateTag} on ${remote}`);
+      }
+    }
+  }
+
+  throw new Error(`Failed to reserve release tag after ${maxAttempts} attempts (last: ${candidateTag})`);
 }
 
 function writeGitHubOutput(plan) {
@@ -359,7 +534,10 @@ function writeGitHubOutput(plan) {
     `version=${plan.version}`,
     `tag=${plan.tag}`,
     `create_tag=${plan.createTag}`,
-    `ios_changed=${plan.iosChanged}`,
+    `run_cli=${plan.runCli}`,
+    `run_ios=${plan.runIos}`,
+    `make_latest=${plan.makeLatest}`,
+    `stale=${plan.stale}`,
     `sha=${plan.sha}`,
     `bump=${plan.bump}`,
   ];
@@ -368,6 +546,16 @@ function writeGitHubOutput(plan) {
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const plan = resolveReleasePlan();
+  if (!plan.skip && plan.createTag && process.env.RESERVE_TAG === "true") {
+    const reserved = reserveReleaseTag({
+      tag: plan.tag,
+      sha: plan.sha,
+      allowBump: plan.bump !== "explicit",
+    });
+    plan.tag = reserved.tag;
+    plan.version = reserved.version;
+    plan.createTag = false;
+  }
   console.log(
     plan.skip
       ? `Skipping release: ${plan.reason}`

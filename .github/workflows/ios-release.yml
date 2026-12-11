@@ -26,6 +26,9 @@ jobs:
   testflight:
     runs-on: ${{ vars.CI_USE_SELF_HOSTED_MAC == 'true' && fromJSON('["self-hosted","macOS","ARM64","beep"]') || 'xcode-27' }}
     timeout-minutes: 30
+    concurrency:
+      group: ios-testflight
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
         with:
