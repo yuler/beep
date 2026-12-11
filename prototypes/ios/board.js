@@ -8,7 +8,7 @@
 (function () {
   const MIN_ZOOM = 0.1
   const MAX_ZOOM = 3
-  const TEXT_AREAS = '.col-head, .row-label, .code, .note, [data-note]'
+  const TEXT_AREAS = '.col-head, .row-label, .cell-head, .code, .note, [data-note], .pin-pop'
   const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform)
   const MODE_KEY = `layout-board-mode:${location.pathname}`
   const VIEW_KEY = `layout-board-view:${location.pathname}`
@@ -24,28 +24,141 @@
 
   let notePin = null
 
+  // ---------- built-in device frames ----------
+  // Opt-in presets usable via `VARIANTS[].frame` (auto-wraps every cell + supplies default meta)
+  // or directly via `BOARD.frame(preset, innerHtml, opts)` for per-screen options (title, url, cls, chrome: false).
+  const FRAMES = {
+    phone: { meta: 'Phone · 393×852 pt' },
+    tablet: { meta: 'Tablet · 820×1180 pt' },
+    'tablet-landscape': { meta: 'Tablet · 1180×820 pt' },
+    watch: { meta: 'Watch · 198×242 pt' },
+    desktop: { meta: 'Desktop · 1280×800' },
+    browser: { meta: 'Web · 1440×900' },
+  }
+
+  function renderFrame(preset, innerHtml, opts = {}) {
+    if (!FRAMES[preset])
+      return innerHtml
+    const cls = opts.cls ? ` ${opts.cls}` : ''
+    const showChrome = opts.chrome !== false
+    if (preset === 'phone' || preset === 'tablet' || preset === 'tablet-landscape') {
+      const isPhone = preset === 'phone'
+      const status = showChrome
+        ? `<div class="bf-status"><span>9:41</span>${isPhone ? '<span class="bf-island"></span>' : '<span></span>'}<span>5G · 100%</span></div>`
+        : ''
+      const home = showChrome ? '<div class="bf-home"></div>' : ''
+      return `<div class="bf bf-${preset}${cls}" data-bf="${preset}"><div class="bf-screen">${status}<div class="bf-body">${innerHtml}</div>${home}</div></div>`
+    }
+    if (preset === 'watch') {
+      return `<div class="bf bf-watch${cls}" data-bf="watch"><span class="bf-crown" aria-hidden="true"></span><div class="bf-screen"><div class="bf-body">${innerHtml}</div></div></div>`
+    }
+    const dots = '<span class="bf-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
+    const bar = preset === 'browser'
+      ? `<div class="bf-titlebar">${dots}<span class="bf-url">${escapeAttr(opts.url || 'example.com')}</span><span class="bf-bar-pad"></span></div>`
+      : `<div class="bf-titlebar">${dots}<span class="bf-wtitle">${escapeAttr(opts.title || '')}</span><span class="bf-bar-pad"></span></div>`
+    return `<div class="bf bf-${preset}${cls}" data-bf="${preset}">${showChrome ? bar : ''}<div class="bf-body">${innerHtml}</div></div>`
+  }
+
+  window.BOARD = { frame: renderFrame, FRAMES }
+
   // ---------- board ----------
-  // ROWS: [{ id, no, title, notes: [] }]
-  // VARIANTS: [{ name, concept, traits: [], cls?, screens: { [row.id]: () => html } }]
+  // ROWS: [{ id?, no, title, group?, notes: [], states?: [{ id, label, notes?: [] }] }]
+  // VARIANTS: [{ name, concept, traits: [], cls?, frame?, meta?, screens: { [id]: () => html } }]
   // `cls` is added to the variant's column head and cells, so screens.css can theme a whole column.
+  // `frame` (optional) auto-wraps cells in a built-in device preset and supplies a default `meta`.
+  // `meta` (optional) is shown beside the cell ID above each frame (e.g. device model & viewport size).
+  // Cell IDs follow [Column A-Z][Row 01-99][State a-z] (omitting single-column or single-state layers).
+  function colLetter(idx) {
+    return String.fromCharCode(65 + idx)
+  }
+
+  function stateLetter(idx) {
+    return String.fromCharCode(97 + idx)
+  }
+
+  function escapeAttr(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+  }
+
+  function cellMeta(v, totalCols) {
+    if (v.meta)
+      return String(v.meta)
+    if (v.frame && FRAMES[v.frame])
+      return FRAMES[v.frame].meta
+    return totalCols > 1 ? String(v.name || '').split('·')[0].trim() : ''
+  }
+
   function renderBoard() {
     const variants = window.VARIANTS
+    const singleColWithStates = variants.length === 1 && window.ROWS.some(r => Array.isArray(r.states) && r.states.length > 0)
     boardEl.style.gridTemplateColumns = `240px repeat(${variants.length}, max-content)`
 
-    const head = `<div></div>${variants.map(v => `
+    const head = `<div></div>${variants.map((v, c) => {
+      const keyBadge = variants.length > 1 ? `<span class="col-key">${colLetter(c)}</span>` : ''
+      const metaPill = singleColWithStates && v.meta ? `<span class="col-meta">${v.meta}</span>` : ''
+      return `
       <div class="col-head ${v.cls || ''}">
-        <strong>${v.name}</strong>
+        <div class="col-title">${keyBadge}<strong>${v.name}</strong>${metaPill}</div>
         <p>${v.concept}</p>
         <ul>${(v.traits || []).map(t => `<li>${t}</li>`).join('')}</ul>
-      </div>`).join('')}`
+      </div>`
+    }).join('')}`
 
-    const rows = window.ROWS.map(r => `
+    let prevGroup = null
+    const rows = window.ROWS.map((r, rIdx) => {
+      const groupHtml = r.group && r.group !== prevGroup
+        ? `<div class="group-head"><span>${r.group}</span></div>`
+        : ''
+      if (r.group)
+        prevGroup = r.group
+
+      const labelHtml = `
       <div class="row-label">
         <span class="row-no">${r.no}</span>
         <strong>${r.title}</strong>
         <ul>${(r.notes || []).map(n => `<li>${n}</li>`).join('')}</ul>
-      </div>
-      ${variants.map(v => `<div class="cell ${v.cls || ''}">${v.screens[r.id]?.() ?? ''}</div>`).join('')}`).join('')
+      </div>`
+
+      const states = r.states?.length ? r.states : [{ id: r.id, label: '' }]
+      let flatCol = 0
+
+      const colsHtml = variants.map((v, vIdx) => {
+        const colPrefix = variants.length > 1 ? colLetter(vIdx) : ''
+        const vMeta = cellMeta(v, variants.length)
+
+        const cellsHtml = states.map((s, sIdx) => {
+          const raw = v.screens[s.id]?.() ?? ''
+          const html = raw.trim() && v.frame && FRAMES[v.frame] && !raw.includes('data-bf=')
+            ? renderFrame(v.frame, raw)
+            : raw
+          const stateSuffix = r.states?.length ? stateLetter(sIdx) : ''
+          const id = `${colPrefix}${r.no ?? ''}${stateSuffix}`
+          const meta = s.label
+            ? (variants.length > 1 && vMeta ? `${s.label} · ${vMeta}` : s.label)
+            : vMeta
+          const title = s.label && vMeta ? `${s.label} · ${vMeta}` : (meta || vMeta || '')
+          const metaHtml = meta
+            ? `<span class="cell-meta" title="${escapeAttr(title)}">${meta}</span>`
+            : ''
+          const badge = html.trim()
+            ? `<div class="cell-head"><span class="cell-id" title="Click to copy · drag to select">${id}</span>${metaHtml}</div>`
+            : ''
+          const stateNotes = s.notes?.length
+            ? `<ul class="note state-notes">${s.notes.map(n => `<li>${n}</li>`).join('')}</ul>`
+            : ''
+          const c = flatCol++
+          return `<div class="cell ${v.cls || ''}" data-row="${rIdx}" data-col="${c}" data-variant="${vIdx}">${badge}${html}${stateNotes}</div>`
+        }).join('')
+
+        return `<div class="cell-group${states.length > 1 ? ' multi' : ''}">${cellsHtml}</div>`
+      }).join('')
+
+      return groupHtml + labelHtml + colsHtml
+    }).join('')
 
     boardEl.innerHTML = head + rows
     boardEl.querySelectorAll('[data-note]').forEach((el) => {
@@ -56,18 +169,92 @@
   }
 
   // ---------- annotation pins ----------
+  // Render the active unfolded pin as a single-line overlay in #board so it is never wrapped
+  // or clipped by a frame's overflow:hidden and can extend freely past the device edge.
+  let pinPopEl = null
+
+  function dismissPinPop(el) {
+    if (!el)
+      return
+    el.classList.remove('open')
+    const cleanup = () => el.remove()
+    el.addEventListener('transitionend', (e) => {
+      if (e.propertyName === 'max-width')
+        cleanup()
+    })
+    setTimeout(cleanup, 260)
+  }
+
+  function createPinPop(pin, immediate = false) {
+    const host = pin.closest('.cell') || boardEl
+    const hr = host.getBoundingClientRect()
+    const pr = pin.getBoundingClientRect()
+    const scale = hr.width / host.offsetWidth || view.z
+    const rev = getComputedStyle(pin).flexDirection === 'row-reverse'
+    const top = (pr.top - hr.top) / scale
+    const h = pr.height / scale
+    const el = document.createElement('div')
+    el.className = `pin-pop${rev ? ' rev' : ''}${immediate ? ' open' : ''}`
+    el.dataset.note = pin.dataset.note || ''
+    el.style.top = `${top}px`
+    el.style.height = `${h}px`
+    if (rev) {
+      el.style.right = `${host.offsetWidth - (pr.right - hr.left) / scale}px`
+    }
+    else {
+      el.style.left = `${(pr.left - hr.left) / scale}px`
+    }
+    const no = document.createElement('span')
+    no.className = 'pin-pop-no'
+    no.style.minWidth = `${h}px`
+    no.style.height = `${h}px`
+    no.textContent = pin.textContent.trim()
+    const txt = document.createElement('span')
+    txt.className = 'pin-pop-txt'
+    txt.textContent = pin.dataset.note || ''
+    el.append(no, txt)
+    host.appendChild(el)
+    if (!immediate) {
+      // Paint collapsed state first, then smoothly expand on next animation frame.
+      void el.offsetWidth
+      requestAnimationFrame(() => el.classList.add('open'))
+    }
+    return el
+  }
+
+  function mountPinPop(pin) {
+    dismissPinPop(pinPopEl)
+    pinPopEl = createPinPop(pin, false)
+  }
+
+  function syncInlinePops(on, animate = true) {
+    boardEl.querySelectorAll('.pin-pop.inline-pop').forEach(el => (animate ? dismissPinPop(el) : el.remove()))
+    if (!on)
+      return
+    boardEl.querySelectorAll('[data-note]').forEach((pin) => {
+      if (pin.classList.contains('pin-pop'))
+        return
+      const el = createPinPop(pin, !animate)
+      el.classList.add('inline-pop')
+    })
+  }
+
   function showNote(pin) {
     if (notePin === pin)
       return
     notePin?.classList.remove('on')
     notePin = pin
     pin.classList.add('on')
+    if (!document.body.classList.contains('inline-notes'))
+      mountPinPop(pin)
     updateNavUI()
   }
 
   function hideNote() {
     notePin?.classList.remove('on')
     notePin = null
+    dismissPinPop(pinPopEl)
+    pinPopEl = null
     updateNavUI()
   }
 
@@ -147,6 +334,24 @@
       showNote(pin)
   })
   boardEl.addEventListener('click', (e) => {
+    const cellIdEl = e.target.closest?.('.cell-id')
+    if (cellIdEl) {
+      if (window.getSelection()?.isCollapsed !== false)
+        copyNote(cellIdEl.textContent.trim())
+      return
+    }
+    const pop = e.target.closest?.('.pin-pop')
+    if (pop) {
+      if (pop.classList.contains('inline-pop'))
+        return copyNote(pop.dataset.note)
+      if (notePin) {
+        if (e.target.closest?.('.pin-pop-no')) {
+          notePin.blur()
+          return hideNote()
+        }
+        return copyNote(notePin.dataset.note)
+      }
+    }
     const pin = e.target.closest?.('[data-note]')
     const down = pinDown
     pinDown = null
@@ -163,14 +368,14 @@
     }
     showNote(pin)
   })
-  // Close when focus or a press lands outside any pin.
+  // Close when focus or a press lands outside any pin or active popup.
   document.addEventListener('focusout', (e) => {
     const next = e.relatedTarget
-    if (notePin && !next?.closest?.('[data-note]'))
+    if (notePin && !next?.closest?.('[data-note], .pin-pop'))
       hideNote()
   })
   document.addEventListener('pointerdown', (e) => {
-    if (notePin && !e.target.closest?.('[data-note]'))
+    if (notePin && !e.target.closest?.('[data-note], .pin-pop'))
       hideNote()
   })
 
@@ -236,35 +441,67 @@
   let animTimer = 0
 
   function cellAt(r, c) {
-    return boardEl.querySelectorAll('.cell')[r * window.VARIANTS.length + c]
+    return boardEl.querySelector(`.cell[data-row="${r}"][data-col="${c}"]`)
   }
 
-  // Target the page frame inside a cell, excluding any sibling `.note` list below it.
+  function rowColCount(r) {
+    return boardEl.querySelectorAll(`.cell[data-row="${r}"]`).length
+  }
+
+  // Target the page frame inside a cell, excluding `.cell-head` above and any sibling `.note` list below it.
   function pageTarget(cell) {
     if (!cell)
       return null
-    const wrap = cell.children.length === 1 && cell.firstElementChild.querySelector(':scope > .note')
-      ? cell.firstElementChild
-      : cell
-    return wrap.querySelector(':scope > :not(.note)') || cell
+    const content = [...cell.children].find(el => !el.classList.contains('cell-head') && !el.classList.contains('note'))
+    if (!content)
+      return cell
+    const wrap = content.querySelector(':scope > .note') ? content : null
+    return wrap?.querySelector(':scope > :not(.note)') || content
   }
 
-  function gotoPage(r, c) {
+  function selectPage(r, c) {
     const rows = window.ROWS.length
-    const cols = window.VARIANTS.length
-    page = { r: Math.max(0, Math.min(rows - 1, r)), c: Math.max(0, Math.min(cols - 1, c)) }
+    const nr = Math.max(0, Math.min(rows - 1, r))
+    const cols = Math.max(1, rowColCount(nr))
+    page = { r: nr, c: Math.max(0, Math.min(cols - 1, c)) }
+    const cell = cellAt(page.r, page.c)
+    if (!cell)
+      return
+    pinScope = cell
+    markPage(cell)
+    showPageLabel()
+    saveView()
+  }
+
+  function clearPage() {
+    if (!page)
+      return
+    page = null
+    markPage(null)
+    showPageLabel()
+    saveView()
+  }
+
+  function gotoPage(r, c, zoom = null) {
+    const rows = window.ROWS.length
+    const nr = Math.max(0, Math.min(rows - 1, r))
+    const cols = Math.max(1, rowColCount(nr))
+    page = { r: nr, c: Math.max(0, Math.min(cols - 1, c)) }
     const cell = cellAt(page.r, page.c)
     const target = pageTarget(cell)
     if (!target)
       return
+    pinScope = cell
     markPage(cell)
-    // Pan to center the page frame without changing the current zoom level.
     const br = boardEl.getBoundingClientRect()
     const tr = target.getBoundingClientRect()
-    const tx = (tr.left - br.left) / view.z
-    const ty = (tr.top - br.top) / view.z
-    const tw = tr.width / view.z
-    const th = tr.height / view.z
+    const curScale = br.width / boardEl.offsetWidth || view.z
+    const tx = (tr.left - br.left) / curScale
+    const ty = (tr.top - br.top) / curScale
+    const tw = tr.width / curScale
+    const th = tr.height / curScale
+    if (zoom !== null)
+      view.z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom))
     view.x = (canvasEl.clientWidth - tw * view.z) / 2 - tx * view.z
     view.y = (canvasEl.clientHeight - th * view.z) / 2 - ty * view.z
     boardEl.classList.add('animating')
@@ -335,8 +572,9 @@
       return
     }
     const row = window.ROWS[page.r]
-    const cols = window.VARIANTS.length
-    pageLabelEl.textContent = `${row.no} / ${String(window.ROWS.length).padStart(2, '0')}${cols > 1 ? ` · ${page.c + 1}/${cols}` : ''}`
+    const total = String(window.ROWS.length).padStart(2, '0')
+    const id = cellAt(page.r, page.c)?.querySelector('.cell-id')?.textContent.trim() || row.no
+    pageLabelEl.textContent = `${id} · ${row.no}/${total}`
     pageLabelEl.title = row.title
     updateNavUI()
   }
@@ -384,6 +622,7 @@
   const TAP_SLOP = 6
   const pointers = new Map()
   let gesture = null
+  let tap = null
   let spaceHeld = false
 
   const pointerList = () => [...pointers.values()]
@@ -404,9 +643,7 @@
     }
     else if (list.length === 1) {
       const p = list[0]
-      gesture = { type: 'pan', x: p.x, y: p.y, v: { ...view }, started: p.mouse }
-      if (p.mouse)
-        capture(p.id)
+      gesture = { type: 'pan', x: p.x, y: p.y, v: { ...view }, started: false }
     }
     else {
       gesture = null
@@ -434,6 +671,12 @@
       return
     }
     pointers.set(e.pointerId, { id: e.pointerId, x: e.clientX, y: e.clientY, mouse })
+    if (pointers.size === 1 && (!mouse || (e.button === 0 && !spaceHeld))) {
+      tap = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target, moved: false, hadNote: !!notePin }
+    }
+    else {
+      tap = null
+    }
     startGesture()
   })
 
@@ -443,6 +686,8 @@
       return
     p.x = e.clientX
     p.y = e.clientY
+    if (tap && tap.id === e.pointerId && Math.hypot(p.x - tap.x, p.y - tap.y) >= TAP_SLOP)
+      tap.moved = true
     if (gesture.type === 'pan') {
       const dx = p.x - gesture.x
       const dy = p.y - gesture.y
@@ -475,10 +720,28 @@
       return
     if (!pointers.size)
       canvasEl.classList.remove('dragging')
+    if (e.type === 'pointerup' && tap && tap.id === e.pointerId && !tap.moved) {
+      const cell = tap.target.closest?.('.cell')
+      if (cell && !tap.target.closest?.(TEXT_AREAS)) {
+        selectPage(Number(cell.dataset.row), Number(cell.dataset.col))
+      }
+      else if (!cell && !tap.hadNote && !tap.target.closest?.('.col-head, .row-label')) {
+        clearPage()
+      }
+    }
+    if (tap?.id === e.pointerId)
+      tap = null
     startGesture()
   }
   canvasEl.addEventListener('pointerup', endDrag)
   canvasEl.addEventListener('pointercancel', endDrag)
+
+  boardEl.addEventListener('dblclick', (e) => {
+    const cell = e.target.closest?.('.cell')
+    if (!cell || e.target.closest?.(TEXT_AREAS))
+      return
+    gotoPage(Number(cell.dataset.row), Number(cell.dataset.col), 1)
+  })
 
   // Rotating the phone or resizing the window changes the canvas size: re-fit.
   let lastSize = `${innerWidth}x${innerHeight}`
@@ -534,6 +797,7 @@
     url.searchParams.set('notes', on ? 'inline' : 'pins')
     history.replaceState(null, '', url)
     hideNote()
+    syncInlinePops(on, announce)
     if (announce)
       toast(`Notes: ${on ? 'inline' : 'pins'}`)
   }
@@ -568,8 +832,9 @@
     navPagesEl.querySelectorAll('[data-goto-row]').forEach((b, i) => {
       b.classList.toggle('on', page?.r === i)
     })
+    const activeVariant = page ? Number(cellAt(page.r, page.c)?.dataset.variant ?? 0) : 0
     navVariantsEl.querySelectorAll('[data-goto-col]').forEach((b, i) => {
-      b.classList.toggle('on', (page?.c ?? 0) === i)
+      b.classList.toggle('on', activeVariant === i)
     })
     const scope = (page && cellAt(page.r, page.c))
       || notePin?.closest('.cell')
@@ -603,7 +868,9 @@
     const act = e.target.closest?.('[data-nav]')?.dataset.nav
     const col = e.target.closest?.('[data-goto-col]')?.dataset.gotoCol
     if (col !== undefined) {
-      gotoPage(page?.r ?? 0, Number(col))
+      const r = page?.r ?? 0
+      const target = boardEl.querySelector(`.cell[data-row="${r}"][data-variant="${Number(col)}"]`)
+      gotoPage(r, target ? Number(target.dataset.col) : Number(col))
       return
     }
     if (act === 'prev-page') {
@@ -704,12 +971,8 @@
       }
       if (!helpEl.hidden)
         return setHelp(false)
-      if (page) {
-        page = null
-        markPage(null)
-        showPageLabel()
-        saveView()
-      }
+      if (page)
+        clearPage()
       return
     }
     if (e.metaKey || e.ctrlKey || e.altKey)

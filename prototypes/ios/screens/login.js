@@ -25,8 +25,8 @@
     <div class="code-big code" style="margin:6px 0 2px">KQ7M-4TZP${pin(1, '六位配对码，同时也在链接里')}</div>
     <div class="sub mono code">beep.yuler.cc/device</div>
     <div class="acts2" style="margin-top:14px">
-      <div class="btn round sm">${I.globe}打开网页${pin(2, '在已登录的电脑上批准最省事')}</div>
-      <div class="btn round sm ghost">${I.copy}复制链接${pin(3, '手机上不方便？复制到电脑粘贴', ' pin-r')}</div>
+      <div class="btn round sm">${I.globe}打开网页${pin(2, '点登录即自动打开带 code 的网页')}</div>
+      <div class="btn round sm ghost">${I.copy}复制链接${pin(3, '去已登录的电脑浏览器粘贴', ' pin-r')}</div>
     </div>
     <div class="meta waitline"><span class="spin"></span>等待批准… <span class="sub">9:42 后过期</span>${pin(4, '回前台自动轮询；批准后经 Universal Link 跳回', ' pin-r')}</div>
     <div class="sub" style="text-align:center;margin-top:10px">取消</div>

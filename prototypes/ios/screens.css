@@ -48,30 +48,24 @@ body.inline-notes .pin {
   left: auto;
   flex-direction: row-reverse;
 }
-/* The unfolded note text: a pill that reads as an annotation, not UI chrome.
-   Closed state must collapse completely (board.css animates max-width). */
+/* Keep inline-notes mode single-line (clicked pins use board.js .pin-pop so they never clip). */
 .pin[data-note]::after {
-  white-space: normal;
+  white-space: nowrap;
   max-width: 0;
   padding: 0;
   font-size: 11px;
-  line-height: 1.35;
+  line-height: 1;
   font-weight: 400;
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--fg);
 }
-.pin.on[data-note]::after,
 body.inline-notes .pin[data-note]::after {
-  max-width: 150px;
-  padding: 4px 8px;
-  box-shadow: 0 2px 8px var(--shadow);
+  max-width: 640px;
+  padding: 0 8px 0 4px;
 }
 /* Round glass buttons are small; keep the badge clear of the glyph. */
 .gbtn .pin { top: -10px; }
 .gbtn.wide .pin { top: -13px; }
-.pin-r[data-note]::after {
-  padding: 4px 8px;
+body.inline-notes .pin-r[data-note]::after {
+  padding: 0 4px 0 8px;
 }
 
 .pill {
@@ -171,7 +165,12 @@ mark { background: color-mix(in srgb, var(--ink) 16%, transparent); color: inher
 .warnbar { position: relative; margin: 10px 14px 0; height: 38px; border-radius: 19px; display: flex; align-items: center; gap: 8px; padding: 0 14px; font-size: 13px; }
 .warnbar b { margin-left: auto; font-weight: 500; }
 .cardhead { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px 6px; font-size: 13px; font-weight: 500; }
-.card { margin: 0 14px 4px; border: 1px solid var(--p-line); border-radius: 4px; background: var(--wash); overflow: hidden; }
+.card { margin: 0 14px 4px; border: 1px solid var(--p-line); border-radius: 4px; background: var(--wash); }
+.card > .row:first-child { border-radius: 3px 3px 0 0; }
+.card > .row:last-child { border-bottom: 0; border-radius: 0 0 3px 3px; }
+.card > .row:only-child { border-radius: 3px; }
+.card > .more:first-child { border-radius: 3px 3px 0 0; }
+.card > .more:last-child { border-radius: 0 0 3px 3px; }
 .card.flat { margin-top: 6px; }
 .more { position: relative; padding: 8px 14px; font-size: 12px; color: var(--gray); border-top: 1px solid var(--p-line); }
 .row { position: relative; display: flex; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--p-line); background: var(--wash); }
@@ -187,6 +186,8 @@ mark { background: color-mix(in srgb, var(--ink) 16%, transparent); color: inher
 .check { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--gray-subtle); display: grid; place-items: center; }
 .check.on { background: var(--ink); border-color: var(--ink); color: var(--ink-fg); }
 .swipe { position: relative; overflow: hidden; border-bottom: 1px solid var(--p-line); }
+/* .swipe clips its translated row, so its pin sits inside the red action block instead of overhanging. */
+.swipe .act .pin { top: 3px; left: 3px; }
 .swipe .act { position: absolute; top: 0; right: 0; bottom: 0; width: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: var(--bad); color: #fff; font-size: 12px; }
 .swipe .row.moved { position: relative; transform: translateX(-84px); border-bottom: 0; }
 
@@ -219,12 +220,18 @@ mark { background: color-mix(in srgb, var(--ink) 16%, transparent); color: inher
 .kv span:first-child { color: var(--gray); }
 .profile { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .avatar-lg { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; font-weight: 500; background: linear-gradient(140deg, color-mix(in srgb, var(--ink) 22%, transparent), color-mix(in srgb, var(--ink) 6%, transparent)); }
-.health { border: 1px solid var(--p-line); border-radius: 4px; overflow: hidden; margin-bottom: 10px; background: var(--p-ground); }
+.health { border: 1px solid var(--p-line); border-radius: 4px; margin-bottom: 10px; background: var(--p-ground); }
+.health .hd { border-radius: 3px 3px 0 0; }
+.health .hi:last-child { border-bottom: 0; border-radius: 0 0 3px 3px; }
+.health .hd:only-child, .health .hi:only-child { border-radius: 3px; }
 .health .hd { display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-size: 13px; font-weight: 500; background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--warn); }
 .health .hd.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
 .health .hi { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 13px; border-top: 1px solid var(--p-line); }
 .health .hi .go { margin-left: auto; font-size: 12px; text-decoration: underline; }
-.group { border: 1px solid var(--p-line); border-radius: 4px; overflow: hidden; margin-bottom: 10px; background: var(--p-ground); }
+.group { border: 1px solid var(--p-line); border-radius: 4px; margin-bottom: 10px; background: var(--p-ground); }
+.group > div:first-child { border-radius: 3px 3px 0 0; }
+.group > div:last-child { border-bottom: 0; border-radius: 0 0 3px 3px; }
+.group > div:only-child { border-radius: 3px; }
 .group > div { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--p-line); font-size: 14px; }
 .group > div:last-child { border-bottom: 0; }
 .group .v { color: var(--gray); font-size: 13px; }
