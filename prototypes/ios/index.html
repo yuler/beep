@@ -2,7 +2,7 @@
 <!--
   PROTOTYPE layout board, from prototype-layout-board v1.
   Open this file directly in a browser. Press ? on the board for mouse and keyboard controls.
-  board.js / board.css are the canvas shell; screens.js / screens.css are this project's prototype.
+  board.js / board.css are the canvas shell; screens/*.js / screens.css are this project's prototype.
 -->
 <html lang="en">
 <head>
@@ -116,6 +116,15 @@
     <div class="board" id="board"></div>
   </main>
 
+  <!-- Screen files: helpers first, then each screen, then manifest. -->
+  <script src="./screens/helpers.js"></script>
+  <script src="./screens/login.js"></script>
+  <script src="./screens/home.js"></script>
+  <script src="./screens/actions.js"></script>
+  <script src="./screens/search.js"></script>
+  <script src="./screens/detail.js"></script>
+  <script src="./screens/sheets.js"></script>
+  <script src="./screens/lock.js"></script>
   <script src="./screens.js"></script>
   <script src="./board.js"></script>
 </body>
