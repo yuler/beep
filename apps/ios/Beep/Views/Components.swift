@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Ink-filled or outlined capsule button used on the login panel and sheets.
+/// Ink-filled or soft-tinted capsule button used on login, empty state, and sheets.
 struct CapsuleButtonStyle: ButtonStyle {
     enum Kind { case solid, ghost }
     var kind: Kind = .solid
@@ -11,12 +11,25 @@ struct CapsuleButtonStyle: ButtonStyle {
         configuration.label
             .font(.system(size: small ? 13 : 15, weight: .medium))
             .frame(maxWidth: .infinity)
-            .frame(height: small ? 36 : 44)
-            .foregroundStyle(kind == .solid ? BeepTheme.inkForeground : (tint ?? BeepTheme.ink))
-            .background(kind == .solid ? BeepTheme.ink : Color.clear, in: Capsule())
-            .overlay(Capsule().stroke(kind == .solid ? BeepTheme.ink : (tint?.opacity(0.4) ?? BeepTheme.line)))
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .frame(height: small ? 38 : 46)
+            .foregroundStyle(foreground)
+            .background(background, in: Capsule())
+            .opacity(configuration.isPressed ? 0.72 : 1)
             .contentShape(Capsule())
+    }
+
+    private var foreground: Color {
+        switch kind {
+        case .solid: return BeepTheme.inkForeground
+        case .ghost: return tint ?? BeepTheme.ink
+        }
+    }
+
+    private var background: Color {
+        switch kind {
+        case .solid: return BeepTheme.ink
+        case .ghost: return (tint ?? BeepTheme.ink).opacity(tint == nil ? 0.06 : 0.12)
+        }
     }
 }
 
@@ -35,92 +48,112 @@ extension HealthLevel {
         case .ok: return BeepTheme.success
         case .warn: return BeepTheme.warning
         case .bad: return BeepTheme.danger
+        case .neutral: return BeepTheme.graySubtle
         }
     }
 }
 
+/// Solid high-contrast monochrome avatar: black bg / white text in light mode, inverted in dark mode.
 struct AvatarView: View {
     let initial: String
     var size: CGFloat = 32
 
     var body: some View {
         Text(initial)
-            .font(.system(size: size * 0.42, weight: .medium))
-            .foregroundStyle(BeepTheme.ink)
+            .font(.system(size: size * 0.42, weight: .semibold))
+            .foregroundStyle(BeepTheme.inkForeground)
             .frame(width: size, height: size)
-            .background(
-                Circle().fill(
-                    LinearGradient(
-                        colors: [BeepTheme.ink.opacity(0.22), BeepTheme.ink.opacity(0.06)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-            )
+            .background(BeepTheme.ink, in: Circle())
     }
 }
 
-/// Monochrome segmented control (2px radius) from DESIGN.md.
-struct Segmented<Value: Hashable>: View {
-    let options: [(Value, String)]
+/// Compact icon segmented control used inline in Settings (System / Light / Dark).
+struct IconSegmented<Value: Hashable>: View {
+    let options: [(value: Value, systemImage: String, label: String)]
     @Binding var selection: Value
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 2) {
             ForEach(options.indices, id: \.self) { index in
-                let (value, label) = options[index]
+                let option = options[index]
+                let active = selection == option.value
                 Button {
-                    selection = value
+                    withAnimation(.snappy(duration: 0.2)) {
+                        selection = option.value
+                    }
                 } label: {
-                    Text(label)
-                        .font(.system(size: 13))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 7)
-                        .foregroundStyle(selection == value ? BeepTheme.inkForeground : BeepTheme.gray)
-                        .background(selection == value ? BeepTheme.ink : Color.clear)
+                    Image(systemName: option.systemImage)
+                        .font(.system(size: 13, weight: .medium))
+                        .frame(width: 34, height: 26)
+                        .foregroundStyle(active ? BeepTheme.ink : BeepTheme.gray)
+                        .background {
+                            if active {
+                                RoundedRectangle(cornerRadius: 7)
+                                    .fill(BeepTheme.segmentedThumb)
+                                    .shadow(color: Color.black.opacity(0.12), radius: 2, y: 1)
+                            }
+                        }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(option.label)
+                .accessibilityAddTraits(active ? .isSelected : [])
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: BeepTheme.controlRadius))
-        .overlay(RoundedRectangle(cornerRadius: BeepTheme.controlRadius).stroke(BeepTheme.line))
+        .padding(2)
+        .background(BeepTheme.segmentedBackground, in: RoundedRectangle(cornerRadius: 9))
     }
 }
 
-/// Bordered container with hairline dividers between rows.
+/// Borderless Inset Grouped card container with soft inset dividers between rows.
 struct CardGroup<Content: View>: View {
+    var background: Color = BeepTheme.sheetCard
+    var dividerInset: CGFloat = 14
     @ViewBuilder var content: Content
 
     var body: some View {
         VStack(spacing: 0) {
             Group(subviews: content) { subviews in
                 ForEach(Array(subviews.enumerated()), id: \.offset) { index, subview in
-                    if index > 0 { Rectangle().fill(BeepTheme.line).frame(height: 1) }
+                    if index > 0 {
+                        Rectangle()
+                            .fill(BeepTheme.line)
+                            .frame(height: 1)
+                            .padding(.leading, dividerInset)
+                    }
                     subview
                 }
             }
         }
-        .background(BeepTheme.ground)
-        .clipShape(RoundedRectangle(cornerRadius: BeepTheme.containerRadius))
-        .overlay(RoundedRectangle(cornerRadius: BeepTheme.containerRadius).stroke(BeepTheme.line))
+        .background(background, in: RoundedRectangle(cornerRadius: BeepTheme.cardRadius))
     }
 }
 
 /// One row inside a `CardGroup`.
 struct GroupRow<Trailing: View>: View {
     let title: String
+    var icon: String? = nil
     var titleColor: Color = BeepTheme.ink
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(title).font(.system(size: 14)).foregroundStyle(titleColor)
+            if let icon {
+                Image(systemName: icon)
+                    .font(.system(size: 15))
+                    .foregroundStyle(BeepTheme.gray)
+                    .frame(width: 20)
+            }
+            Text(title)
+                .font(.system(size: 14))
+                .foregroundStyle(titleColor)
             Spacer(minLength: 8)
-            trailing.font(.system(size: 13)).foregroundStyle(BeepTheme.gray)
+            trailing
+                .font(.system(size: 13))
+                .foregroundStyle(BeepTheme.gray)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 11)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
         .contentShape(Rectangle())
     }
 }
@@ -130,12 +163,12 @@ struct SectionLabel: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 12))
-            .tracking(0.6)
+            .font(.system(size: 12, weight: .medium))
             .foregroundStyle(BeepTheme.graySubtle)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 12)
-            .padding(.bottom, 2)
+            .padding(.horizontal, 8)
+            .padding(.top, 14)
+            .padding(.bottom, 4)
     }
 }
 
@@ -144,9 +177,11 @@ struct ToastView: View {
     let onUndo: (Set<String>) -> Void
 
     var body: some View {
-        HStack {
-            Text(toast.message).font(.system(size: 13))
-            Spacer(minLength: 12)
+        HStack(spacing: 12) {
+            Text(toast.message)
+                .font(.system(size: 13))
+                .lineLimit(1)
+            Spacer(minLength: 8)
             if let ids = toast.undoIDs {
                 Button(L("Undo")) { onUndo(ids) }
                     .font(.system(size: 13, weight: .semibold))
@@ -155,9 +190,9 @@ struct ToastView: View {
         }
         .foregroundStyle(BeepTheme.ink)
         .padding(.horizontal, 16)
-        .frame(height: 40)
+        .frame(height: 38)
         .glassEffect(.regular, in: .capsule)
-        .padding(.horizontal, 34)
+        .padding(.horizontal, 24)
     }
 }
 

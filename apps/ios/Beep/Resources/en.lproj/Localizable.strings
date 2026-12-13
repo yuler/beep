@@ -2,6 +2,7 @@
 "Never miss a beep" = "Never miss a beep";
 "After you log in, this iPhone becomes one of your notification channels." = "After you log in, this iPhone becomes one of your notification channels.";
 "Log in / pair this iPhone" = "Log in / pair this iPhone";
+"Pair this iPhone" = "Pair this iPhone";
 "Advanced · server %@" = "Advanced · server %@";
 "Server" = "Server";
 "Save" = "Save";
@@ -15,7 +16,7 @@
 "Cancel" = "Cancel";
 "The code expired. Please try again." = "The code expired. Please try again.";
 "This device was removed. Please log in again." = "This device was removed. Please log in again.";
-"This happens when the channel is deleted on the web or its token is revoked." = "This happens when the channel is deleted on the web or its token is revoked.";
+"Re-logging in will generate a new pairing code." = "Re-logging in will generate a new pairing code.";
 "Log in again" = "Log in again";
 "Something went wrong" = "Something went wrong";
 "OK" = "OK";
@@ -23,12 +24,14 @@
 /* Home */
 "Notifications" = "Notifications";
 "%d unread" = "%d unread";
+"No unread" = "No unread";
 "All read" = "All read";
 "All" = "All";
 "Unread %d" = "Unread %d";
+"Today" = "Today";
+"Earlier" = "Earlier";
 "1 item" = "1 item";
 "%d items" = "%d items";
-"%d more ›" = "%d more ›";
 "Test notifications" = "Test notifications";
 "Search notifications" = "Search notifications";
 "%d results · titles and bodies" = "%d results · titles and bodies";
@@ -42,12 +45,14 @@
 "Long-press any notification or use ⋯ to select" = "Long-press any notification or use ⋯ to select";
 "Select All" = "Select All";
 "Mark as read" = "Mark as read";
+"Mark as unread" = "Mark as unread";
 "Delete" = "Delete";
 "Deleted %d" = "Deleted %d";
 "Undo" = "Undo";
+"Failed" = "Failed";
 "Delivery failed" = "Delivery failed";
 "No notifications yet" = "No notifications yet";
-"When a beep fires to this iPhone, it shows up here." = "When a beep fires to this iPhone, it shows up here.";
+"This iPhone is now a notification channel. Send a test notification to verify push delivery." = "This iPhone is now a notification channel. Send a test notification to verify push delivery.";
 "All caught up" = "All caught up";
 "Just now" = "Just now";
 "Yesterday" = "Yesterday";
@@ -60,12 +65,15 @@
 
 /* Me */
 "Workspace %@" = "Workspace %@";
+"One device binds one workspace. Log out to switch." = "One device binds one workspace. Log out to switch.";
 "Delivery is healthy" = "Delivery is healthy";
 "%d need attention; you may miss notifications" = "%d need attention; you may miss notifications";
 "Notification permission" = "Notification permission";
 "Allowed" = "Allowed";
 "Off" = "Off";
+"On" = "On";
 "Not asked yet" = "Not asked yet";
+"Not supported" = "Not supported";
 "Notifications are off; you may miss beeps" = "Notifications are off; you may miss beeps";
 "Notifications are not enabled yet" = "Notifications are not enabled yet";
 "APNs token" = "APNs token";
@@ -78,6 +86,8 @@
 "Online · %@" = "Online · %@";
 "Never" = "Never";
 "This channel is not active" = "This channel is not active";
+"Time Sensitive" = "Time Sensitive";
+"Time Sensitive notifications are off" = "Time Sensitive notifications are off";
 "Turn on" = "Turn on";
 "Retry" = "Retry";
 "This device" = "This device";
@@ -88,6 +98,7 @@
 "This iPhone will stop receiving notifications and be removed from your channels." = "This iPhone will stop receiving notifications and be removed from your channels.";
 
 /* Settings */
+"General" = "General";
 "Appearance" = "Appearance";
 "System" = "System";
 "Light" = "Light";

@@ -2,11 +2,12 @@
 "Never miss a beep" = "不错过任何一次 beep";
 "After you log in, this iPhone becomes one of your notification channels." = "登录后这台 iPhone 会成为你的一个通知渠道。";
 "Log in / pair this iPhone" = "登录 / 配对此 iPhone";
+"Pair this iPhone" = "配对此 iPhone";
 "Advanced · server %@" = "高级 · 服务器 %@";
 "Server" = "服务器";
 "Save" = "保存";
 "Enter a full URL, e.g. https://beep.yuler.cc" = "请输入完整地址，例如 https://beep.yuler.cc";
-"Approve on your phone or a signed-in computer" = "在手机或已登录的电脑上批准";
+"Approve on your phone or a signed-in computer" = "在手机或已登录的电脑浏览器上批准此设备";
 "Open page" = "打开网页";
 "Copy link" = "复制链接";
 "Copied" = "已复制";
@@ -15,7 +16,7 @@
 "Cancel" = "取消";
 "The code expired. Please try again." = "验证码已过期，请重试。";
 "This device was removed. Please log in again." = "此设备已被移除，请重新登录";
-"This happens when the channel is deleted on the web or its token is revoked." = "渠道在网页上被删除或令牌失效后会回到这里。";
+"Re-logging in will generate a new pairing code." = "重新登录会生成新的配对码。";
 "Log in again" = "重新登录";
 "Something went wrong" = "出错了";
 "OK" = "好";
@@ -23,12 +24,14 @@
 /* Home */
 "Notifications" = "通知";
 "%d unread" = "%d 条未读";
+"No unread" = "暂无未读";
 "All read" = "全部已读";
 "All" = "全部";
 "Unread %d" = "未读 %d";
+"Today" = "今天";
+"Earlier" = "更早";
 "1 item" = "1 条";
 "%d items" = "%d 条";
-"%d more ›" = "还有 %d 条 ›";
 "Test notifications" = "测试通知";
 "Search notifications" = "搜索通知";
 "%d results · titles and bodies" = "%d 条结果 · 搜索标题和正文";
@@ -42,12 +45,14 @@
 "Long-press any notification or use ⋯ to select" = "长按任意通知或从 ⋯ 进入";
 "Select All" = "全选";
 "Mark as read" = "标为已读";
+"Mark as unread" = "标为未读";
 "Delete" = "删除";
 "Deleted %d" = "已删除 %d 条";
 "Undo" = "撤销";
+"Failed" = "失败";
 "Delivery failed" = "发送失败";
-"No notifications yet" = "还没有通知";
-"When a beep fires to this iPhone, it shows up here." = "当 beep 推送到这台 iPhone 时，会显示在这里。";
+"No notifications yet" = "还没有收到通知";
+"This iPhone is now a notification channel. Send a test notification to verify push delivery." = "这台 iPhone 已成为通知渠道，发一条测试通知验证推送是否畅通。";
 "All caught up" = "没有未读通知";
 "Just now" = "刚刚";
 "Yesterday" = "昨天";
@@ -60,12 +65,15 @@
 
 /* Me */
 "Workspace %@" = "工作区 %@";
+"One device binds one workspace. Log out to switch." = "1 台设备绑定 1 个工作区，切换需退出重配";
 "Delivery is healthy" = "通知通道正常";
 "%d need attention; you may miss notifications" = "%d 项需要处理，通知可能漏收";
 "Notification permission" = "通知权限";
 "Allowed" = "已允许";
 "Off" = "已关闭";
+"On" = "已开启";
 "Not asked yet" = "未请求";
+"Not supported" = "未支持";
 "Notifications are off; you may miss beeps" = "通知权限已关闭，可能漏收";
 "Notifications are not enabled yet" = "尚未开启通知权限";
 "APNs token" = "APNs 令牌";
@@ -78,6 +86,8 @@
 "Online · %@" = "在线 · %@";
 "Never" = "从未";
 "This channel is not active" = "渠道未启用";
+"Time Sensitive" = "时效性通知";
+"Time Sensitive notifications are off" = "时效性通知未开启";
 "Turn on" = "去开启";
 "Retry" = "重试";
 "This device" = "本设备";
@@ -88,6 +98,7 @@
 "This iPhone will stop receiving notifications and be removed from your channels." = "退出后这台手机将不再收到通知，并从渠道列表移除。";
 
 /* Settings */
+"General" = "通用";
 "Appearance" = "外观";
 "System" = "跟随系统";
 "Light" = "浅色";

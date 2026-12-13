@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Combine
 import Foundation
 import UIKit
@@ -15,7 +16,7 @@ struct Toast: Identifiable, Equatable {
     var undoIDs: Set<String>? = nil
 }
 
-enum HealthLevel { case ok, warn, bad }
+enum HealthLevel { case ok, warn, bad, neutral }
 
 enum HealthFix { case openSettings, requestPermission, registerAgain, reload }
 
@@ -38,6 +39,7 @@ final class AppSession: ObservableObject {
     @Published private(set) var deliveries: [DeliveryItem] = []
     @Published private(set) var local: LocalInboxState?
     @Published private(set) var notificationStatus: UNAuthorizationStatus = .notDetermined
+    @Published private(set) var timeSensitiveSetting: UNNotificationSetting = .notSupported
     @Published private(set) var serverReachable = true
     @Published private(set) var pairing: DeviceAuthorizationResponse?
     @Published private(set) var pairingExpiresAt: Date?
@@ -52,6 +54,8 @@ final class AppSession: ObservableObject {
     private let store: TokenStore
     private var api: BeepAPIClient
     private var pollTask: Task<Void, Never>?
+    private var webAuthSession: ASWebAuthenticationSession?
+    private let webAuthContextProvider = WebAuthPresentationContextProvider()
 
     var isPaired: Bool { channelToken != nil }
 
@@ -78,7 +82,21 @@ final class AppSession: ObservableObject {
     func group(id: String) -> BeepGroup? { groups.first { $0.id == id } }
 
     func markRead(_ ids: Set<String>) {
-        updateLocal { $0.readIDs.formUnion(ids) }
+        guard !ids.isEmpty else { return }
+        updateLocal { $0.markRead(ids) }
+    }
+
+    func markUnread(_ ids: Set<String>) {
+        guard !ids.isEmpty else { return }
+        updateLocal { $0.markUnread(ids) }
+    }
+
+    func toggleRead(_ entry: InboxEntry) {
+        if entry.isUnread {
+            markRead([entry.id])
+        } else {
+            markUnread([entry.id])
+        }
     }
 
     func markAllRead() {
@@ -106,6 +124,14 @@ final class AppSession: ObservableObject {
         change(&state)
         local = state
         LocalInboxStore.save(state)
+        syncBadge()
+    }
+
+    private func syncBadge() {
+        let count = isPaired ? unreadCount : 0
+        Task {
+            try? await UNUserNotificationCenter.current().setBadgeCount(count)
+        }
     }
 
     // MARK: - Lifecycle
@@ -202,6 +228,7 @@ final class AppSession: ObservableObject {
         serverReachable = true
         signOutReason = reason
         cancelPairing()
+        syncBadge()
     }
 
     // MARK: - Pairing
@@ -216,16 +243,33 @@ final class AppSession: ObservableObject {
             let auth = try await api.createAuthorization(channelName: UIDevice.current.name)
             pairing = auth
             pairingExpiresAt = Date().addingTimeInterval(TimeInterval(auth.expiresIn))
-            openVerification()
             startPolling(deviceCode: auth.deviceCode, interval: auth.interval)
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
+    /// Opens the verification page in an in-app Safari sheet sharing Safari cookies.
+    /// Background polling auto-dismisses the sheet as soon as approval completes.
     func openVerification() {
         guard let raw = pairing?.verificationUriComplete, let url = URL(string: raw) else { return }
-        UIApplication.shared.open(url)
+        webAuthSession?.cancel()
+        let authSession = ASWebAuthenticationSession(
+            url: url,
+            callback: .customScheme("beep")
+        ) { [weak self] _, _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.webAuthSession = nil
+                if let code = self.pairing?.deviceCode {
+                    await self.pollOnce(deviceCode: code)
+                }
+            }
+        }
+        authSession.presentationContextProvider = webAuthContextProvider
+        authSession.prefersEphemeralWebBrowserSession = false
+        webAuthSession = authSession
+        authSession.start()
     }
 
     /// Link for a desktop browser that is already signed in.
@@ -236,6 +280,8 @@ final class AppSession: ObservableObject {
     func cancelPairing() {
         pollTask?.cancel()
         pollTask = nil
+        webAuthSession?.cancel()
+        webAuthSession = nil
         pairing = nil
         pairingExpiresAt = nil
     }
@@ -287,6 +333,7 @@ final class AppSession: ObservableObject {
     func refreshNotificationStatus() async {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         notificationStatus = settings.authorizationStatus
+        timeSensitiveSetting = settings.timeSensitiveSetting
     }
 
     func requestNotificationPermissionAndRegister() async {
@@ -351,10 +398,10 @@ final class AppSession: ObservableObject {
     // MARK: - Delivery health
 
     var healthChecks: [HealthCheck] {
-        [notificationCheck, apnsCheck, channelCheck]
+        [notificationCheck, apnsCheck, channelCheck, timeSensitiveCheck]
     }
 
-    var healthIssues: [HealthCheck] { healthChecks.filter { $0.level != .ok } }
+    var healthIssues: [HealthCheck] { healthChecks.filter { $0.level == .warn || $0.level == .bad } }
 
     private var notificationCheck: HealthCheck {
         let title = L("Notification permission")
@@ -396,5 +443,33 @@ final class AppSession: ObservableObject {
         }
         return HealthCheck(id: "channel", title: title, level: .bad, detail: channel.status,
                            problem: L("This channel is not active"), fix: .reload)
+    }
+
+    private var timeSensitiveCheck: HealthCheck {
+        let title = L("Time Sensitive")
+        switch timeSensitiveSetting {
+        case .enabled:
+            return HealthCheck(id: "timeSensitive", title: title, level: .ok, detail: L("On"), problem: "", fix: nil)
+        case .disabled:
+            return HealthCheck(id: "timeSensitive", title: title, level: .warn, detail: L("Off"),
+                               problem: L("Time Sensitive notifications are off"), fix: .openSettings)
+        default:
+            return HealthCheck(id: "timeSensitive", title: title, level: .neutral, detail: L("Not supported"), problem: "", fix: nil)
+        }
+    }
+}
+
+@MainActor
+private final class WebAuthPresentationContextProvider: NSObject, ASWebAuthenticationPresentationContextProviding {
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .first(where: \.isKeyWindow)
+            ?? UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .first
+                .map { ASPresentationAnchor(windowScene: $0) }
+            ?? ASPresentationAnchor()
     }
 }
