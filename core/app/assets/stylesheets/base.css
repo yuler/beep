@@ -28,31 +28,41 @@
     &:not([class]) {
       color: var(--ink);
       text-decoration: underline;
+      text-decoration-color: var(--line-strong);
+      text-underline-offset: 3px;
       text-decoration-skip-ink: auto;
+
+      @media (hover: hover) {
+        &:hover {
+          text-decoration-color: var(--ink);
+        }
+      }
     }
   }
 
   h1, h2, h3, h4, h5, h6 {
-    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
     text-wrap: balance;
   }
 
   code, kbd, samp, pre {
     font-family: var(--font-mono);
-    font-size: 0.9em;
+    font-size: 0.875em;
   }
 
   code:not([class]) {
     background-color: var(--wash);
     border: 1px solid var(--line);
-    border-radius: 0;
-    padding: 0.15em 0.4em;
+    border-radius: var(--radius);
+    padding: 0.15em 0.45em;
   }
 
   pre {
     background-color: var(--wash);
     border: 1px solid var(--line);
-    border-radius: 0;
+    border-radius: var(--radius);
     overflow-x: auto;
     padding: var(--block-space) var(--inline-space);
   }
@@ -64,12 +74,11 @@
 
   :is(a, button, input, textarea, select, .btn) {
     transition: 120ms ease-out;
-    transition-property: background-color, border-color, box-shadow, color, opacity, outline;
+    transition-property: background-color, border-color, box-shadow, color, opacity;
 
     &:where(:focus-visible) {
-      border-radius: 0;
-      outline: var(--focus-ring-size) solid var(--focus-ring-color);
-      outline-offset: var(--focus-ring-offset);
+      outline: none;
+      box-shadow: 0 0 0 1px var(--ink), var(--focus-ring-shadow);
     }
 
     &:where([disabled]) {

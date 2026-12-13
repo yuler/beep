@@ -1,22 +1,35 @@
 .flash {
-  position: fixed;
-  inset-block-start: 1.25rem;
-  inset-inline-end: 1.25rem;
-  z-index: var(--z-flash);
-  max-inline-size: 500px;
-  background-color: var(--ground);
-  border: 1px solid var(--line);
-  border-inline-start: 2px solid var(--ink);
-  border-radius: 0;
-  box-shadow: none;
+  align-items: center;
   animation: appear-then-fade 4s 200ms both;
+  background-color: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--overlay-shadow);
+  inset-block-start: 1rem;
+  inset-inline-end: 1rem;
+  max-inline-size: min(420px, calc(100vw - 2rem));
+  position: fixed;
+  z-index: var(--z-flash);
+}
+
+.flash.alert--success {
+  background-color: color-mix(in srgb, var(--success) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--success) 25%, transparent);
+  color: var(--ink);
+}
+
+.flash.alert--error {
+  background-color: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--danger) 25%, transparent);
+  color: var(--danger);
 }
 
 .flash img,
 .flash svg {
-  block-size: 1.2rem;
-  inline-size: 1.2rem;
+  block-size: 16px;
   color: currentColor;
+  inline-size: 16px;
+  margin-block-start: 0;
 }
 
 @keyframes appear-then-fade {

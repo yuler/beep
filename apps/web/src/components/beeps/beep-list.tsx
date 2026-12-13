@@ -593,33 +593,31 @@ export function BeepList({
 		<div className="flex flex-col gap-4">
 			{variant === "full" ? (
 				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-					<div className="flex flex-nowrap items-center gap-1 overflow-x-auto rounded-lg border border-input bg-muted/30 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+					<div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 						{FILTER_TABS.map((tab) => (
-							<Button
+							<button
 								key={tab.id}
 								type="button"
-								size="xs"
-								variant={statusFilter === tab.id ? "default" : "ghost"}
 								className={cn(
-									"h-7 shrink-0 text-xs font-medium whitespace-nowrap transition-colors",
+									"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer",
 									statusFilter === tab.id
-										? "bg-background text-foreground shadow-sm dark:bg-card dark:text-foreground"
-										: "text-muted-foreground hover:text-foreground",
+										? "bg-solid text-solid-ink"
+										: "bg-transparent text-gray hover:bg-hover hover:text-ink",
 								)}
 								onClick={() => handleStatusFilterChange(tab.id)}
 							>
 								{tab.label()}
 								<span
 									className={cn(
-										"ml-1 rounded-full px-1.5 py-0.2 text-[10px] tabular-nums",
+										"text-[11px] tabular-nums",
 										statusFilter === tab.id
-											? "bg-primary/10 text-primary dark:bg-primary/20"
-											: "bg-muted text-muted-foreground",
+											? "text-solid-ink/75"
+											: "text-gray-subtle",
 									)}
 								>
 									{counts[tab.id]}
 								</span>
-							</Button>
+							</button>
 						))}
 					</div>
 
@@ -678,13 +676,13 @@ export function BeepList({
 				</Card>
 			) : (
 				<>
-					{/* Mobile Timeline List View (< lg) */}
-					<div className="flex flex-col border-b border-line lg:hidden">
+					{/* Mobile Card List View (< md) */}
+					<div className="overflow-hidden rounded-xl border border-line bg-surface shadow-card divide-y divide-line md:hidden">
 						{filteredBeeps.map((beep) => {
 							return (
 								<div
 									key={beep.id}
-									className="relative flex flex-col gap-2 border-t border-line py-3 px-2 text-left transition-colors hover:bg-wash active:bg-wash"
+									className="relative flex min-h-[44px] flex-col gap-2 px-3.5 py-3 text-left transition-colors hover:bg-hover active:bg-wash"
 								>
 									<Link
 										to="/$account_slug/beeps/$beepId"
@@ -752,8 +750,8 @@ export function BeepList({
 						})}
 					</div>
 
-					{/* Desktop Table View (>= lg) */}
-					<div className="hidden min-w-0 lg:block">
+					{/* Desktop Table View (>= md) */}
+					<div className="hidden min-w-0 md:block">
 						<DataTable
 							data={filteredBeeps}
 							columns={columns}

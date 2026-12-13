@@ -421,7 +421,7 @@ function BeeperDetailPage() {
 							</CardDescription>
 						</CardHeader>
 						<CardContent className="pt-0">
-							<div className="rounded-md bg-muted/60 px-3 py-2 font-mono text-xs text-foreground select-all break-all">
+							<div className="rounded-lg border border-line bg-wash px-3 py-2 font-mono text-xs text-ink select-all break-all">
 								{pingUrl}
 							</div>
 						</CardContent>
@@ -606,7 +606,7 @@ function BeeperDetailPage() {
 								{runs.map((run: BeeperRun) => (
 									<li
 										key={run.id}
-										className="flex flex-col gap-2 rounded-md bg-background p-2.5 ring-1 ring-foreground/10"
+										className="flex flex-col gap-2 rounded-lg border border-line bg-wash p-2.5"
 									>
 										<div className="flex flex-wrap items-center justify-between gap-2">
 											<span className="tabular-nums text-xs text-muted-foreground">

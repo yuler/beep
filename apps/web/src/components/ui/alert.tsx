@@ -4,14 +4,17 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 const alertVariants = cva(
-	"relative w-full rounded-none border-l-2 bg-transparent py-2.5 pl-3.5 pr-3 text-sm grid has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] grid-cols-[0_1fr] has-[>svg]:gap-x-2.5 gap-y-0.5 items-start [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
+	"relative w-full rounded-lg border px-3.5 py-2.5 text-sm grid has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] grid-cols-[0_1fr] has-[>svg]:gap-x-2.5 gap-y-0.5 items-start [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
 	{
 		variants: {
 			variant: {
-				default: "border-l-line text-ink",
-				destructive: "border-l-danger text-ink font-normal [&>svg]:text-danger",
-				warning: "border-l-warning text-ink [&>svg]:text-warning",
-				success: "border-l-success text-ink [&>svg]:text-success",
+				default: "border-line bg-wash text-ink",
+				destructive:
+					"border-[color-mix(in_srgb,var(--danger)_25%,transparent)] bg-danger-soft text-ink font-normal [&>svg]:text-danger",
+				warning:
+					"border-[color-mix(in_srgb,var(--warning)_25%,transparent)] bg-warning-soft text-ink [&>svg]:text-warning",
+				success:
+					"border-[color-mix(in_srgb,var(--success)_25%,transparent)] bg-success-soft text-ink [&>svg]:text-success",
 			},
 		},
 		defaultVariants: {

@@ -1,41 +1,69 @@
 @layer components {
+  .table-scroll {
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--card-shadow);
+    overflow-x: auto;
+  }
+
   .table {
     border-collapse: collapse;
+    font-size: 13px;
     inline-size: 100%;
     text-align: start;
 
     :is(th, td) {
       border-block-end: 1px solid var(--line);
-      padding: 10px 12px;
+      padding: 11px 14px;
       text-align: start;
       vertical-align: middle;
     }
 
     th {
-      color: var(--gray);
-      font-size: 12px;
-      font-weight: 400;
-      letter-spacing: 0.18em;
+      background-color: color-mix(in srgb, var(--wash) 55%, var(--surface));
+      color: var(--gray-subtle);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      padding: 9px 14px;
       text-transform: uppercase;
+      white-space: nowrap;
     }
 
     tbody tr {
       transition: background-color 100ms ease;
 
+      &:last-child td {
+        border-block-end: 0;
+      }
+
       @media (hover: hover) {
         &:hover {
-          background-color: var(--wash);
+          background-color: var(--hover);
         }
       }
     }
 
     tbody tr.is-last-used {
-      background-color: var(--wash);
+      background-color: color-mix(in srgb, var(--wash) 45%, transparent);
     }
   }
 
-  .table-scroll {
-    overflow-x: auto;
-    border-block-start: 1px solid var(--line);
+  /* Responsive table/card-list toggle (<768px card list, >=768px rounded table) */
+  .table-responsive-desktop {
+    display: none;
+
+    @media (min-width: 768px) {
+      display: block;
+    }
+  }
+
+  .table-responsive-mobile {
+    display: block;
+
+    @media (min-width: 768px) {
+      display: none;
+    }
   }
 }

@@ -13,7 +13,7 @@ export const Route = createFileRoute("/")({ component: Home });
 
 function Home() {
 	return (
-		<SiteLayout header="actions">
+		<SiteLayout header="bar">
 			<main className="flex-1">
 				<HeroSection />
 				<StorySection />

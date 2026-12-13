@@ -47,6 +47,6 @@ export default class extends Controller {
 
   #syncMetaTheme(theme) {
     const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute("content", theme === "dark" ? "#000000" : "#ffffff")
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#09090b" : "#fafafa")
   }
 }

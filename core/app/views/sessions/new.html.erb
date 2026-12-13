@@ -7,6 +7,7 @@
       <div class="auth-brand">
         <span class="auth-brand__mark"><%= render "shared/logo_mark" %></span>
         <span>beep</span>
+        <span class="pill pill--muted">core</span>
       </div>
 
       <div class="auth-story__copy">
@@ -16,25 +17,29 @@
       </div>
 
       <div class="auth-preview" aria-hidden="true">
-        <div class="auth-preview__row">
-          <span class="auth-preview__dot"></span>
-          <span class="auth-preview__line auth-preview__line--wide"></span>
-          <span class="auth-preview__pill"></span>
+        <div class="auth-preview__card">
+          <span class="auth-preview__label">
+            <span class="status-dot status-dot--ok"></span>
+            <span>site-uptime · beep.yuler.cc</span>
+          </span>
+          <span class="pill pill--ok">200 OK</span>
         </div>
-        <div class="auth-preview__row">
-          <span class="auth-preview__dot"></span>
-          <span class="auth-preview__line"></span>
-          <span class="auth-preview__pill auth-preview__pill--muted"></span>
-        </div>
-        <div class="auth-preview__row">
-          <span class="auth-preview__dot"></span>
-          <span class="auth-preview__line auth-preview__line--short"></span>
-          <span class="auth-preview__pill"></span>
+        <div class="auth-preview__card">
+          <span class="auth-preview__label">
+            <span class="status-dot status-dot--warn"></span>
+            <span>ssl-expiry · yuler.dev</span>
+          </span>
+          <span class="pill pill--warn">12d left</span>
         </div>
       </div>
     </div>
 
     <div class="auth-panel">
+      <div class="auth-panel__mobile-brand">
+        <span class="auth-brand__mark"><%= render "shared/logo_mark" %></span>
+        <span>beep · core</span>
+      </div>
+
       <div class="auth-panel__header">
         <h2><%= t(:auth_welcome_back, default: "Welcome back") %></h2>
         <p><%= t(:auth_use_connected_email, default: "Use the email connected to your account.") %></p>

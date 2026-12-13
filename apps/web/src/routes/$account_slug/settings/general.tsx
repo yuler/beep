@@ -20,9 +20,9 @@ function GeneralSettingsPage() {
 	const router = useRouter();
 
 	return (
-		<div className="flex flex-1 flex-col gap-6">
+		<div className="flex flex-1 flex-col gap-6 max-w-[560px]">
 			<div>
-				<h1 className="type-title text-ink font-medium">
+				<h1 className="type-title text-ink font-semibold">
 					{m.settings_general_title()}
 				</h1>
 				<p className="type-meta text-gray mt-1">

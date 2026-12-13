@@ -19,7 +19,7 @@ export function CopyButton({
 			variant="outline"
 			size="icon-xs"
 			className={cn(
-				"absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity bg-ground hover:bg-wash border border-line",
+				"absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity bg-surface hover:bg-hover border border-line-strong",
 				className,
 			)}
 			onClick={onCopy}
@@ -51,7 +51,7 @@ export function CopyableCode({
 	return (
 		<div
 			className={cn(
-				"relative group min-w-0 max-w-full rounded-sm border border-line bg-wash",
+				"relative group min-w-0 max-w-full rounded-lg border border-line bg-wash",
 				className,
 			)}
 		>

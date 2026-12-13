@@ -9,34 +9,41 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design tokens — strictly aligned with DESIGN.md (monochrome skeleton,
- * semantic success / warning / danger, 2px corners).
+ * Design tokens — Vercel + Linear modern restraint (aligned with DESIGN.md & prototypes/web/).
+ * Monochrome skeleton with 3-tier surface elevation, subtle hairlines,
+ * semantic success / warning / danger, soft radii (12px cards / 8px controls / 999px pills).
  */
 
 :root {
-  --ground: #0a0a0a;
+  --ground: #09090b;
+  --surface: #111113;
+  --wash: #18181b;
+  --hover: rgba(255, 255, 255, 0.05);
   --ink: #fafafa;
-  --gray: #a1a1a1;
-  --gray-subtle: #6b6b6b;
-  --line: #262626;
-  --wash: #171717;
+  --gray: #a1a1aa;
+  --gray-subtle: #71717a;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
   --solid: #fafafa;
-  --solid-ink: #0a0a0a;
+  --solid-ink: #09090b;
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --focus-glow: 0 0 0 3px color-mix(in srgb, var(--ink) 10%, transparent);
+  --focus-glow-danger: 0 0 0 3px color-mix(in srgb, var(--danger) 16%, transparent);
 
   --success: #3dd68c;
   --warning: #f5c542;
   --danger: #ff5f57;
-  --danger-ink: #0a0a0a;
+  --danger-ink: #09090b;
 
-  --success-soft: color-mix(in srgb, var(--success) 12%, transparent);
-  --warning-soft: color-mix(in srgb, var(--warning) 12%, transparent);
-  --danger-soft: color-mix(in srgb, var(--danger) 12%, transparent);
+  --success-soft: rgba(61, 214, 140, 0.12);
+  --warning-soft: rgba(245, 197, 66, 0.12);
+  --danger-soft: rgba(255, 95, 87, 0.12);
 
   --background: var(--ground);
   --foreground: var(--ink);
-  --card: var(--ground);
+  --card: var(--surface);
   --card-foreground: var(--ink);
-  --popover: var(--ground);
+  --popover: var(--surface);
   --popover-foreground: var(--ink);
   --primary: var(--solid);
   --primary-foreground: var(--solid-ink);
@@ -44,16 +51,16 @@
   --secondary-foreground: var(--ink);
   --muted: var(--wash);
   --muted-foreground: var(--gray);
-  --accent: var(--wash);
+  --accent: var(--hover);
   --accent-foreground: var(--ink);
   --destructive: var(--danger);
   --destructive-foreground: var(--danger-ink);
   --border: var(--line);
-  --input: var(--line);
+  --input: var(--line-strong);
   --ring: var(--ink);
-  --radius: 2px;
+  --radius: 8px;
 
-  --sidebar: var(--ground);
+  --sidebar: var(--surface);
   --sidebar-foreground: var(--ink);
   --sidebar-primary: var(--solid);
   --sidebar-primary-foreground: var(--solid-ink);
@@ -66,48 +73,67 @@
 html:not(.dark),
 .light {
   color-scheme: light;
-  --ground: #ffffff;
-  --ink: #0a0a0a;
-  --gray: #666666;
-  --gray-subtle: #a3a3a3;
-  --line: #e5e5e5;
-  --wash: #f5f5f5;
-  --solid: #0a0a0a;
+  --ground: #fafafa;
+  --surface: #ffffff;
+  --wash: #f4f4f5;
+  --hover: rgba(0, 0, 0, 0.04);
+  --ink: #09090b;
+  --gray: #52525b;
+  --gray-subtle: #a1a1aa;
+  --line: rgba(0, 0, 0, 0.07);
+  --line-strong: rgba(0, 0, 0, 0.13);
+  --solid: #09090b;
   --solid-ink: #ffffff;
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 1px rgba(0, 0, 0, 0.02);
 
   --success: #16a34a;
   --warning: #b7791f;
   --danger: #dc2626;
   --danger-ink: #ffffff;
+
+  --success-soft: rgba(22, 163, 74, 0.1);
+  --warning-soft: rgba(183, 121, 31, 0.12);
+  --danger-soft: rgba(220, 38, 38, 0.1);
 }
 
 html.dark {
   color-scheme: dark;
-  --ground: #0a0a0a;
+  --ground: #09090b;
+  --surface: #111113;
+  --wash: #18181b;
+  --hover: rgba(255, 255, 255, 0.05);
   --ink: #fafafa;
-  --gray: #a1a1a1;
-  --gray-subtle: #6b6b6b;
-  --line: #262626;
-  --wash: #171717;
+  --gray: #a1a1aa;
+  --gray-subtle: #71717a;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
   --solid: #fafafa;
-  --solid-ink: #0a0a0a;
+  --solid-ink: #09090b;
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 
   --success: #3dd68c;
   --warning: #f5c542;
   --danger: #ff5f57;
-  --danger-ink: #0a0a0a;
+  --danger-ink: #09090b;
+
+  --success-soft: rgba(61, 214, 140, 0.12);
+  --warning-soft: rgba(245, 197, 66, 0.12);
+  --danger-soft: rgba(255, 95, 87, 0.12);
 }
 
 @theme inline {
-  --font-sans: "Noto Sans CJK SC", "Source Han Sans SC", "Noto Sans SC", sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Noto Sans CJK SC", "Source Han Sans SC", "Noto Sans SC", sans-serif;
   --font-heading: var(--font-sans);
 
   --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-wash: var(--wash);
+  --color-hover: var(--hover);
   --color-ink: var(--ink);
   --color-gray: var(--gray);
   --color-gray-subtle: var(--gray-subtle);
   --color-line: var(--line);
-  --color-wash: var(--wash);
+  --color-line-strong: var(--line-strong);
   --color-solid: var(--solid);
   --color-solid-ink: var(--solid-ink);
 
@@ -148,14 +174,14 @@ html.dark {
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --radius-xs: 2px;
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 4px;
-  --radius-xl: 4px;
-  --radius-2xl: 4px;
-  --radius-3xl: 4px;
-  --radius-4xl: 4px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius-4xl: 24px;
 }
 
 @layer base {
@@ -164,12 +190,13 @@ html.dark {
   }
 
   *:focus-visible {
-    outline: 1px solid var(--ink);
-    outline-offset: 2px;
+    outline: none;
+    box-shadow: 0 0 0 1px var(--ink), var(--focus-glow);
   }
 
   *[aria-invalid="true"]:focus-visible {
-    outline-color: var(--danger);
+    outline: none;
+    box-shadow: 0 0 0 1px var(--danger), var(--focus-glow-danger);
   }
 
   html {
@@ -190,7 +217,8 @@ html.dark {
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-weight: 500;
+    font-weight: 600;
+    letter-spacing: -0.02em;
   }
 
   /* Hide scrollbars cleanly */
@@ -210,27 +238,35 @@ html.dark {
   }
 }
 
+.shadow-card {
+  box-shadow: var(--card-shadow);
+}
+
 .type-kicker {
-  font-size: 13px;
-  font-weight: 400;
+  font-size: 11px;
+  font-weight: 500;
   line-height: 1.4;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gray-subtle);
 }
 
 .type-title {
-  font-size: 28px;
-  font-weight: 500;
-  line-height: 1.2;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
 }
 
 .type-app-title {
-  font-size: 22px;
-  font-weight: 500;
-  line-height: 1.2;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 
 .type-meta {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 400;
   line-height: 1.45;
   color: var(--gray);

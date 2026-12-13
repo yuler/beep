@@ -11,11 +11,21 @@ export interface NoticeProps extends React.ComponentProps<"div"> {
 	tone?: NoticeTone;
 }
 
-const NOTICE_BORDER: Record<NoticeTone, string> = {
-	default: "border-l border-line",
-	success: "border-l-2 border-success",
-	warning: "border-l-2 border-warning",
-	danger: "border-l-2 border-danger",
+const NOTICE_SURFACE: Record<NoticeTone, string> = {
+	default: "border-line bg-wash",
+	success:
+		"border-[color-mix(in_srgb,var(--success)_25%,transparent)] bg-success-soft",
+	warning:
+		"border-[color-mix(in_srgb,var(--warning)_25%,transparent)] bg-warning-soft",
+	danger:
+		"border-[color-mix(in_srgb,var(--danger)_25%,transparent)] bg-danger-soft",
+};
+
+const NOTICE_DOT: Record<NoticeTone, string> = {
+	default: "bg-gray-subtle",
+	success: "bg-success",
+	warning: "bg-warning",
+	danger: "bg-danger",
 };
 
 const NOTICE_LABEL: Record<NoticeTone, string> = {
@@ -38,16 +48,23 @@ export function Notice({
 	return (
 		<div
 			className={cn(
-				"flex items-start gap-2.5 py-2 pl-3 text-sm text-ink",
-				NOTICE_BORDER[resolvedTone],
+				"flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm text-ink",
+				NOTICE_SURFACE[resolvedTone],
 				className,
 			)}
 			{...props}
 		>
+			<span
+				aria-hidden="true"
+				className={cn(
+					"mt-1.5 inline-block size-1.5 shrink-0 rounded-full",
+					NOTICE_DOT[resolvedTone],
+				)}
+			/>
 			{resolvedLabel && (
 				<span
 					className={cn(
-						"type-kicker shrink-0 select-none",
+						"type-kicker shrink-0 select-none pt-0.5",
 						NOTICE_LABEL[resolvedTone],
 					)}
 				>

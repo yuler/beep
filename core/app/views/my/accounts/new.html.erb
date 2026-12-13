@@ -1,27 +1,35 @@
 <% @page_title = t(:account_create_new_account, default: "Create a New Account") %>
 
-<div class="page page--lg">
-  <div class="prose">
-    <h1><%= t(:account_create_new_account, default: "Create a New Account") %></h1>
+<div class="page page--md">
+  <div class="page-header">
+    <div>
+      <h1 class="page-header__title"><%= t(:account_create_new_account, default: "Create a New Account") %></h1>
+    </div>
   </div>
 
-  <%= form_with model: @account, url: my_accounts_path, class: "form" do |form| %>
-    <%= render "shared/form_errors", model: @account %>
+  <div class="card">
+    <div class="card__body">
+      <%= form_with model: @account, url: my_accounts_path, class: "form" do |form| %>
+        <%= render "shared/form_errors", model: @account %>
 
-    <div class="field">
-      <%= form.label :name, class: "field__label" do %>
-        <span><%= t(:account_name_label, default: "Account Name") %></span>
+        <div class="field">
+          <%= form.label :name, class: "field__label" do %>
+            <span><%= t(:account_name_label, default: "Account Name") %></span>
+          <% end %>
+          <%= form.text_field :name, placeholder: t(:account_name_label, default: "Account Name"), class: "input" %>
+        </div>
+
+        <div class="field">
+          <%= form.label :description, class: "field__label" do %>
+            <span><%= t(:account_description_label, default: "Account Description") %></span>
+          <% end %>
+          <%= form.text_area :description, placeholder: t(:account_description_label, default: "Account Description"), class: "textarea" %>
+        </div>
+
+        <div>
+          <%= form.submit t(:account_create_account_button, default: "Create Account"), class: "btn btn--primary" %>
+        </div>
       <% end %>
-      <%= form.text_field :name, placeholder: t(:account_name_label, default: "Account Name"), class: "input" %>
     </div>
-
-    <div class="field">
-      <%= form.label :description, class: "field__label" do %>
-        <span><%= t(:account_description_label, default: "Account Description") %></span>
-      <% end %>
-      <%= form.text_area :description, placeholder: t(:account_description_label, default: "Account Description"), class: "textarea" %>
-    </div>
-
-    <%= form.submit t(:account_create_account_button, default: "Create Account"), class: "btn btn--primary" %>
-  <% end %>
+  </div>
 </div>

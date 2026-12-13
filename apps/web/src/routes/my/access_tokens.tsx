@@ -236,7 +236,7 @@ function AccessTokensPage() {
 									<ResponsiveDialogBody>
 										{createError ? (
 											<div
-												className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive"
+												className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_25%,transparent)] bg-danger-soft p-3 text-sm text-danger"
 												role="alert"
 											>
 												{createError}

@@ -169,12 +169,12 @@ export function RunnerFormDialog({
 							<DialogDescription>{m.runners_description()}</DialogDescription>
 						</DialogHeader>
 
-						<div className="flex items-center gap-1 rounded-sm border border-line bg-wash p-1">
+						<div className="flex items-center gap-0.5 rounded-[10px] border border-line bg-wash p-[3px]">
 							<button
 								type="button"
 								onClick={() => setTab("connect")}
 								className={cn(
-									"flex-1 flex items-center justify-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+									"flex-1 flex items-center justify-center gap-1.5 rounded-[7px] px-3 py-1.5 text-xs font-medium transition-all cursor-pointer",
 									tab === "connect"
 										? "bg-solid text-solid-ink"
 										: "text-gray hover:text-ink",
@@ -184,7 +184,7 @@ export function RunnerFormDialog({
 								<span>{m.runners_tab_connect()}</span>
 								<span
 									className={cn(
-										"ml-1 rounded-sm px-1.5 py-0.2 text-[10px] font-medium",
+										"ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium",
 										tab === "connect"
 											? "bg-ground/20 text-solid-ink"
 											: "border border-line text-gray",
@@ -197,7 +197,7 @@ export function RunnerFormDialog({
 								type="button"
 								onClick={() => setTab("manual")}
 								className={cn(
-									"flex-1 flex items-center justify-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+									"flex-1 flex items-center justify-center gap-1.5 rounded-[7px] px-3 py-1.5 text-xs font-medium transition-all cursor-pointer",
 									tab === "manual"
 										? "bg-solid text-solid-ink"
 										: "text-gray hover:text-ink",
@@ -233,7 +233,7 @@ export function RunnerFormDialog({
 									/>
 								</div>
 
-								<div className="rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground leading-relaxed">
+								<div className="rounded-lg border border-line bg-wash p-3 text-xs text-gray leading-relaxed">
 									💡 {m.runners_connect_hint()}
 								</div>
 

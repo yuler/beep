@@ -148,7 +148,7 @@ export function DataTable<TData extends RowData>({
 	return (
 		<div
 			className={cn(
-				"overflow-hidden rounded-md border border-line bg-ground",
+				"overflow-hidden rounded-xl border border-line bg-surface shadow-card",
 				className,
 			)}
 		>
@@ -157,13 +157,13 @@ export function DataTable<TData extends RowData>({
 					{table.getHeaderGroups().map((headerGroup) => (
 						<TableRow
 							key={headerGroup.id}
-							className="border-b border-line bg-wash hover:bg-wash"
+							className="border-b border-line bg-[color-mix(in_srgb,var(--wash)_55%,var(--surface))] hover:bg-[color-mix(in_srgb,var(--wash)_55%,var(--surface))]"
 						>
 							{headerGroup.headers.map((header) => (
 								<TableHead
 									key={header.id}
 									className={cn(
-										"h-10 px-3 type-kicker text-gray font-normal",
+										"h-9 px-3.5 text-[11px] font-medium text-gray-subtle",
 										columnMetaClassName(header.column.columnDef.meta),
 									)}
 								>
@@ -191,7 +191,7 @@ export function DataTable<TData extends RowData>({
 								key={row.id}
 								data-state={row.getIsSelected() ? "selected" : undefined}
 								className={cn(
-									"border-b border-line transition-colors hover:bg-wash",
+									"border-b border-line transition-colors hover:bg-hover",
 									onRowClick && "cursor-pointer",
 								)}
 								tabIndex={onRowClick ? 0 : undefined}
@@ -227,7 +227,7 @@ export function DataTable<TData extends RowData>({
 									<TableCell
 										key={cell.id}
 										className={cn(
-											"min-w-0 px-3 py-3 align-middle",
+											"min-w-0 px-3.5 py-3 align-middle",
 											columnMetaClassName(cell.column.columnDef.meta),
 										)}
 									>

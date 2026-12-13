@@ -25,7 +25,7 @@ export function Segmented<T extends string = string>({
 		<div
 			role="tablist"
 			className={cn(
-				"inline-flex w-full items-stretch overflow-hidden rounded-sm border border-line p-0 bg-transparent text-sm",
+				"inline-flex items-center gap-0.5 rounded-[10px] border border-line bg-wash p-[3px] text-sm",
 				className,
 			)}
 		>
@@ -40,10 +40,10 @@ export function Segmented<T extends string = string>({
 						disabled={item.disabled}
 						onClick={() => onChange(item.value)}
 						className={cn(
-							"flex-1 min-h-[40px] px-3 py-2 text-center text-sm font-normal transition-colors cursor-pointer select-none border-r border-line last:border-r-0 outline-none focus-visible:outline-1 focus-visible:outline-ink focus-visible:-outline-offset-2",
+							"flex-1 min-h-[34px] rounded-[7px] px-3 py-1.5 text-center text-xs sm:text-sm font-medium whitespace-nowrap transition-all cursor-pointer select-none outline-none",
 							isSelected
-								? "bg-solid text-solid-ink focus-visible:outline-solid-ink"
-								: "bg-transparent text-ink hover:bg-wash active:bg-wash",
+								? "bg-surface text-ink shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
+								: "bg-transparent text-gray hover:text-ink",
 							item.disabled && "opacity-40 cursor-not-allowed",
 						)}
 					>

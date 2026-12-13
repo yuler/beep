@@ -1,13 +1,12 @@
 @layer components {
   .footer {
     border-block-start: 1px solid var(--line);
-    color: var(--gray);
-    font-size: 13px;
-    letter-spacing: 0.05em;
+    color: var(--gray-subtle);
+    font-size: 12.5px;
     margin-block-start: var(--block-space-double);
     margin-inline: auto;
     max-inline-size: 100%;
-    padding: 1.5rem var(--main-padding);
+    padding: 1.25rem var(--main-padding);
   }
 
   .footer__meta {

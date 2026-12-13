@@ -154,7 +154,7 @@ function BeepDetailPage() {
 				]}
 			/>
 
-			<div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+			<div className="flex flex-1 flex-col gap-6">
 				<div className="flex flex-wrap items-start justify-between gap-3">
 					<div className="min-w-0">
 						<div className="flex items-center gap-2">
@@ -266,7 +266,7 @@ function BeepDetailPage() {
 				) : null}
 
 				{beep.body ? (
-					<Card className="max-w-lg">
+					<Card>
 						<CardHeader>
 							<CardTitle>{m.beeps_body()}</CardTitle>
 						</CardHeader>
@@ -276,7 +276,7 @@ function BeepDetailPage() {
 					</Card>
 				) : null}
 
-				<Card className="max-w-lg">
+				<Card>
 					<CardHeader>
 						<CardTitle>{m.beeps_details_channels()}</CardTitle>
 					</CardHeader>
@@ -328,7 +328,7 @@ function BeepDetailPage() {
 					</CardContent>
 				</Card>
 
-				<div className="max-w-lg">
+				<div>
 					<BeepRuns
 						runs={runs}
 						initialPagination={runsPagination}

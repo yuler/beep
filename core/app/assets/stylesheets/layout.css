@@ -27,7 +27,7 @@
     align-items: center;
     display: flex;
     justify-content: center;
-    min-block-size: calc(100dvh - 8rem);
+    min-block-size: calc(100dvh - 7rem);
     padding: var(--main-padding);
   }
 }

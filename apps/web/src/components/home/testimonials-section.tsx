@@ -41,7 +41,7 @@ export function TestimonialsSection() {
 					<div className="type-kicker uppercase text-gray mb-2">
 						{m.marketing_testimonials_badge()}
 					</div>
-					<h2 className="type-title text-2xl font-medium tracking-tight text-ink sm:text-3xl">
+					<h2 className="type-title text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-3xl">
 						{m.marketing_testimonials_title()}
 					</h2>
 					<p className="type-meta mt-3 text-base text-gray">
@@ -52,10 +52,7 @@ export function TestimonialsSection() {
 				{/* Testimonial Cards */}
 				<div className="mt-12 grid gap-4 md:grid-cols-3">
 					{testimonials.map(({ id, quote, author, role, avatar, initials }) => (
-						<Card
-							key={id}
-							className="border border-line bg-transparent p-5 flex flex-col justify-between"
-						>
+						<Card key={id} className="p-5 flex flex-col justify-between">
 							<div>
 								{/* Star Rating */}
 								<div className="flex items-center gap-1 text-ink">

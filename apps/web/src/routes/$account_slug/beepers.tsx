@@ -127,7 +127,7 @@ function BeeperAppCard({
 			>
 				{isBuiltIn ? (
 					<div className="absolute right-3.5 top-2.5">
-						<span className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/80 px-2 py-0.5 text-[10px] font-medium tracking-tight text-muted-foreground backdrop-blur-xs">
+						<span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-[10px] font-medium tracking-tight text-gray">
 							<span className="size-1.5 rounded-full bg-success" />
 							{m.beepers_built_in()}
 						</span>
@@ -276,7 +276,7 @@ function BeepersPage() {
 
 			<div className="flex flex-1 flex-col gap-8">
 				<div className="flex flex-col gap-1">
-					<h1 className="type-title text-ink font-medium">
+					<h1 className="type-title text-ink font-semibold">
 						{m.beepers_gallery_title()}
 					</h1>
 					<p className="type-meta text-gray">
@@ -286,7 +286,7 @@ function BeepersPage() {
 
 				{/* 1. Catalog / Apps Gallery on Top */}
 				<div className="flex flex-col gap-3">
-					<h2 className="type-app-title text-ink font-medium">
+					<h2 className="type-app-title text-ink font-semibold">
 						{m.beepers_catalog()}
 					</h2>
 					<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -302,7 +302,7 @@ function BeepersPage() {
 
 				{beepers.length > 0 ? (
 					<div className="flex flex-col gap-3">
-						<h2 className="type-app-title text-ink font-medium">
+						<h2 className="type-app-title text-ink font-semibold">
 							{m.beepers_your_beepers()}
 						</h2>
 						<BeeperList
@@ -382,7 +382,7 @@ function BeepersPage() {
 											value={formBody}
 											onChange={(e) => setFormBody(e.target.value)}
 											disabled={submitting}
-											className="w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 dark:bg-input/30"
+											className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink transition-all outline-none placeholder:text-gray-subtle focus-visible:border-ink focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ink)_10%,transparent)] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40"
 										/>
 									</div>
 

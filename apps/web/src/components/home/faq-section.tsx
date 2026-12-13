@@ -41,7 +41,7 @@ export function FaqSection() {
 					<div className="type-kicker uppercase text-gray mb-2">
 						{m.marketing_faq_badge()}
 					</div>
-					<h2 className="type-title text-2xl font-medium tracking-tight text-ink sm:text-3xl">
+					<h2 className="type-title text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-3xl">
 						{m.marketing_faq_title()}
 					</h2>
 					<p className="type-meta mt-3 text-base text-gray">
@@ -50,7 +50,7 @@ export function FaqSection() {
 				</div>
 
 				{/* FAQ Accordion List */}
-				<div className="mt-12 border-t border-line divide-y divide-line bg-ground">
+				<div className="mt-12 overflow-hidden rounded-xl border border-line bg-surface shadow-card divide-y divide-line">
 					{faqs.map(({ q, a }, index) => {
 						const isOpen = openIndex === index;
 						const questionId = `faq-question-${index}`;
@@ -61,11 +61,13 @@ export function FaqSection() {
 									type="button"
 									id={questionId}
 									onClick={() => toggleFaq(index)}
-									className="flex w-full items-center justify-between gap-4 py-4 text-left transition-colors hover:bg-wash px-2 cursor-pointer"
+									className="flex w-full items-center justify-between gap-4 py-4 text-left transition-colors hover:bg-hover px-5 cursor-pointer"
 									aria-expanded={isOpen}
 									aria-controls={answerId}
 								>
-									<span className="text-base font-normal text-ink">{q()}</span>
+									<span className="text-sm sm:text-base font-medium text-ink">
+										{q()}
+									</span>
 									<ChevronDown
 										className={cn(
 											"size-4 shrink-0 text-gray transition-transform duration-150",
@@ -78,7 +80,7 @@ export function FaqSection() {
 									<section
 										id={answerId}
 										aria-labelledby={questionId}
-										className="px-2 pb-4 pt-1 type-meta text-gray leading-relaxed text-sm"
+										className="px-5 pb-4 pt-0 type-meta text-gray leading-relaxed text-sm"
 									>
 										{a()}
 									</section>

@@ -46,7 +46,7 @@ function SettingsLayout() {
 			/>
 
 			<div className="flex flex-col gap-6">
-				<div className="w-full max-w-sm">
+				<div className="self-start">
 					<Segmented
 						value={currentTab}
 						onChange={(val) => {

@@ -10,7 +10,7 @@
         <span class="font-weight-medium">Beep</span>
       <% end %>
       <% if Current.account %>
-        <span class="txt-subtle">/</span>
+        <span class="header__slash">/</span>
         <span class="txt-ink font-weight-medium"><%= Current.account.name %></span>
       <% end %>
     </div>
@@ -53,7 +53,7 @@
       </button>
 
       <% if Current.identity %>
-        <!-- User Avatar Menu (Square straight trigger) -->
+        <!-- User Avatar Menu -->
         <div class="menu">
           <button type="button" class="menu__trigger" aria-label="<%= t(:nav_account_menu, default: "Account menu") %>">
             <span><%= Current.identity.full_name.first.upcase %></span>

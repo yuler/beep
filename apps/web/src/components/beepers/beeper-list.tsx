@@ -326,20 +326,20 @@ export function BeeperList({
 
 	return (
 		<>
-			{/* Mobile Timeline List View (< lg) */}
+			{/* Mobile Card List View (< md) */}
 			{items.length === 0 ? (
-				<div className="rounded-md border border-line bg-transparent p-6 text-center text-sm type-meta text-gray lg:hidden">
+				<div className="rounded-xl border border-line bg-surface shadow-card p-6 text-center text-sm type-meta text-gray md:hidden">
 					{m.beepers_empty_no_beepers()}
 				</div>
 			) : (
-				<div className="flex flex-col border-b border-line lg:hidden">
+				<div className="overflow-hidden rounded-xl border border-line bg-surface shadow-card divide-y divide-line md:hidden">
 					{items.map((beeper) => {
 						const channels = beeper.notification_channels ?? [];
 
 						return (
 							<div
 								key={beeper.id}
-								className="relative flex flex-col gap-2 border-t border-line py-3 px-2 text-left transition-colors hover:bg-wash active:bg-wash"
+								className="relative flex min-h-[44px] flex-col gap-2 px-3.5 py-3 text-left transition-colors hover:bg-hover active:bg-wash"
 							>
 								<Link
 									to="/$account_slug/beepers/$beeperId"
@@ -425,8 +425,8 @@ export function BeeperList({
 				</div>
 			)}
 
-			{/* Desktop Table View (>= lg) */}
-			<div className="hidden lg:block">
+			{/* Desktop Table View (>= md) */}
+			<div className="hidden md:block">
 				<DataTable
 					data={items}
 					columns={columns}

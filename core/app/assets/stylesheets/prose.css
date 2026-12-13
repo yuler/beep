@@ -6,27 +6,28 @@
 
     :is(h1, h2, h3, h4) {
       color: var(--ink);
-      line-height: 1.2;
-      margin-block: 1.5em 0.6em;
-      font-weight: 500;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      margin-block: 1.5em 0.5em;
     }
 
     :first-child { margin-block-start: 0; }
 
-    h1 { font-size: 28px; font-weight: 500; }
-    h2 { font-size: 22px; font-weight: 500; }
-    h3 { font-size: 18px; font-weight: 500; }
+    h1 { font-size: 24px; font-weight: 600; }
+    h2 { font-size: 18px; font-weight: 600; }
+    h3 { font-size: 16px; font-weight: 600; }
 
-    p { margin-block: 1em; }
+    p { margin-block: 0.75em; }
 
-    .lead { color: var(--gray); font-size: 15px; }
+    .lead { color: var(--gray); font-size: 14px; }
 
     a { color: var(--ink); text-decoration: underline; }
 
     :is(ul, ol) { margin-block: 1em; padding-inline-start: 1.5em; }
     li { margin-block: 0.35em; }
 
-    strong { font-weight: 500; }
+    strong { font-weight: 600; }
 
     table { margin-block: 1.5em; }
   }

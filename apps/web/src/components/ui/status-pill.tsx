@@ -9,9 +9,9 @@ const STATUS_PILL_STYLES = {
 	success: "bg-success-soft text-success",
 	warning: "bg-warning-soft text-warning",
 	danger: "bg-danger-soft text-danger",
-	live: "border border-ink bg-transparent text-ink",
-	muted: "border border-line bg-transparent text-gray",
-	outline: "border border-line bg-transparent text-ink",
+	live: "border border-line-strong bg-wash text-ink",
+	muted: "bg-wash text-gray",
+	outline: "border border-line bg-surface text-ink",
 } as const;
 
 export type StatusPillTone = keyof typeof STATUS_PILL_STYLES;
@@ -28,7 +28,7 @@ export function StatusPill({
 	return (
 		<span
 			className={cn(
-				"inline-flex h-5 items-center gap-1.5 rounded-sm px-2 text-xs font-normal whitespace-nowrap",
+				"inline-flex h-5 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium whitespace-nowrap",
 				STATUS_PILL_STYLES[tone],
 				className,
 			)}

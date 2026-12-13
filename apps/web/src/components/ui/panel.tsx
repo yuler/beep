@@ -15,7 +15,7 @@ export function Panel({
 	return (
 		<div
 			className={cn(
-				"rounded-md border border-line bg-transparent text-ink transition-colors",
+				"rounded-xl border border-line bg-surface shadow-card text-ink transition-colors",
 				className,
 			)}
 			{...props}
