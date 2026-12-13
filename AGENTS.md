@@ -49,7 +49,7 @@ mise cli:install
 ### Git & PR Workflow
 
 - **PR-first development**: All development must go through Pull Requests (PRs). Work on dedicated feature/bugfix branches; do not push directly to `main`.
-- **Worktree workflow**: When writing code or experimenting with features, always create a new branch in a `git worktree` under `.worktrees/` (gitignored) at the repo root. Once the work is done and the PR is opened, remove the worktree immediately.
+- **Worktree workflow**: When writing code or experimenting with features, always run `git fetch origin main` first and create a new branch in a `git worktree` from `origin/main` (e.g. `git worktree add -b <branch> .worktrees/<name> origin/main`; never branch from a potentially stale local `main`). Keep worktrees under `.worktrees/` (gitignored) at the repo root, and remove the worktree immediately once the work is done and the PR is opened.
 - **Commit & PR title format**: `emoji [scope] The main change` — example: `✨ [core] Adopt shared account slug tenancy for personal and team`. PR title follows the exact same format.
 - **No agent trailers**: Do not add agent trailers to commits (`Made-with:`, `Co-Authored-By: Claude`, Cursor, etc.). Message body only when it adds real context.
 - **Auto-PR on completion**: Once a feature or bugfix is implemented and verified (checks/tests pass), commit, push the branch, create a PR, and remove the worktree automatically unless the user explicitly says not to.
