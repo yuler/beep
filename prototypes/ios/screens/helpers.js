@@ -18,6 +18,12 @@
       xmark: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
       copy: svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'),
       globe: svg('<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"/>'),
+      qr: svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM19 14h2v2M14 19h2v2M19 19h2v2"/>'),
+      bell: svg('<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/>'),
+      themeAuto: svg('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/>'),
+      sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+      moon: svg('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'),
+      chevUD: svg('<path d="M8 9l4-4 4 4M8 15l4 4 4-4"/>', 'ic-s'),
       logo: '<svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg>',
     },
     chrome: '<div class="isl"></div><div class="sb"><span>9:41</span><i></i></div><div class="hm"></div>',
@@ -48,27 +54,29 @@
     down2: { beep: 'Timeway 可用性', t: '站点不可达', b: 'timeway.app 连续 3 次探测失败。', time: '周一', fail: true },
   }
 
-  // Notification row.
+  // Compact notification row: title + top-right [beep tag + time], single-line body.
   IOS.row = (it, o = {}) => `
     <div class="row ${it.unread ? '' : 'read'} ${o.cls || ''}">
       <div class="lead">${it.unread ? '<span class="dot unread"></span>' : ''}</div>
       <div class="main">
-        <div class="top"><div class="t">${o.hl ? it.t.replace(o.hl, `<mark>${o.hl}</mark>`) : it.t}</div><div class="sub">${it.time}</div></div>
+        <div class="top">
+          <div class="t">${o.hl ? it.t.replace(o.hl, `<mark>${o.hl}</mark>`) : it.t}</div>
+          <div class="top-r">${it.fail ? '<span class="fail-tag">失败</span>' : ''}${o.beep ? `<span class="beep-tag">${it.beep}</span>` : ''}<span class="sub">${it.time}</span></div>
+        </div>
         <div class="b">${o.hl ? it.b.replace(o.hl, `<mark>${o.hl}</mark>`) : it.b}</div>
-        ${o.beep ? `<div class="s">${it.beep}</div>` : ''}${it.fail ? '<div class="s t-bad">发送失败</div>' : ''}
       </div>
     </div>`
 
-  // Notification card group.
+  // Notification card group (time section or filtered list).
   IOS.card = (name, meta, items, more, o = {}) => `
     <div class="cardhead"><span>${name}</span><span class="sub">${meta}</span></div>
-    <div class="card">${items.map(i => IOS.row(i)).join('')}${more ? `<div class="more">还有 ${more} 条 ›${o.morePin || ''}</div>` : ''}</div>`
+    <div class="card">${items.map(i => IOS.row(i, { beep: o.beep })).join('')}${more ? `<div class="more">还有 ${more} 条 ›${o.morePin || ''}</div>` : ''}</div>`
 
-  // Top bar with glass avatar and menu button.
+  // Top bar with solid monochrome avatar and glass menu button.
   // Each control carries its own pin so the note sits right on the element it explains.
   IOS.topbar = (st = '', opts = {}) => {
     const { right = IOS.I.more, rightPin = '', avatarPin = '' } = opts
-    const avatar = `<div class="gbtn glass avatar">J${st ? `<span class="badge ${st}"></span>` : ''}${avatarPin}</div>`
+    const avatar = `<div class="gbtn avatar">J${st ? `<span class="badge ${st}"></span>` : ''}${avatarPin}</div>`
     const menu = `<div class="gbtn glass">${right}${rightPin}</div>`
     return `<div class="topbar">${avatar}${menu}</div>`
   }
@@ -85,11 +93,17 @@
   // Glass search bar at bottom.
   IOS.searchbar = (pinHtml = '') => `<div class="fade-b"></div><div class="searchbar glass">${IOS.I.search}<span>搜索通知</span>${pinHtml}</div>`
 
-  // Home cards (3 groups).
-  IOS.homeCards = (morePin = '') => `
-    ${IOS.card('Timeway 可用性', '4 条 · 2 未读', [IOS.D.up, IOS.D.down, IOS.D.up2], 1, { morePin })}
-    ${IOS.card('下班提醒', '1 条 · 1 未读', [IOS.D.off])}
-    ${IOS.card('Lamgo 用量', '1 条', [IOS.D.lamgo])}`
+  // Home cards: chronological feed grouped by time (今天 / 更早), each row tagged with its beep.
+  IOS.homeCards = (pinHtml = '') => `
+    <div class="cardhead"><span>今天</span><span class="sub">4 条 · 3 未读</span></div>
+    <div class="card">
+      ${IOS.row(IOS.D.up, { beep: true })}
+      ${IOS.row(IOS.D.down, { beep: true })}
+      ${IOS.row(IOS.D.off, { beep: true })}
+      ${IOS.row(IOS.D.lamgo, { beep: true })}
+      ${pinHtml}
+    </div>
+    ${IOS.card('更早', '2 条', [IOS.D.up2, IOS.D.down2], 0, { beep: true })}`
 
   // Backdrop for sheets (blurred home).
   IOS.backdrop = `<div class="body blur">${IOS.head('通知', '3 条未读')}${IOS.chips(0)}<div class="list">${IOS.homeCards()}</div></div>${IOS.topbar()}<div class="dim-bg"></div>`

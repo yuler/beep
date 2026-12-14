@@ -13,7 +13,7 @@
         ${row(D.up2, { hl: '恢复', beep: true })}
       </div>
     </div>
-    <div class="searchbar glass active">${I.search}<span class="typed">恢复</span><span class="x">${I.xmark}</span>${pin(1, '搜索框随键盘上移')}</div>
+    <div class="searchbar glass active">${I.search}<span class="typed">恢复</span><span class="x">${I.xmark}</span>${pin(1, '搜索框随键盘上移；无匹配结果时居中显示空提示')}</div>
     <div class="kbd"><div class="keys">${'<i></i>'.repeat(30)}</div></div>
   `)
 })()

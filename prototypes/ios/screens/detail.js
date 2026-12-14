@@ -6,7 +6,7 @@
   const { I, phone, pin, backdrop, BE } = IOS
 
   IOS.SCREENS['detail-open'] = () => phone(`${backdrop}
-    <div class="sheet glass">
+    <div class="sheet">
       <div class="grab"></div>
       <div class="chip-link">Timeway 可用性 ›${pin(1, 'beep 名可点：切到该 beep 的筛选')}</div>
       <div class="ttl" style="margin-top:10px;font-size:22px">站点已恢复</div>

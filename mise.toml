@@ -26,6 +26,10 @@ run = "bash scripts/clean.sh"
 description = "Legacy VERSION bump + tag (prefer merge-to-main auto-release; use [minor]/[major] in PR body)"
 run = "bash scripts/bump.sh"
 
+[tasks.prototypes]
+description = "Select a prototype under prototypes/ and open it in the browser (accepts optional name)"
+run = "./scripts/prototypes.sh"
+
 [tasks."core:dev"]
 description = "Start the Rails development server"
 dir = "core"
