@@ -22,7 +22,6 @@ var (
 	flagUpgradeCheck   bool
 	flagUpgradeVersion string
 	flagUpgradeForce   bool
-	flagUpgradeYes     bool
 	flagUpgradeRestart bool
 
 	checkDaemonRunningFn = daemon.CheckRunning
@@ -44,10 +43,9 @@ binary archive, verifies the SHA-256 checksum, and replaces the running executab
 		},
 	}
 
-	cmd.Flags().BoolVarP(&flagUpgradeCheck, "check", "c", false, "Check for available updates without installing")
+	cmd.Flags().BoolVarP(&flagUpgradeCheck, "check", "c", false, "Only check for a new version and list its changes link")
 	cmd.Flags().StringVar(&flagUpgradeVersion, "version", "", "Target release version or tag to install (e.g. v0.2.2)")
 	cmd.Flags().BoolVarP(&flagUpgradeForce, "force", "f", false, "Force reinstall even if already on the target version")
-	cmd.Flags().BoolVarP(&flagUpgradeYes, "yes", "y", false, "Automatically confirm upgrade without interactive prompt")
 	cmd.Flags().BoolVar(&flagUpgradeRestart, "restart", false, "Automatically restart running background daemons after upgrade")
 
 	return cmd
@@ -56,44 +54,12 @@ binary archive, verifies the SHA-256 checksum, and replaces the running executab
 var upgradeCmd = newUpgradeCmd()
 
 func runUpgrade(cmd *cobra.Command, args []string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 
 	repo := updater.GetRepo()
 	targetVer := strings.TrimSpace(flagUpgradeVersion)
 
-	// --check mode
-	if flagUpgradeCheck {
-		fmt.Printf("%s Checking for updates (%s)...\n", ui.Cyan("●"), repo)
-		var rel *updater.ReleaseInfo
-		var err error
-		if targetVer == "" || strings.EqualFold(targetVer, "latest") {
-			rel, err = updater.FetchLatestRelease(ctx, repo)
-		} else {
-			rel, err = updater.FetchReleaseByTag(ctx, repo, targetVer)
-		}
-		if err != nil {
-			return fmt.Errorf("failed to check release: %w", err)
-		}
-
-		cmp := updater.CompareVersions(rel.Tag, version.Version)
-		if cmp > 0 {
-			fmt.Println()
-			fmt.Printf("%s %s\n", ui.Yellow("!"), ui.Bold(fmt.Sprintf("A new release of %s is available: %s → %s", config.BinaryName(), ui.Dim(version.Version), ui.Green(rel.Tag))))
-			if rel.HTMLURL != "" {
-				fmt.Printf("  %s %s\n", ui.Dim("Release notes:"), ui.Cyan(rel.HTMLURL))
-			}
-			fmt.Printf("  %s Run %s to update.\n", ui.Dim("Action:       "), ui.Bold(ui.Cyan(fmt.Sprintf("%s upgrade", config.BinaryName()))))
-		} else if cmp == 0 {
-			fmt.Printf("%s %s is already up to date (%s)\n", ui.Green("✓"), config.BinaryName(), ui.Bold(version.Version))
-		} else {
-			fmt.Printf("%s Current version (%s) is newer than release (%s)\n", ui.Cyan("ℹ"), version.Version, rel.Tag)
-		}
-		return nil
-	}
-
-	// Upgrade mode: first query release info
-	fmt.Printf("%s Resolving release version (%s)...\n", ui.Cyan("●"), repo)
 	var rel *updater.ReleaseInfo
 	var err error
 	if targetVer == "" || strings.EqualFold(targetVer, "latest") {
@@ -105,32 +71,29 @@ func runUpgrade(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to query release: %w", err)
 	}
 
-	cmp := updater.CompareVersions(rel.Tag, version.Version)
+	cur := version.Version
+	cmp := updater.CompareVersions(rel.Tag, cur)
 	if cmp == 0 && !flagUpgradeForce {
-		fmt.Printf("%s %s is already at the target version %s (%s)\n", ui.Green("✓"), config.BinaryName(), ui.Bold(rel.Tag), ui.Dim("use --force to reinstall"))
+		fmt.Printf("Already up to date (%s)\n", cur)
+		return nil
+	}
+	if cmp < 0 && targetVer == "" && !flagUpgradeForce {
+		fmt.Printf("Already up to date (%s; latest release is %s)\n", cur, rel.Tag)
 		return nil
 	}
 
-	// Interactive confirmation if running in a TTY and not auto-approved
-	if !flagUpgradeYes && cmdutil.IsInteractive(cmd) {
-		actionDesc := fmt.Sprintf("Upgrade %s from %s to %s?", config.BinaryName(), version.Version, rel.Tag)
-		if cmp < 0 {
-			actionDesc = fmt.Sprintf("Downgrade %s from %s to %s?", config.BinaryName(), version.Version, rel.Tag)
-		} else if cmp == 0 {
-			actionDesc = fmt.Sprintf("Reinstall %s version %s?", config.BinaryName(), rel.Tag)
-		}
-
-		if rel.HTMLURL != "" {
-			fmt.Printf("  %s %s\n", ui.Dim("Release:"), ui.Cyan(rel.HTMLURL))
-		}
-		confirm, err := ui.PromptConfirm(actionDesc, false)
-		if err != nil {
-			return err
-		}
-		if !confirm {
-			fmt.Println(ui.Dim("Upgrade canceled."))
-			return nil
-		}
+	if cmp > 0 {
+		fmt.Printf("New version available: %s -> %s\n", cur, rel.Tag)
+	} else {
+		fmt.Printf("Target version: %s -> %s\n", cur, rel.Tag)
+	}
+	if u := updater.CompareURL(repo, cur, rel.Tag); u != "" {
+		fmt.Printf("Changes: %s\n", u)
+	} else if rel.HTMLURL != "" {
+		fmt.Printf("Release: %s\n", rel.HTMLURL)
+	}
+	if flagUpgradeCheck {
+		return nil
 	}
 
 	// Load config to check daemon and workspace
@@ -140,27 +103,20 @@ func runUpgrade(cmd *cobra.Command, args []string) error {
 		ws = cfg.Workspace
 	}
 
-	// Execute upgrade
+	rep := updater.NewReporter(os.Stderr, updater.IsTerminal(os.Stderr))
 	res, err := updater.Upgrade(ctx, updater.UpgradeOptions{
 		TargetVersion: rel.Tag,
 		Force:         flagUpgradeForce,
 		Repo:          repo,
 		Workspace:     ws,
 		Release:       rel,
-		OnProgress: func(stage string) {
-			fmt.Printf("%s %s\n", ui.Cyan("●"), stage)
-		},
+		Reporter:      rep,
 	})
 	if err != nil {
 		return err
 	}
 
-	fmt.Println()
-	fmt.Printf("%s %s (%s)\n",
-		ui.Green("✓"),
-		ui.Bold(fmt.Sprintf("Successfully upgraded %s to %s", config.BinaryName(), res.NewVersion)),
-		ui.Dim(res.ExecutablePath),
-	)
+	fmt.Printf("Upgraded %s to %s.\n", res.ExecutablePath, res.NewVersion)
 
 	// Check if any daemon is running in this workspace
 	return handlePostUpgradeDaemonRestart(cmd, res.ExecutablePath, ws)
@@ -199,7 +155,7 @@ func handlePostUpgradeDaemonRestart(cmd *cobra.Command, execPath, ws string) err
 	)
 
 	shouldRestart := flagUpgradeRestart
-	if !shouldRestart && !flagUpgradeYes && cmdutil.IsInteractive(cmd) {
+	if !shouldRestart && cmdutil.IsInteractive(cmd) {
 		prompt := fmt.Sprintf("Restart running %s daemon now?", strings.Join(runningServices, " and "))
 		confirm, err := promptConfirmFn(prompt, true)
 		if err != nil {

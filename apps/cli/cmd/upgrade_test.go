@@ -45,8 +45,8 @@ func TestUpgradeCmdHelpAndAliases(t *testing.T) {
 	if cmd.Flag("force") == nil {
 		t.Errorf("expected --force flag to be defined")
 	}
-	if cmd.Flag("yes") == nil {
-		t.Errorf("expected --yes flag to be defined")
+	if cmd.Flag("yes") != nil {
+		t.Errorf("expected --yes flag to be removed")
 	}
 	if cmd.Flag("restart") == nil {
 		t.Errorf("expected --restart flag to be defined")
@@ -90,12 +90,10 @@ func TestUpgradeCheckMode(t *testing.T) {
 	flagUpgradeCheck = true
 	flagUpgradeVersion = ""
 	flagUpgradeForce = false
-	flagUpgradeYes = true
 	defer func() {
 		flagUpgradeCheck = false
 		flagUpgradeVersion = ""
 		flagUpgradeForce = false
-		flagUpgradeYes = false
 	}()
 
 	out := captureOutput(func() {
@@ -105,11 +103,14 @@ func TestUpgradeCheckMode(t *testing.T) {
 		}
 	})
 
-	if !strings.Contains(out, "new release") && !strings.Contains(out, "v0.3.0") {
-		t.Fatalf("expected output to mention new release / v0.3.0, got: %q", out)
+	if !strings.Contains(out, "New version available: 0.2.1 -> v0.3.0") {
+		t.Fatalf("expected output to mention new version, got: %q", out)
 	}
-	if strings.Contains(out, "already up to date") {
-		t.Fatalf("unexpected up-to-date soft-log in output: %q", out)
+	if !strings.Contains(out, "Changes: https://github.com/yuler/beep/compare/v0.2.1...v0.3.0") {
+		t.Fatalf("expected output to include compare URL, got: %q", out)
+	}
+	if strings.Contains(out, "Already up to date") {
+		t.Fatalf("unexpected up-to-date message in output: %q", out)
 	}
 }
 
@@ -221,7 +222,6 @@ func TestHandlePostUpgradeDaemonRestart_HintOnlyNonInteractive(t *testing.T) {
 		checkDaemonRunningFn = origCheck
 		execRestartDaemonFn = origExec
 		flagUpgradeRestart = false
-		flagUpgradeYes = false
 	}()
 
 	checkDaemonRunningFn = func(ws, service string) (bool, int, error) {
@@ -238,7 +238,6 @@ func TestHandlePostUpgradeDaemonRestart_HintOnlyNonInteractive(t *testing.T) {
 	}
 
 	flagUpgradeRestart = false
-	flagUpgradeYes = true
 	cmd := newUpgradeCmd()
 
 	out := captureOutput(func() {
