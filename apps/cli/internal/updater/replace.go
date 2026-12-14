@@ -30,7 +30,7 @@ type UpgradeOptions struct {
 	Force         bool
 	Repo          string // default "yuler/beep"
 	Workspace     string
-	OnProgress    func(stage string)
+	Reporter      Reporter
 	// Release, when set with a non-empty Tag, skips FetchLatestRelease / FetchReleaseByTag.
 	Release *ReleaseInfo
 }
@@ -81,14 +81,11 @@ func Upgrade(ctx context.Context, opts UpgradeOptions) (*UpgradeResult, error) {
 	}
 	_ = os.Remove(probeFile)
 
-	if opts.OnProgress != nil {
-		opts.OnProgress("Resolving release version...")
-	}
-
 	var rel *ReleaseInfo
 	if opts.Release != nil && opts.Release.Tag != "" {
 		rel = opts.Release
 	} else {
+		reportStep(opts.Reporter, "Checking latest release")
 		targetVer := strings.TrimSpace(opts.TargetVersion)
 		if targetVer == "" || strings.EqualFold(targetVer, "latest") {
 			rel, err = FetchLatestRelease(ctx, repo)
@@ -129,9 +126,7 @@ func Upgrade(ctx context.Context, opts UpgradeOptions) (*UpgradeResult, error) {
 	archiveURL := fmt.Sprintf("https://github.com/%s/releases/download/%s/%s", repo, rawVersion, archiveName)
 	checksumURL := fmt.Sprintf("https://github.com/%s/releases/download/%s/checksums.txt", repo, rawVersion)
 
-	if opts.OnProgress != nil {
-		opts.OnProgress(fmt.Sprintf("Downloading %s (%s)...", archiveName, rawVersion))
-	}
+	reportStep(opts.Reporter, fmt.Sprintf("Downloading %s", archiveName))
 
 	// Create temp archive in targetDir to avoid cross-device moves
 	archiveTmp, err := os.CreateTemp(targetDir, ".beep-archive-*.tmp")
@@ -140,9 +135,6 @@ func Upgrade(ctx context.Context, opts UpgradeOptions) (*UpgradeResult, error) {
 	}
 	archiveTmpPath := archiveTmp.Name()
 	defer os.Remove(archiveTmpPath)
-
-	hasher := sha256.New()
-	multiWriter := io.MultiWriter(archiveTmp, hasher)
 
 	downloadReq, err := http.NewRequestWithContext(ctx, http.MethodGet, archiveURL, nil)
 	if err != nil {
@@ -163,7 +155,13 @@ func Upgrade(ctx context.Context, opts UpgradeOptions) (*UpgradeResult, error) {
 		return nil, fmt.Errorf("failed to download release asset from %s (HTTP %d)", archiveURL, downloadResp.StatusCode)
 	}
 
-	if err := copyArchiveLimited(multiWriter, downloadResp.Body, downloadResp.ContentLength, maxArchiveBytes); err != nil {
+	hasher := sha256.New()
+	pw := &progressWriter{rep: opts.Reporter, total: downloadResp.ContentLength}
+	multiWriter := io.MultiWriter(archiveTmp, hasher, pw)
+
+	err = copyArchiveLimited(multiWriter, downloadResp.Body, downloadResp.ContentLength, maxArchiveBytes)
+	reportProgressDone(opts.Reporter)
+	if err != nil {
 		archiveTmp.Close()
 		return nil, fmt.Errorf("error writing archive: %w", err)
 	}
@@ -171,9 +169,7 @@ func Upgrade(ctx context.Context, opts UpgradeOptions) (*UpgradeResult, error) {
 
 	actualHash := hex.EncodeToString(hasher.Sum(nil))
 
-	if opts.OnProgress != nil {
-		opts.OnProgress("Verifying checksums.txt...")
-	}
+	reportStep(opts.Reporter, "Verifying SHA256 checksum")
 
 	expectedHash, err := fetchExpectedChecksum(ctx, checksumURL, archiveName)
 	if err != nil {
@@ -184,9 +180,7 @@ func Upgrade(ctx context.Context, opts UpgradeOptions) (*UpgradeResult, error) {
 		return nil, fmt.Errorf("checksum mismatch for %s:\n  Expected: %s\n  Actual:   %s", archiveName, expectedHash, actualHash)
 	}
 
-	if opts.OnProgress != nil {
-		opts.OnProgress("Extracting binary...")
-	}
+	reportStep(opts.Reporter, fmt.Sprintf("Extracting %s", binFileName))
 
 	newBinTmp, err := os.CreateTemp(targetDir, ".beep-bin-*.tmp")
 	if err != nil {
@@ -212,9 +206,7 @@ func Upgrade(ctx context.Context, opts UpgradeOptions) (*UpgradeResult, error) {
 		return nil, fmt.Errorf("failed to set binary permissions: %w", err)
 	}
 
-	if opts.OnProgress != nil {
-		opts.OnProgress(fmt.Sprintf("Replacing %s...", execPath))
-	}
+	reportStep(opts.Reporter, fmt.Sprintf("Replacing %s", execPath))
 
 	// Atomic binary replacement
 	if runtime.GOOS == "windows" {

@@ -25,6 +25,29 @@ func GetRepo() string {
 	return DefaultRepo
 }
 
+// CompareURL returns the GitHub compare URL from current to target tag.
+// Returns empty string when current is not a released semver or matches target.
+func CompareURL(repo, current, target string) string {
+	if repo == "" {
+		repo = GetRepo()
+	}
+	cur := strings.TrimSpace(current)
+	tgt := strings.TrimSpace(target)
+	if cur == "" || cur == "dev" || tgt == "" {
+		return ""
+	}
+	curClean := strings.TrimPrefix(cur, "v")
+	tgtClean := strings.TrimPrefix(tgt, "v")
+	if curClean == tgtClean {
+		return ""
+	}
+	parts, _ := splitVersionAndPrerelease(curClean)
+	if len(parts) < 3 {
+		return ""
+	}
+	return fmt.Sprintf("https://github.com/%s/compare/v%s...v%s", repo, curClean, tgtClean)
+}
+
 // ReleaseAsset represents an attached binary archive or checksum file in a release.
 type ReleaseAsset struct {
 	Name        string `json:"name"`
