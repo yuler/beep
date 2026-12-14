@@ -15,8 +15,8 @@ Create a job in the web UI with the same slug, then:
 ```bash
 cp examples/intranet-http ~/.beep/jobs/intranet-http
 chmod +x ~/.beep/jobs/intranet-http
-beep runner config set --server https://core.example.com --token beep_rt_...
-beep runner up
+beep config set --server https://core.example.com --token beep_rt_...
+beep runner start
 ```
 
 The process injects `BEEP_RUNNER_LOG_URL`, `BEEP_RUNNER_RESULT_URL`, and `BEEP_RUNNER_CONFIG_*` from the job config. Stdout/stderr is uploaded as the run log. Exit `0` is `ok`; any other exit is `alerting`. Scripts may also `POST` JSON to `$BEEP_RUNNER_RESULT_URL`:
@@ -27,7 +27,7 @@ The process injects `BEEP_RUNNER_LOG_URL`, `BEEP_RUNNER_RESULT_URL`, and `BEEP_R
 
 ## Channel hooks
 
-`beep up` pulls CLI channel deliveries and execs `$WORKSPACE/hooks/on-channel` for every event (`beep.fired`, `channel.test`, …). Copy the example, drop the `.example` suffix:
+`beep service start` (or `beep channel start`) pulls CLI channel deliveries and execs `$WORKSPACE/hooks/on-channel` for every event (`beep.fired`, `channel.test`, …). Copy the example, drop the `.example` suffix:
 
 ```bash
 cp examples/hooks/on-channel.example ~/.beep/hooks/on-channel

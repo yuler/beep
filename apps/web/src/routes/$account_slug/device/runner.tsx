@@ -179,11 +179,11 @@ function AccountRunnerDeviceAuthPage() {
 								<p className="text-xs text-muted-foreground">
 									You can close this tab and return to your terminal. Run{" "}
 									<code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
-										beep runner up
+										beep runner start
 									</code>{" "}
 									or{" "}
 									<code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
-										beep up
+										beep service start
 									</code>{" "}
 									to start executing scheduled jobs.
 								</p>

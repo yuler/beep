@@ -83,8 +83,8 @@ export function RunnerTokenModal({
 	const token = runner.token;
 	const serverUrl = publicApiOrigin();
 
-	const cliCmd = `beep runner config set --server ${serverUrl} --token ${token}
-beep runner up`;
+	const cliCmd = `beep config set --server ${serverUrl} --token ${token}
+beep runner start`;
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>

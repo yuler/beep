@@ -1,6 +1,6 @@
 # Notification Channel System
 
-The **Channel** system is Beep's notification delivery infrastructure. A Channel is one user-owned destination row. Kinds today: CLI (`beep up`), [Web Push](web-push.md), email, and iOS (APNs via the Beep iOS app). Webhook is planned, not implemented yet. Terms: [`TERMS.md`](../TERMS.md).
+The **Channel** system is Beep's notification delivery infrastructure. A Channel is one user-owned destination row. Kinds today: CLI (`beep channel start` / `beep service start`), [Web Push](web-push.md), email, and iOS (APNs via the Beep iOS app). Webhook is planned, not implemented yet. Terms: [`TERMS.md`](../TERMS.md).
 
 ---
 
@@ -16,8 +16,8 @@ flowchart TD
     Router -->|iOS| APNs[APNs]
   end
 
-  subgraph Host ["Beep CLI: beep up"]
-    Daemon["beep up"] -->|"Pull (Short/Long Polling)"| CliInbox
+  subgraph Host ["Beep CLI: beep channel start"]
+    Daemon["beep channel start"] -->|"Pull (Short/Long Polling)"| CliInbox
     Daemon -->|"Validate TTL <= 30m"| HookRunner[Local Hook Dispatcher]
     HookRunner -->|exec| OnChannel["hooks/on-channel"]
     OnChannel -->|BEEP_EVENT| Action["User script (notify, lock, test ping, …)"]
@@ -29,7 +29,7 @@ flowchart TD
 ## 2. Core Decisions
 
 1. **User-scoped ownership**: Channels belong to a `User` (`belongs_to :user`, `belongs_to :account`). A Beep, including on a team account, targets only that user's Channels. Team is the tenant, not a fan-out of members' destinations.
-2. **Pull-only HTTP transport**: CLI Channels connect outbound via HTTP polling / long-polling (`beep up`). Zero open ports, zero firewall config. Resilient to sleep/wake, network switches, and server restarts.
+2. **Pull-only HTTP transport**: CLI Channels connect outbound via HTTP polling / long-polling (`beep channel start` / `beep service start`). Zero open ports, zero firewall config. Resilient to sleep/wake, network switches, and server restarts.
 3. **Declarative local hooks**: Core transmits structured event payloads only. Every CLI inbox delivery — Beep (`beep.fired`) or channel test (`channel.test`) — runs the same `$WORKSPACE/hooks/on-channel`. The script branches on `BEEP_EVENT`. The CLI does not send OS desktop notifications itself.
 4. **TTL safety window**: Notification payloads carry an `expires_at` cutoff (default 30m TTL). Stale events pulled after waking from sleep skip disruptive actions (e.g. screen blanking / locking).
 
@@ -98,7 +98,7 @@ beep channel disconnect
 ```
 
 ### Local Hook (`hooks/on-channel`)
-When `beep up` pulls a pending delivery it execs **one** file: `$WORKSPACE/hooks/on-channel` (also `$WORKSPACE/.beep/hooks/on-channel`). Beep and channel test share this callback because both arrive as `ChannelDelivery` on the CLI inbox. Branch on `BEEP_EVENT` in the script.
+When `beep channel start` (or `beep service start`) pulls a pending delivery it execs **one** file: `$WORKSPACE/hooks/on-channel` (also `$WORKSPACE/.beep/hooks/on-channel`). Beep and channel test share this callback because both arrive as `ChannelDelivery` on the CLI inbox. Branch on `BEEP_EVENT` in the script.
 
 Missing hook: log and ACK success. Hook non-zero exit: ACK failed.
 
@@ -151,7 +151,7 @@ esac
 
 1. **Morning fetch (09:30 Cloud Job)**: Runs `.beep/jobs/get-off-work`, queries external attendance data for `firstCheckinTime` (`09:12:30`), calculates off-work time (`18:12:30`), and creates a `once` Beep scheduled for `18:12:30` targeting the user's CLI Channel (`my-laptop`) and Web Push Channels.
 2. **Due trigger (18:12:30 Core Scheduler)**: `Beep.poll_due_now` fires and creates `channel_deliveries` with `expires_at = 18:42:30`.
-3. **Local execution (Host PC)**: `beep up` pulls the delivery, checks `expires_at >= Time.now`, and runs `hooks/on-channel` → the user's local script (branch on `BEEP_EVENT`; e.g. desktop notification, screen lock/blank, audio cue), then ACKs the delivery.
+3. **Local execution (Host PC)**: `beep channel start` pulls the delivery, checks `expires_at >= Time.now`, and runs `hooks/on-channel` → the user's local script (branch on `BEEP_EVENT`; e.g. desktop notification, screen lock/blank, audio cue), then ACKs the delivery.
 
 ---
 
@@ -175,7 +175,7 @@ The primary motivation for establishing the **Channel** abstraction is extensibi
 - **Mobile**:
   - **iOS**: Shipped as `kind=ios` (APNs). Live Activities / critical alerts can come later.
   - **Android** (`kind=android`, planned): FCM / UnifiedPush / local background services.
-- **Desktop** (`kind=desktop`, planned; not Beep CLI / `beep up`):
+- **Desktop** (`kind=desktop`, planned; not Beep CLI / `beep channel start`):
   - Native apps: macOS Menu Bar, Windows Tray, Linux App (Omarchy GUI).
 - **Third-Party Integrations**:
   - **Team Chat Webhooks**: Lark / Feishu, DingTalk, WeCom, Slack, Discord, Telegram bots.

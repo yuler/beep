@@ -146,7 +146,7 @@ func MarkNotified(workspaceDir string) error {
 	return SaveState(statePath, state)
 }
 
-// RunDaemonUpdateProbe runs a periodic ticker in a long-running daemon (beep up)
+// RunDaemonUpdateProbe runs a periodic ticker in a long-running daemon (beep service start)
 // and logs a message if a newer version is discovered.
 func RunDaemonUpdateProbe(ctx context.Context, ws string, logFn func(format string, args ...any)) {
 	if IsCheckDisabled() {

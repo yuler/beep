@@ -3,6 +3,8 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"os"
+	"os/exec"
 	"strings"
 	"time"
 
@@ -21,6 +23,11 @@ var (
 	flagUpgradeVersion string
 	flagUpgradeForce   bool
 	flagUpgradeYes     bool
+	flagUpgradeRestart bool
+
+	checkDaemonRunningFn = daemon.CheckRunning
+	promptConfirmFn      = ui.PromptConfirm
+	execRestartDaemonFn  = runRestartDaemonCommand
 )
 
 func newUpgradeCmd() *cobra.Command {
@@ -41,6 +48,7 @@ binary archive, verifies the SHA-256 checksum, and replaces the running executab
 	cmd.Flags().StringVar(&flagUpgradeVersion, "version", "", "Target release version or tag to install (e.g. v0.2.2)")
 	cmd.Flags().BoolVarP(&flagUpgradeForce, "force", "f", false, "Force reinstall even if already on the target version")
 	cmd.Flags().BoolVarP(&flagUpgradeYes, "yes", "y", false, "Automatically confirm upgrade without interactive prompt")
+	cmd.Flags().BoolVar(&flagUpgradeRestart, "restart", false, "Automatically restart running background daemons after upgrade")
 
 	return cmd
 }
@@ -155,29 +163,83 @@ func runUpgrade(cmd *cobra.Command, args []string) error {
 	)
 
 	// Check if any daemon is running in this workspace
-	if ws != "" {
-		runnerRun, runnerPid, _ := daemon.CheckRunning(ws, daemon.ServiceRunner)
-		channelRun, channelPid, _ := daemon.CheckRunning(ws, daemon.ServiceChannel)
+	return handlePostUpgradeDaemonRestart(cmd, res.ExecutablePath, ws)
+}
 
-		if runnerRun || channelRun {
-			pidList := []string{}
-			if runnerRun {
-				pidList = append(pidList, fmt.Sprintf("runner PID %d", runnerPid))
-			}
-			if channelRun {
-				pidList = append(pidList, fmt.Sprintf("channel PID %d", channelPid))
-			}
-			fmt.Println()
-			fmt.Printf("%s %s (%s)\n",
-				ui.Yellow("⚠"),
-				ui.Bold("A background daemon is currently running:"),
-				strings.Join(pidList, ", "),
-			)
-			fmt.Printf("  Run %s to apply the new version.\n", ui.Cyan(fmt.Sprintf("%s service restart", config.BinaryName())))
+func handlePostUpgradeDaemonRestart(cmd *cobra.Command, execPath, ws string) error {
+	if ws == "" {
+		return nil
+	}
+
+	runnerRun, runnerPid, _ := checkDaemonRunningFn(ws, daemon.ServiceRunner)
+	channelRun, channelPid, _ := checkDaemonRunningFn(ws, daemon.ServiceChannel)
+
+	if !runnerRun && !channelRun {
+		return nil
+	}
+
+	var runningServices []string
+	var pidList []string
+	if runnerRun {
+		runningServices = append(runningServices, daemon.ServiceRunner)
+		pidList = append(pidList, fmt.Sprintf("runner PID %d", runnerPid))
+	}
+	if channelRun {
+		runningServices = append(runningServices, daemon.ServiceChannel)
+		pidList = append(pidList, fmt.Sprintf("channel PID %d", channelPid))
+	}
+
+	hintCmd := restartHintCommand(config.BinaryName(), runningServices)
+
+	fmt.Println()
+	fmt.Printf("%s %s (%s)\n",
+		ui.Yellow("⚠"),
+		ui.Bold("A background daemon is currently running:"),
+		strings.Join(pidList, ", "),
+	)
+
+	shouldRestart := flagUpgradeRestart
+	if !shouldRestart && !flagUpgradeYes && cmdutil.IsInteractive(cmd) {
+		prompt := fmt.Sprintf("Restart running %s daemon now?", strings.Join(runningServices, " and "))
+		confirm, err := promptConfirmFn(prompt, true)
+		if err != nil {
+			return err
+		}
+		shouldRestart = confirm
+	}
+
+	if !shouldRestart {
+		fmt.Printf("  Run %s to apply the new version.\n", ui.Cyan(hintCmd))
+		return nil
+	}
+
+	for _, svc := range runningServices {
+		args := []string{"service", "restart", svc}
+		if flagWorkspace != "" {
+			args = append([]string{"--workspace", flagWorkspace}, args...)
+		}
+		if err := execRestartDaemonFn(execPath, args); err != nil {
+			fmt.Printf("  Run %s manually to apply the new version.\n", ui.Cyan(fmt.Sprintf("%s service restart %s", config.BinaryName(), svc)))
+			return fmt.Errorf("failed to restart %s daemon: %w", svc, err)
 		}
 	}
 
 	return nil
+}
+
+func restartHintCommand(binName string, runningServices []string) string {
+	if len(runningServices) == 1 {
+		return fmt.Sprintf("%s service restart %s", binName, runningServices[0])
+	}
+	return fmt.Sprintf("%s service restart", binName)
+}
+
+func runRestartDaemonCommand(execPath string, args []string) error {
+	c := exec.Command(execPath, args...)
+	c.Stdout = os.Stdout
+	c.Stderr = os.Stderr
+	c.Stdin = os.Stdin
+	return c.Run()
 }
 
 // loadUpgradeConfig loads config for the upgrade pre-check only (daemon/workspace).
