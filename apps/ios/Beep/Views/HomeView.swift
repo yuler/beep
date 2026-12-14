@@ -79,7 +79,7 @@ struct HomeView: View {
             let results = Inbox.search(session.entries, query: query)
             if !results.isEmpty {
                 Text(L("%d results · titles and bodies", results.count))
-                    .font(.system(size: 12))
+                    .font(.system(size: 13))
                     .foregroundStyle(BeepTheme.graySubtle)
                     .plainRow(top: 8, bottom: 6)
                 rows(results, showsBeep: true, highlight: query)
@@ -101,7 +101,7 @@ struct HomeView: View {
     private func timeSectionCards(_ sections: [TimeSectionGroup]) -> some View {
         ForEach(sections) { sectionGroup in
             TimeSectionHeader(group: sectionGroup)
-                .plainRow(top: 12, bottom: 6)
+                .plainRow(top: 14, bottom: 6)
             rows(sectionGroup.entries, showsBeep: true)
         }
     }
@@ -203,7 +203,7 @@ struct HomeView: View {
         } else {
             ToolbarItem(placement: .topBarLeading) {
                 Button { sheet = .me } label: {
-                    AvatarView(initial: avatarInitial, size: 36)
+                    AvatarView(initial: avatarInitial, size: 38)
                         .overlay(alignment: .topTrailing) {
                             if let issue = session.healthIssues.first {
                                 StatusDot(color: issue.level.color, size: 11)
@@ -316,12 +316,12 @@ private struct TimeSectionHeader: View {
     var body: some View {
         HStack {
             Text(title)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(BeepTheme.gray)
                 .lineLimit(1)
             Spacer()
             Text(GroupMeta.text(group))
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .foregroundStyle(BeepTheme.graySubtle)
         }
         .padding(.horizontal, 6)
@@ -333,20 +333,20 @@ private struct EmptyInboxCard: View {
     @EnvironmentObject private var session: AppSession
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             Image(systemName: "bell")
-                .font(.system(size: 20, weight: .regular))
+                .font(.system(size: 22, weight: .regular))
                 .foregroundStyle(BeepTheme.ink)
-                .frame(width: 44, height: 44)
+                .frame(width: 50, height: 50)
                 .background(BeepTheme.ink.opacity(0.07), in: Circle())
                 .padding(.bottom, 4)
 
             Text(L("No notifications yet"))
-                .font(.system(size: 16, weight: .medium))
+                .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(BeepTheme.ink)
 
             Text(L("This iPhone is now a notification channel. Send a test notification to verify push delivery."))
-                .font(.system(size: 13))
+                .font(.system(size: 15))
                 .foregroundStyle(BeepTheme.gray)
                 .multilineTextAlignment(.center)
 
@@ -376,7 +376,7 @@ private struct FilterChips: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 chip(L("All"), filter: .all)
                 chip(L("Unread %d", session.unreadCount), filter: .unread)
                 ForEach(session.groups) { group in
@@ -394,10 +394,10 @@ private struct FilterChips: View {
             session.filter = filter
         } label: {
             Text(label)
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: 14, weight: .medium))
                 .lineLimit(1)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
                 .foregroundStyle(on ? BeepTheme.inkForeground : BeepTheme.gray)
                 .background(on ? BeepTheme.ink : BeepTheme.card, in: Capsule())
         }
@@ -411,16 +411,23 @@ private struct WarningBar: View {
 
     var body: some View {
         Button(action: onFix) {
-            HStack(spacing: 8) {
-                StatusDot(color: BeepTheme.warning)
-                Text(text).font(.system(size: 13)).lineLimit(1)
+            HStack(spacing: 10) {
+                StatusDot(color: BeepTheme.warning, size: 7)
+                Text(text).font(.system(size: 14)).lineLimit(1)
                 Spacer(minLength: 8)
-                Text(L("Fix")).font(.system(size: 13, weight: .semibold))
+                Text(L("Fix")).font(.system(size: 14, weight: .semibold))
             }
             .foregroundStyle(BeepTheme.ink)
-            .padding(.horizontal, 14)
-            .frame(height: 40)
-            .background(BeepTheme.card, in: RoundedRectangle(cornerRadius: BeepTheme.noticeRadius))
+            .padding(.horizontal, 16)
+            .frame(height: 46)
+            .background {
+                RoundedRectangle(cornerRadius: BeepTheme.noticeRadius)
+                    .fill(BeepTheme.card)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: BeepTheme.noticeRadius)
+                            .fill(BeepTheme.warning.opacity(0.14))
+                    )
+            }
         }
         .buttonStyle(.plain)
         .selectionDisabled()
@@ -450,15 +457,15 @@ private struct RowGestures: ViewModifier {
 
 private extension View {
     /// A list row without card background or separator (header, chips, notices).
-    func plainRow(top: CGFloat, bottom: CGFloat, horizontal: CGFloat = 14) -> some View {
+    func plainRow(top: CGFloat, bottom: CGFloat, horizontal: CGFloat = 16) -> some View {
         listRowInsets(EdgeInsets(top: top, leading: horizontal, bottom: bottom, trailing: horizontal))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
     }
 
-    /// A list row drawn as part of a 16pt-radius Inset Grouped card inset 14pt from the edges.
-    func cardRow(first: Bool, last: Bool, vertical: CGFloat = 8) -> some View {
-        listRowInsets(EdgeInsets(top: vertical, leading: 26, bottom: vertical, trailing: 26))
+    /// A list row drawn as part of a 16pt-radius Inset Grouped card inset 16pt from the edges.
+    func cardRow(first: Bool, last: Bool, vertical: CGFloat = 12) -> some View {
+        listRowInsets(EdgeInsets(top: vertical, leading: 32, bottom: vertical, trailing: 32))
             .listRowSeparator(.hidden)
             .listRowBackground(CardRowBackground(first: first, last: last))
     }
@@ -482,10 +489,10 @@ private struct CardRowBackground: View {
                 Rectangle()
                     .fill(BeepTheme.line)
                     .frame(height: 1)
-                    .padding(.leading, 28)
+                    .padding(.leading, 34)
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 16)
         .padding(.bottom, last ? 6 : 0)
     }
 }

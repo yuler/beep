@@ -13,6 +13,7 @@ struct SettingsSheet: View {
                     }
                 }
         }
+        .presentationDragIndicator(.visible)
         .presentationBackground(BeepTheme.sheetBackground)
         .presentationCornerRadius(32)
     }
@@ -50,7 +51,7 @@ struct SettingsContent: View {
                             HStack(spacing: 4) {
                                 Text(languageDisplayName)
                                 Image(systemName: "chevron.up.chevron.down")
-                                    .font(.system(size: 11, weight: .medium))
+                                    .font(.system(size: 12, weight: .medium))
                                     .opacity(0.7)
                             }
                             .foregroundStyle(BeepTheme.gray)
@@ -67,7 +68,7 @@ struct SettingsContent: View {
                     } label: {
                         GroupRow(title: L("System notification settings")) {
                             Image(systemName: "arrow.up.right")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: 13, weight: .semibold))
                         }
                     }
                     .buttonStyle(.plain)
@@ -77,20 +78,20 @@ struct SettingsContent: View {
                 CardGroup {
                     GroupRow(title: L("Address")) {
                         Text(AppConfig.displayHost)
-                            .font(.system(size: 13, design: .monospaced))
+                            .font(.system(size: 14, design: .monospaced))
                     }
                 }
                 Text(L("Log out to change the server."))
-                    .font(.system(size: 12))
+                    .font(.system(size: 13))
                     .foregroundStyle(BeepTheme.graySubtle)
                     .padding(.horizontal, 8)
-                    .padding(.top, 6)
+                    .padding(.top, 8)
 
                 Text("Beep Up · v\(AppConfig.appVersion)")
-                    .font(.system(size: 12))
+                    .font(.system(size: 13))
                     .foregroundStyle(BeepTheme.graySubtle)
                     .frame(maxWidth: .infinity)
-                    .padding(.top, 20)
+                    .padding(.top, 22)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 16)

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UserNotifications
 
 @main
@@ -14,9 +15,9 @@ struct BeepApp: App {
                 .environmentObject(session)
                 .environmentObject(appearance)
                 .environmentObject(language)
-                .preferredColorScheme(appearance.colorScheme)
                 .environment(\.locale, language.locale)
                 .tint(BeepTheme.ink)
+                .background(WindowAppearanceBridge(style: appearance.userInterfaceStyle))
         }
     }
 }
@@ -57,6 +58,42 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let url = NotificationPayloadMapper.openURL(from: userInfo, apiBase: AppConfig.apiBaseURL)
         await MainActor.run {
             AppSession.shared.handleNotificationOpen(deliveryID: deliveryID, url: url)
+        }
+    }
+}
+
+/// Syncs `UIWindow.overrideUserInterfaceStyle` on window attach and mode changes so
+/// presented sheets, alerts, menus, keyboard, and status bar stay in sync with Settings.
+private struct WindowAppearanceBridge: UIViewRepresentable {
+    let style: UIUserInterfaceStyle
+
+    func makeUIView(context: Context) -> AppearanceObserverView {
+        let view = AppearanceObserverView()
+        view.style = style
+        view.backgroundColor = .clear
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ uiView: AppearanceObserverView, context: Context) {
+        uiView.style = style
+        uiView.apply()
+    }
+
+    final class AppearanceObserverView: UIView {
+        var style: UIUserInterfaceStyle = .unspecified
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            apply()
+        }
+
+        func apply() {
+            guard let window else { return }
+            let windows = window.windowScene?.windows ?? [window]
+            for target in windows where target.overrideUserInterfaceStyle != style {
+                target.overrideUserInterfaceStyle = style
+            }
         }
     }
 }
