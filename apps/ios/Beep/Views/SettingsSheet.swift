@@ -1,67 +1,110 @@
 import SwiftUI
 
-/// Appearance, language, system notification settings, server (read-only while logged in).
+/// Standalone Settings sheet opened from the Home ⋯ menu.
 struct SettingsSheet: View {
-    @EnvironmentObject private var appearance: AppearanceManager
-    @EnvironmentObject private var language: LanguageManager
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 6) {
-                    SectionLabel(text: L("Appearance"))
-                    Segmented(
-                        options: [(AppThemeMode.system, L("System")), (.light, L("Light")), (.dark, L("Dark"))],
-                        selection: $appearance.mode
-                    )
+            SettingsContent()
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(role: .close) { dismiss() }
+                    }
+                }
+        }
+        .presentationBackground(BeepTheme.sheetBackground)
+        .presentationCornerRadius(32)
+    }
+}
 
-                    SectionLabel(text: L("Language"))
-                    Segmented(
-                        options: [(AppLanguage.system, L("System")), (.zhHans, "中文"), (.en, "English")],
-                        selection: $language.language
-                    )
+/// Shared Settings body used both when pushed from MeSheet and when presented as SettingsSheet.
+struct SettingsContent: View {
+    @EnvironmentObject private var appearance: AppearanceManager
+    @EnvironmentObject private var language: LanguageManager
 
-                    SectionLabel(text: L("Notifications"))
-                    CardGroup {
-                        Button {
-                            if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
-                                UIApplication.shared.open(url)
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                SectionLabel(text: L("General"))
+                CardGroup {
+                    GroupRow(title: L("Appearance")) {
+                        IconSegmented(
+                            options: [
+                                (.system, "circle.lefthalf.filled", L("System")),
+                                (.light, "sun.max", L("Light")),
+                                (.dark, "moon", L("Dark")),
+                            ],
+                            selection: $appearance.mode
+                        )
+                    }
+
+                    GroupRow(title: L("Language")) {
+                        Menu {
+                            Picker(L("Language"), selection: $language.language) {
+                                Text(L("System")).tag(AppLanguage.system)
+                                Text("中文").tag(AppLanguage.zhHans)
+                                Text("English").tag(AppLanguage.en)
                             }
                         } label: {
-                            GroupRow(title: L("System notification settings")) {
-                                Image(systemName: "arrow.up.right")
+                            HStack(spacing: 4) {
+                                Text(languageDisplayName)
+                                Image(systemName: "chevron.up.chevron.down")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .opacity(0.7)
                             }
-                        }
-                        .buttonStyle(.plain)
-                    }
-
-                    SectionLabel(text: L("Server"))
-                    CardGroup {
-                        GroupRow(title: L("Address")) {
-                            Text(AppConfig.displayHost).font(.system(size: 13, design: .monospaced))
+                            .foregroundStyle(BeepTheme.gray)
                         }
                     }
-                    Text(L("Log out to change the server."))
-                        .font(.system(size: 12))
-                        .foregroundStyle(BeepTheme.graySubtle)
+                }
 
-                    Text("Beep Up · v\(AppConfig.appVersion)")
-                        .font(.system(size: 12))
-                        .foregroundStyle(BeepTheme.graySubtle)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 20)
+                SectionLabel(text: L("Notifications"))
+                CardGroup {
+                    Button {
+                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                            UIApplication.shared.open(url)
+                        }
+                    } label: {
+                        GroupRow(title: L("System notification settings")) {
+                            Image(systemName: "arrow.up.right")
+                                .font(.system(size: 12, weight: .semibold))
+                        }
+                    }
+                    .buttonStyle(.plain)
                 }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 8)
-            }
-            .navigationTitle(L("Settings"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { dismiss() }
+
+                SectionLabel(text: L("Server"))
+                CardGroup {
+                    GroupRow(title: L("Address")) {
+                        Text(AppConfig.displayHost)
+                            .font(.system(size: 13, design: .monospaced))
+                    }
                 }
+                Text(L("Log out to change the server."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(BeepTheme.graySubtle)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 6)
+
+                Text("Beep Up · v\(AppConfig.appVersion)")
+                    .font(.system(size: 12))
+                    .foregroundStyle(BeepTheme.graySubtle)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 20)
             }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 16)
+        }
+        .background(BeepTheme.sheetBackground)
+        .navigationTitle(L("Settings"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var languageDisplayName: String {
+        switch language.language {
+        case .system: return L("System")
+        case .zhHans: return "中文"
+        case .en: return "English"
         }
     }
 }

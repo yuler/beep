@@ -1,12 +1,18 @@
 import SwiftUI
 
-/// One delivery inside a card: unread dot, body, time, and optionally the beep name.
+/// Compact notification row: unread dot, line 1 (title + optional beep pill + time),
+/// and line 2 (single-line truncated body).
 struct EntryRow: View {
     let entry: InboxEntry
-    /// Shown under the text in search results.
+    /// Shown as a capsule pill on line 1 when distinct from the row title.
     var groupName: String? = nil
     var highlight: String = ""
     var selecting = false
+
+    private var beepPillName: String? {
+        guard let groupName, !groupName.isEmpty, groupName != entry.displayTitle else { return nil }
+        return groupName
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -17,28 +23,46 @@ struct EntryRow: View {
                 .frame(width: 8, alignment: .leading)
                 .padding(.top, 6)
             }
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(highlighted(entry.text, query: highlight))
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .center, spacing: 6) {
+                    Text(highlighted(entry.displayTitle, query: highlight))
                         .font(.system(size: 14, weight: entry.isUnread ? .medium : .regular))
                         .foregroundStyle(entry.isUnread ? BeepTheme.ink : BeepTheme.gray)
-                        .lineLimit(2)
+                        .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if let date = entry.item.createdDate {
-                        Text(BeepTime.short(date))
-                            .font(.system(size: 12))
-                            .foregroundStyle(BeepTheme.graySubtle)
+
+                    HStack(spacing: 5) {
+                        if entry.item.isFailed {
+                            Text(L("Failed"))
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundStyle(BeepTheme.danger)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(BeepTheme.danger.opacity(0.14), in: Capsule())
+                        }
+                        if let pill = beepPillName {
+                            Text(pill)
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundStyle(BeepTheme.gray)
+                                .lineLimit(1)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2)
+                                .background(BeepTheme.ink.opacity(0.06), in: Capsule())
+                        }
+                        if let date = entry.item.createdDate {
+                            Text(BeepTime.short(date))
+                                .font(.system(size: 11))
+                                .foregroundStyle(BeepTheme.graySubtle)
+                                .fixedSize()
+                        }
                     }
                 }
-                if let groupName {
-                    Text(groupName)
-                        .font(.system(size: 11))
-                        .foregroundStyle(BeepTheme.graySubtle)
-                }
-                if entry.item.isFailed {
-                    Text(L("Delivery failed"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(BeepTheme.danger)
+
+                if let body = entry.displayBody {
+                    Text(highlighted(body, query: highlight))
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(BeepTheme.gray)
+                        .lineLimit(1)
                 }
             }
         }

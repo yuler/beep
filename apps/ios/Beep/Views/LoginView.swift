@@ -1,96 +1,132 @@
 import SwiftUI
 
-/// Device-authorization login. The brand sits on a soft wash; the actions live in a glass panel.
+/// Centered device-authorization login with a non-dismissible pairing code sheet.
 struct LoginView: View {
-    @EnvironmentObject private var session: AppSession
-
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            LinearGradient(
-                stops: [.init(color: BeepTheme.wash, location: 0), .init(color: BeepTheme.ground, location: 0.62)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
-
-            VStack(spacing: 10) {
-                Image(systemName: "bell")
-                    .font(.system(size: 44, weight: .light))
-                    .foregroundStyle(BeepTheme.ink)
-                Text("Beep Up")
-                    .font(.system(size: 28, weight: .medium))
-                    .foregroundStyle(BeepTheme.ink)
-                Text(L("Never miss a beep"))
-                    .font(.system(size: 13))
-                    .foregroundStyle(BeepTheme.gray)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .padding(.top, 110)
-
-            panel
-                .padding(.horizontal, 18)
-                .padding(.top, 20)
-                .padding(.bottom, 16)
-                .frame(maxWidth: .infinity)
-                .glassEffect(.regular, in: .rect(cornerRadius: 34))
-                .padding(.horizontal, 10)
-                .padding(.bottom, 8)
-        }
-    }
-
-    @ViewBuilder
-    private var panel: some View {
-        if let pairing = session.pairing {
-            WaitingPanel(pairing: pairing)
-        } else if session.signOutReason == .removed {
-            RemovedPanel()
-        } else {
-            IdlePanel()
-        }
-    }
-}
-
-private struct IdlePanel: View {
     @EnvironmentObject private var session: AppSession
     @State private var showsAdvanced = false
     @State private var server = AppConfig.apiBaseURL.absoluteString
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(L("After you log in, this iPhone becomes one of your notification channels."))
-                .font(.system(size: 13))
-                .foregroundStyle(BeepTheme.gray)
+        ZStack {
+            BeepTheme.ground.ignoresSafeArea()
 
-            PairButton(title: L("Log in / pair this iPhone"))
+            ScrollView {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 80)
 
-            if showsAdvanced {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(L("Server"))
-                        .font(.system(size: 12))
-                        .foregroundStyle(BeepTheme.graySubtle)
-                    TextField("https://beep.yuler.cc", text: $server)
-                        .font(.system(size: 14, design: .monospaced))
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .padding(10)
-                        .background(BeepTheme.ground, in: RoundedRectangle(cornerRadius: BeepTheme.controlRadius))
-                        .overlay(RoundedRectangle(cornerRadius: BeepTheme.controlRadius).stroke(BeepTheme.line))
-                        .onSubmit(saveServer)
-                    Button(L("Save"), action: saveServer)
-                        .buttonStyle(CapsuleButtonStyle(kind: .ghost, small: true))
+                    VStack(spacing: 10) {
+                        Image(systemName: "bell")
+                            .font(.system(size: 48, weight: .light))
+                            .foregroundStyle(BeepTheme.ink)
+                        Text("Beep Up")
+                            .font(.system(size: 28, weight: .medium))
+                            .foregroundStyle(BeepTheme.ink)
+                        Text(L("Never miss a beep"))
+                            .font(.system(size: 13))
+                            .foregroundStyle(BeepTheme.gray)
+                    }
+                    .multilineTextAlignment(.center)
+
+                    VStack(spacing: 12) {
+                        if session.signOutReason == .removed {
+                            removedContent
+                        } else {
+                            idleContent
+                        }
+                        advancedServer
+                    }
+                    .padding(.top, 28)
+
+                    Spacer(minLength: 48)
                 }
-            } else {
-                Button {
-                    withAnimation(.snappy) { showsAdvanced = true }
-                } label: {
-                    Text(L("Advanced · server %@", AppConfig.displayHost))
-                        .font(.system(size: 12))
-                        .foregroundStyle(BeepTheme.graySubtle)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity)
+                .containerRelativeFrame(.vertical, alignment: .center)
+                .padding(.horizontal, 24)
             }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .sheet(isPresented: Binding(
+            get: { session.pairing != nil },
+            set: { if !$0 { session.cancelPairing() } }
+        )) {
+            if let pairing = session.pairing {
+                PairingSheet(pairing: pairing)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var idleContent: some View {
+        Text(L("After you log in, this iPhone becomes one of your notification channels."))
+            .font(.system(size: 13))
+            .foregroundStyle(BeepTheme.gray)
+            .multilineTextAlignment(.center)
+            .padding(.bottom, 4)
+
+        PairButton(title: L("Log in / pair this iPhone"))
+    }
+
+    @ViewBuilder
+    private var removedContent: some View {
+        HStack(spacing: 8) {
+            StatusDot(color: BeepTheme.danger)
+            Text(L("This device was removed. Please log in again."))
+                .font(.system(size: 13))
+        }
+        .foregroundStyle(BeepTheme.danger)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
+        .background(BeepTheme.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: BeepTheme.noticeRadius))
+
+        Text(L("Re-logging in will generate a new pairing code."))
+            .font(.system(size: 13))
+            .foregroundStyle(BeepTheme.gray)
+            .multilineTextAlignment(.center)
+
+        PairButton(title: L("Log in again"))
+    }
+
+    @ViewBuilder
+    private var advancedServer: some View {
+        if showsAdvanced {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(L("Server"))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(BeepTheme.graySubtle)
+                    .padding(.horizontal, 4)
+                TextField("https://beep.yuler.cc", text: $server)
+                    .font(.system(size: 14, design: .monospaced))
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
+                    .background(BeepTheme.card, in: RoundedRectangle(cornerRadius: BeepTheme.noticeRadius))
+                    .onSubmit(saveServer)
+                HStack(spacing: 8) {
+                    Button(L("Cancel")) {
+                        server = AppConfig.apiBaseURL.absoluteString
+                        withAnimation(.snappy) { showsAdvanced = false }
+                    }
+                    .buttonStyle(CapsuleButtonStyle(kind: .ghost, small: true))
+
+                    Button(L("Save"), action: saveServer)
+                        .buttonStyle(CapsuleButtonStyle(small: true))
+                }
+            }
+            .padding(.top, 8)
+        } else {
+            Button {
+                server = AppConfig.apiBaseURL.absoluteString
+                withAnimation(.snappy) { showsAdvanced = true }
+            } label: {
+                Text(L("Advanced · server %@", AppConfig.displayHost))
+                    .font(.system(size: 12))
+                    .foregroundStyle(BeepTheme.graySubtle)
+                    .padding(.top, 4)
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -124,27 +160,53 @@ private struct PairButton: View {
     }
 }
 
-private struct WaitingPanel: View {
+private struct PairingSheet: View {
     @EnvironmentObject private var session: AppSession
     let pairing: DeviceAuthorizationResponse
     @State private var copied = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(L("Pair this iPhone"))
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(BeepTheme.ink)
+                Spacer()
+                Button {
+                    session.cancelPairing()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(BeepTheme.gray)
+                        .frame(width: 30, height: 30)
+                        .background(BeepTheme.ink.opacity(0.09), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("Cancel"))
+            }
+            .padding(.bottom, 14)
+
             Text(L("Approve on your phone or a signed-in computer"))
                 .font(.system(size: 13))
                 .foregroundStyle(BeepTheme.gray)
-            Text(pairing.userCode)
-                .font(.system(size: 28, weight: .medium, design: .monospaced))
-                .tracking(2)
-                .foregroundStyle(BeepTheme.ink)
-                .textSelection(.enabled)
-                .padding(.top, 6)
-                .padding(.bottom, 2)
-            Text(displayURI)
-                .font(.system(size: 12, design: .monospaced))
-                .foregroundStyle(BeepTheme.graySubtle)
-                .textSelection(.enabled)
+
+            VStack(spacing: 4) {
+                Text(pairing.userCode)
+                    .font(.system(size: 28, weight: .medium, design: .monospaced))
+                    .tracking(2)
+                    .foregroundStyle(BeepTheme.ink)
+                    .textSelection(.enabled)
+                Text(displayURI)
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundStyle(BeepTheme.graySubtle)
+                    .textSelection(.enabled)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 18)
+            .padding(.horizontal, 14)
+            .background(BeepTheme.sheetCard, in: RoundedRectangle(cornerRadius: BeepTheme.cardRadius))
+            .padding(.top, 18)
+            .padding(.bottom, 14)
 
             HStack(spacing: 8) {
                 Button {
@@ -162,7 +224,6 @@ private struct WaitingPanel: View {
                 }
                 .buttonStyle(CapsuleButtonStyle(kind: .ghost, small: true, tint: copied ? BeepTheme.success : nil))
             }
-            .padding(.top, 14)
             .task(id: copied) {
                 guard copied else { return }
                 try? await Task.sleep(for: .seconds(2))
@@ -182,15 +243,19 @@ private struct WaitingPanel: View {
                     }
                 }
             }
-            .padding(.top, 14)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 16)
 
-            Button(L("Cancel")) { session.cancelPairing() }
-                .font(.system(size: 12))
-                .foregroundStyle(BeepTheme.graySubtle)
-                .buttonStyle(.plain)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 10)
+            Spacer(minLength: 0)
         }
+        .padding(.horizontal, 18)
+        .padding(.top, 18)
+        .padding(.bottom, 24)
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.hidden)
+        .interactiveDismissDisabled(true)
+        .presentationBackground(BeepTheme.sheetBackground)
+        .presentationCornerRadius(32)
     }
 
     private var displayURI: String {
@@ -201,28 +266,5 @@ private struct WaitingPanel: View {
     private func countdown(until date: Date, now: Date) -> String {
         let seconds = max(0, Int(date.timeIntervalSince(now)))
         return String(format: "%d:%02d", seconds / 60, seconds % 60)
-    }
-}
-
-private struct RemovedPanel: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                StatusDot(color: BeepTheme.danger)
-                Text(L("This device was removed. Please log in again."))
-                    .font(.system(size: 13))
-            }
-            .foregroundStyle(BeepTheme.danger)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(BeepTheme.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: BeepTheme.containerRadius))
-
-            Text(L("This happens when the channel is deleted on the web or its token is revoked."))
-                .font(.system(size: 13))
-                .foregroundStyle(BeepTheme.gray)
-
-            PairButton(title: L("Log in again"))
-        }
     }
 }

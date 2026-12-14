@@ -17,11 +17,13 @@ struct DetailSheet: View {
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+        .presentationBackground(BeepTheme.sheetBackground)
+        .presentationCornerRadius(32)
         .onAppear { session.markRead([deliveryID]) }
     }
 
     private func content(_ entry: InboxEntry) -> some View {
-        let groupName = session.group(id: entry.groupID)?.name ?? entry.item.title ?? "Beep"
+        let groupName = session.group(id: entry.groupID)?.name ?? entry.displayTitle
         let link = entry.item.openURL(apiBase: AppConfig.apiBaseURL)
 
         return VStack(alignment: .leading, spacing: 0) {
@@ -32,15 +34,15 @@ struct DetailSheet: View {
                         dismiss()
                     } label: {
                         Text(groupName + " ›")
-                            .font(.system(size: 12))
+                            .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(BeepTheme.gray)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .overlay(RoundedRectangle(cornerRadius: BeepTheme.controlRadius).stroke(BeepTheme.line))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 5)
+                            .background(BeepTheme.ink.opacity(0.07), in: Capsule())
                     }
                     .buttonStyle(.plain)
 
-                    Text(entry.item.title ?? "Beep")
+                    Text(entry.displayTitle)
                         .font(.system(size: 22, weight: .medium))
                         .foregroundStyle(BeepTheme.ink)
                         .padding(.top, 10)
@@ -56,7 +58,7 @@ struct DetailSheet: View {
                     .foregroundStyle(BeepTheme.graySubtle)
                     .padding(.top, 4)
 
-                    if let body = entry.item.body, !body.isEmpty {
+                    if let body = entry.displayBody {
                         Text(body)
                             .font(.system(size: 15))
                             .lineSpacing(4)
@@ -66,19 +68,22 @@ struct DetailSheet: View {
                     }
 
                     if let link {
-                        HStack {
-                            Text(L("Link")).foregroundStyle(BeepTheme.gray)
-                            Spacer(minLength: 12)
+                        HStack(spacing: 12) {
+                            Text(L("Link"))
+                                .foregroundStyle(BeepTheme.gray)
+                            Spacer(minLength: 8)
                             Text(link.absoluteString)
+                                .font(.system(size: 13, design: .monospaced))
+                                .foregroundStyle(BeepTheme.ink)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                                 .textSelection(.enabled)
                         }
                         .font(.system(size: 13))
-                        .padding(.vertical, 9)
-                        .overlay(alignment: .top) { Rectangle().fill(BeepTheme.line).frame(height: 1) }
-                        .overlay(alignment: .bottom) { Rectangle().fill(BeepTheme.line).frame(height: 1) }
-                        .padding(.top, 14)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .background(BeepTheme.sheetCard, in: RoundedRectangle(cornerRadius: BeepTheme.noticeRadius))
+                        .padding(.top, 16)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -96,7 +101,7 @@ struct DetailSheet: View {
                 }
                 HStack(spacing: 8) {
                     Button {
-                        UIPasteboard.general.string = entry.item.body ?? entry.item.title
+                        UIPasteboard.general.string = entry.displayBody ?? entry.displayTitle
                         session.showToast(L("Copied"))
                     } label: {
                         Label(L("Copy body"), systemImage: "doc.on.doc")
@@ -114,6 +119,6 @@ struct DetailSheet: View {
             }
             .padding(.vertical, 16)
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 18)
     }
 }

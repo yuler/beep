@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The only page. Avatar (Me), ⋯ menu, and search float on Liquid Glass over grouped cards.
+/// Chronological notification feed grouped by Today / Earlier with capsule filter chips,
+/// solid monochrome avatar, swipe read/delete, and a top floating undo toast.
 struct HomeView: View {
     @EnvironmentObject private var session: AppSession
     @EnvironmentObject private var language: LanguageManager
@@ -32,7 +33,7 @@ struct HomeView: View {
                 .toolbar { toolbar }
                 .searchable(text: $query, prompt: L("Search notifications"))
                 .environment(\.editMode, .constant(selecting ? .active : .inactive))
-                .overlay(alignment: .bottom) { toast }
+                .overlay(alignment: .top) { toast }
                 .overlay { emptyState }
         }
         .sheet(item: $detailID) { detail in
@@ -58,7 +59,7 @@ struct HomeView: View {
                 WarningBar(text: issue.problem) { sheet = .me }
                     .plainRow(top: 8, bottom: 2)
             }
-            if !isSearching {
+            if !isSearching && !session.entries.isEmpty {
                 FilterChips()
                     .plainRow(top: 10, bottom: 4, horizontal: 0)
             }
@@ -90,37 +91,22 @@ struct HomeView: View {
                     rows(group.entries, showsBeep: false)
                 }
             case .unread:
-                cards(Inbox.groups(session.entries.filter(\.isUnread), testGroupName: L("Test notifications")))
+                timeSectionCards(Inbox.timeSections(session.entries.filter(\.isUnread)))
             case .all:
-                cards(session.groups)
+                timeSectionCards(Inbox.timeSections(session.entries))
             }
         }
     }
 
-    private func cards(_ groups: [BeepGroup]) -> some View {
-        ForEach(groups) { group in
-            CardHeader(group: group)
+    private func timeSectionCards(_ sections: [TimeSectionGroup]) -> some View {
+        ForEach(sections) { sectionGroup in
+            TimeSectionHeader(group: sectionGroup)
                 .plainRow(top: 12, bottom: 6)
-            let visible = Array(group.entries.prefix(Inbox.cardLimit))
-            let more = group.entries.count - visible.count
-            rows(visible, showsBeep: false, closesCard: more == 0)
-            if more > 0 {
-                Button {
-                    session.filter = .beep(group.id)
-                } label: {
-                    Text(L("%d more ›", more))
-                        .font(.system(size: 12))
-                        .foregroundStyle(BeepTheme.gray)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .buttonStyle(.plain)
-                .cardRow(first: false, last: true, vertical: 8)
-                .selectionDisabled()
-            }
+            rows(sectionGroup.entries, showsBeep: true)
         }
     }
 
-    private func rows(_ entries: [InboxEntry], showsBeep: Bool, highlight: String = "", closesCard: Bool = true) -> some View {
+    private func rows(_ entries: [InboxEntry], showsBeep: Bool, highlight: String = "") -> some View {
         ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
             EntryRow(
                 entry: entry,
@@ -135,7 +121,18 @@ struct HomeView: View {
                 selection = [entry.id]
                 selecting = true
             })
-            .cardRow(first: index == 0, last: closesCard && index == entries.count - 1)
+            .cardRow(first: index == 0, last: index == entries.count - 1)
+            .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                Button {
+                    session.toggleRead(entry)
+                } label: {
+                    Label(
+                        entry.isUnread ? L("Mark as read") : L("Mark as unread"),
+                        systemImage: entry.isUnread ? "checkmark.circle" : "circle.fill"
+                    )
+                }
+                .tint(BeepTheme.ink)
+            }
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                 Button(role: .destructive) {
                     session.delete([entry.id])
@@ -153,10 +150,8 @@ struct HomeView: View {
         if isSearching { return Inbox.search(session.entries, query: query).map(\.id) }
         switch session.filter {
         case .beep(let id): return session.group(id: id)?.entries.map(\.id) ?? []
-        case .unread:
-            return Inbox.groups(session.entries.filter(\.isUnread), testGroupName: "")
-                .flatMap { $0.entries.prefix(Inbox.cardLimit) }.map(\.id)
-        case .all: return session.groups.flatMap { $0.entries.prefix(Inbox.cardLimit) }.map(\.id)
+        case .unread: return session.entries.filter(\.isUnread).map(\.id)
+        case .all: return session.entries.map(\.id)
         }
     }
 
@@ -169,6 +164,7 @@ struct HomeView: View {
     private var subtitle: String {
         if selecting { return L("Long-press any notification or use ⋯ to select") }
         if case .beep(let id) = session.filter, let group = session.group(id: id) { return GroupMeta.text(group) }
+        if session.entries.isEmpty { return L("No unread") }
         let unread = session.unreadCount
         return unread > 0 ? L("%d unread", unread) : L("All read")
     }
@@ -207,17 +203,19 @@ struct HomeView: View {
         } else {
             ToolbarItem(placement: .topBarLeading) {
                 Button { sheet = .me } label: {
-                    AvatarView(initial: avatarInitial, size: 30)
+                    AvatarView(initial: avatarInitial, size: 36)
                         .overlay(alignment: .topTrailing) {
                             if let issue = session.healthIssues.first {
-                                StatusDot(color: issue.level.color, size: 9)
+                                StatusDot(color: issue.level.color, size: 11)
                                     .overlay(Circle().stroke(BeepTheme.ground, lineWidth: 2))
-                                    .offset(x: 2, y: -2)
+                                    .offset(x: 1, y: -1)
                             }
                         }
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel(L("Me"))
             }
+            .sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button {
@@ -226,6 +224,7 @@ struct HomeView: View {
                     } label: {
                         Label(L("Select"), systemImage: "checkmark.circle")
                     }
+                    .disabled(session.entries.isEmpty)
                     Button {
                         session.markAllRead()
                     } label: {
@@ -261,8 +260,8 @@ struct HomeView: View {
     private var toast: some View {
         if let toast = session.toast {
             ToastView(toast: toast) { session.undoDelete($0) }
-                .padding(.bottom, 12)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .padding(.top, 6)
+                .transition(.move(edge: .top).combined(with: .opacity))
                 .task(id: toast.id) {
                     try? await Task.sleep(for: .seconds(4))
                     if session.toast?.id == toast.id {
@@ -279,11 +278,7 @@ struct HomeView: View {
                 ContentUnavailableView.search(text: query)
             }
         } else if session.entries.isEmpty {
-            ContentUnavailableView(
-                L("No notifications yet"),
-                systemImage: "bell.slash",
-                description: Text(L("When a beep fires to this iPhone, it shows up here."))
-            )
+            EmptyInboxCard()
         } else if session.filter == .unread, session.unreadCount == 0 {
             ContentUnavailableView(L("All caught up"), systemImage: "checkmark.circle")
         }
@@ -294,21 +289,35 @@ struct HomeView: View {
 
 enum GroupMeta {
     /// "4 items · 2 unread" / "1 item".
+    static func text(count: Int, unread: Int) -> String {
+        let total = count == 1 ? L("1 item") : L("%d items", count)
+        return unread > 0 ? total + " · " + L("%d unread", unread) : total
+    }
+
     static func text(_ group: BeepGroup) -> String {
-        let count = group.entries.count == 1 ? L("1 item") : L("%d items", group.entries.count)
-        let unread = group.unreadCount
-        return unread > 0 ? count + " · " + L("%d unread", unread) : count
+        text(count: group.entries.count, unread: group.unreadCount)
+    }
+
+    static func text(_ group: TimeSectionGroup) -> String {
+        text(count: group.entries.count, unread: group.unreadCount)
     }
 }
 
-private struct CardHeader: View {
-    let group: BeepGroup
+private struct TimeSectionHeader: View {
+    let group: TimeSectionGroup
+
+    private var title: String {
+        switch group.section {
+        case .today: return L("Today")
+        case .earlier: return L("Earlier")
+        }
+    }
 
     var body: some View {
         HStack {
-            Text(group.name)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(BeepTheme.ink)
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(BeepTheme.gray)
                 .lineLimit(1)
             Spacer()
             Text(GroupMeta.text(group))
@@ -317,6 +326,48 @@ private struct CardHeader: View {
         }
         .padding(.horizontal, 6)
         .selectionDisabled()
+    }
+}
+
+private struct EmptyInboxCard: View {
+    @EnvironmentObject private var session: AppSession
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "bell")
+                .font(.system(size: 20, weight: .regular))
+                .foregroundStyle(BeepTheme.ink)
+                .frame(width: 44, height: 44)
+                .background(BeepTheme.ink.opacity(0.07), in: Circle())
+                .padding(.bottom, 4)
+
+            Text(L("No notifications yet"))
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(BeepTheme.ink)
+
+            Text(L("This iPhone is now a notification channel. Send a test notification to verify push delivery."))
+                .font(.system(size: 13))
+                .foregroundStyle(BeepTheme.gray)
+                .multilineTextAlignment(.center)
+
+            Button {
+                Task { await session.sendTest() }
+            } label: {
+                HStack(spacing: 8) {
+                    if session.isSendingTest {
+                        ProgressView().tint(BeepTheme.inkForeground)
+                    }
+                    Text(L("Send test notification"))
+                }
+            }
+            .buttonStyle(CapsuleButtonStyle(small: true))
+            .disabled(session.isSendingTest)
+            .padding(.top, 10)
+        }
+        .padding(.vertical, 28)
+        .padding(.horizontal, 20)
+        .background(BeepTheme.card, in: RoundedRectangle(cornerRadius: BeepTheme.emptyBoxRadius))
+        .padding(.horizontal, 24)
     }
 }
 
@@ -332,7 +383,7 @@ private struct FilterChips: View {
                     chip(group.name, filter: .beep(group.id))
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
         }
         .selectionDisabled()
     }
@@ -343,13 +394,12 @@ private struct FilterChips: View {
             session.filter = filter
         } label: {
             Text(label)
-                .font(.system(size: 12))
+                .font(.system(size: 12, weight: .medium))
                 .lineLimit(1)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
                 .foregroundStyle(on ? BeepTheme.inkForeground : BeepTheme.gray)
-                .background(on ? BeepTheme.ink : Color.clear, in: RoundedRectangle(cornerRadius: BeepTheme.controlRadius))
-                .overlay(RoundedRectangle(cornerRadius: BeepTheme.controlRadius).stroke(on ? BeepTheme.ink : BeepTheme.line))
+                .background(on ? BeepTheme.ink : BeepTheme.card, in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -365,12 +415,12 @@ private struct WarningBar: View {
                 StatusDot(color: BeepTheme.warning)
                 Text(text).font(.system(size: 13)).lineLimit(1)
                 Spacer(minLength: 8)
-                Text(L("Fix")).font(.system(size: 13, weight: .medium))
+                Text(L("Fix")).font(.system(size: 13, weight: .semibold))
             }
             .foregroundStyle(BeepTheme.ink)
             .padding(.horizontal, 14)
-            .frame(height: 38)
-            .glassEffect(.regular, in: .capsule)
+            .frame(height: 40)
+            .background(BeepTheme.card, in: RoundedRectangle(cornerRadius: BeepTheme.noticeRadius))
         }
         .buttonStyle(.plain)
         .selectionDisabled()
@@ -406,9 +456,9 @@ private extension View {
             .listRowSeparator(.hidden)
     }
 
-    /// A list row drawn as part of a 4px-radius wash card inset 14pt from the edges.
-    func cardRow(first: Bool, last: Bool, vertical: CGFloat = 10) -> some View {
-        listRowInsets(EdgeInsets(top: vertical, leading: 28, bottom: vertical, trailing: 28))
+    /// A list row drawn as part of a 16pt-radius Inset Grouped card inset 14pt from the edges.
+    func cardRow(first: Bool, last: Bool, vertical: CGFloat = 8) -> some View {
+        listRowInsets(EdgeInsets(top: vertical, leading: 26, bottom: vertical, trailing: 26))
             .listRowSeparator(.hidden)
             .listRowBackground(CardRowBackground(first: first, last: last))
     }
@@ -419,18 +469,23 @@ private struct CardRowBackground: View {
     let last: Bool
 
     var body: some View {
-        let r = BeepTheme.containerRadius
+        let r = BeepTheme.cardRadius
         UnevenRoundedRectangle(
             topLeadingRadius: first ? r : 0,
             bottomLeadingRadius: last ? r : 0,
             bottomTrailingRadius: last ? r : 0,
             topTrailingRadius: first ? r : 0
         )
-        .fill(BeepTheme.wash)
+        .fill(BeepTheme.card)
         .overlay(alignment: .top) {
-            if !first { Rectangle().fill(BeepTheme.line).frame(height: 1) }
+            if !first {
+                Rectangle()
+                    .fill(BeepTheme.line)
+                    .frame(height: 1)
+                    .padding(.leading, 28)
+            }
         }
         .padding(.horizontal, 14)
-        .padding(.bottom, last ? 4 : 0)
+        .padding(.bottom, last ? 6 : 0)
     }
 }
