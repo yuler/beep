@@ -149,7 +149,7 @@ func IsHeadless() bool {
 	return false
 }
 
-// ResolveAccountSlug resolves the target account slug from flags, config, or user selection.
+// ResolveAccountSlug resolves the target account slug from flags, config, or a single available account.
 func ResolveAccountSlug(me *client.MeResponse, explicitAccount string, cfgAccount string) (string, error) {
 	if explicit := strings.TrimSpace(explicitAccount); explicit != "" {
 		return explicit, nil
@@ -161,13 +161,11 @@ func ResolveAccountSlug(me *client.MeResponse, explicitAccount string, cfgAccoun
 		if len(me.Accounts) == 1 {
 			return me.Accounts[0].Slug, nil
 		}
-		if ui.IsInteractive() {
-			return ui.PromptAccountSelect(me.Accounts, me.LastAccountSlug)
+		slugs := make([]string, 0, len(me.Accounts))
+		for _, a := range me.Accounts {
+			slugs = append(slugs, a.Slug)
 		}
-		return "", fmt.Errorf("account slug is required (set via --account <slug> or BEEP_ACCOUNT)")
-	}
-	if ui.IsInteractive() {
-		return ui.PromptAccountSlug()
+		return "", fmt.Errorf("multiple accounts found (%s); specify one with --account <slug> or BEEP_ACCOUNT", strings.Join(slugs, ", "))
 	}
 	return "", fmt.Errorf("account slug is required (set via --account <slug> or BEEP_ACCOUNT)")
 }

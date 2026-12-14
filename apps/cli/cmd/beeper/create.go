@@ -33,22 +33,23 @@ func NewCmdCreate() *cobra.Command {
 		Short: "Create a monitor probe beeper",
 		Long: fmt.Sprintf(`Create a monitor probe beeper.
 
-Interactive mode guides you through selecting an app template and configuring its options.
-In non-interactive mode or when flags are provided, options are read from flags.
+Specify --app (required) along with any probe options via flags.
+Run '%[1]s beeper apps' to view available app templates.
 
 Examples:
-  # Interactive creation wizard
-  %s beeper create
-
   # Heartbeat probe
-  %s beeper create --app heartbeat --title "Production API Heartbeat" --cron "*/5 * * * *"
+  %[1]s beeper create --app heartbeat --title "Production API Heartbeat" --cron "*/5 * * * *"
 
   # HTTP check probe
-  %s beeper create --app http --title "Website Health" --cron "*/5 * * * *" --config url=https://example.com`,
-			config.BinaryName(), config.BinaryName(), config.BinaryName()),
+  %[1]s beeper create --app http --title "Website Health" --cron "*/5 * * * *" --config url=https://example.com`,
+			config.BinaryName()),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return cmdutil.RunWithClient(cmd, func(ctx context.Context, cfg *config.Config, c *client.Client) error {
 				appSlug := strings.TrimSpace(flagApp)
+				if appSlug == "" {
+					return fmt.Errorf("--app slug is required (view available apps with '%s beeper apps')", config.BinaryName())
+				}
+
 				title := strings.TrimSpace(flagTitle)
 				cron := strings.TrimSpace(flagCron)
 				configMap := make(map[string]any)
@@ -84,102 +85,30 @@ Examples:
 					Channels: flagChannels,
 				}
 
+				if params.Title == "" {
+					selectedApp, err := c.GetBeeperApp(ctx, params.AppSlug)
+					if err != nil {
+						return fmt.Errorf("failed to fetch beeper app %s: %w", params.AppSlug, err)
+					}
+					params.Title = selectedApp.Name
+					if params.Cron == "" {
+						params.Cron = selectedApp.DefaultCron
+					}
+				}
+
+				req, err := params.ToRequest()
+				if err != nil {
+					return err
+				}
+
 				var b *client.Beeper
-				if cmdutil.IsInteractive(cmd) {
-					apps, err := c.ListBeeperApps(ctx)
-					if err != nil {
-						return fmt.Errorf("failed to list beeper apps: %w", err)
-					}
-
-					// Default channel selection comes from account settings.
-					defaultChannels := client.DefaultNotificationChannels
-					if s, err := c.GetSettings(ctx); err == nil && s != nil {
-						defaultChannels = client.SanitizeChannelDefaults(s.NotificationChannels)
-					}
-
-					if params.AppSlug == "" || params.Title == "" {
-						prompted, err := ui.PromptBeeperCreate(params, apps, defaultChannels)
-						if err != nil {
-							return err
-						}
-						params = *prompted
-					}
-
-					for {
-						req, err := params.ToRequest()
-						if err != nil {
-							errList := client.ExtractErrorList(err)
-							ui.PrintErrorList("Invalid input", errList)
-							ui.PrintBeeperCreateSummary(params, apps, errList)
-							retry, promptErr := ui.PromptConfirm("Would you like to adjust your inputs?", true)
-							if promptErr != nil || !retry {
-								return err
-							}
-							prompted, pErr := ui.PromptBeeperAdjust(params, apps, defaultChannels, errList)
-							if pErr != nil {
-								return pErr
-							}
-							params = *prompted
-							continue
-						}
-
-						_ = ui.WithSpinner("Creating beeper...", func() error {
-							b, err = c.CreateBeeper(ctx, req)
-							return err
-						})
-						if err == nil {
-							break
-						}
-
-						errList := client.ExtractErrorList(err)
-						ui.PrintErrorList("Creation failed", errList)
-						ui.PrintBeeperCreateSummary(params, apps, errList)
-						retry, promptErr := ui.PromptConfirm("Would you like to adjust your inputs and retry?", true)
-						if promptErr != nil || !retry {
-							return err
-						}
-						prompted, pErr := ui.PromptBeeperAdjust(params, apps, defaultChannels, errList)
-						if pErr != nil {
-							return pErr
-						}
-						params = *prompted
-					}
-				} else {
-					if params.AppSlug == "" {
-						return fmt.Errorf("--app slug is required (view available apps with '%s beeper apps')", config.BinaryName())
-					}
-					if params.Timezone == "" {
-						if detected, ok := workspace.DetectTimezoneOK(); ok {
-							params.Timezone = detected
-						} else {
-							params.Timezone = "UTC"
-						}
-					}
-					if params.Title == "" {
-						selectedApp, err := c.GetBeeperApp(ctx, params.AppSlug)
-						if err != nil {
-							return fmt.Errorf("failed to fetch beeper app %s: %w", params.AppSlug, err)
-						}
-						params.Title = selectedApp.Name
-						if params.Cron == "" {
-							params.Cron = selectedApp.DefaultCron
-						}
-					}
-
-					req, err := params.ToRequest()
-					if err != nil {
-						return err
-					}
-
-					var errCreate error
-					errCreate = ui.WithSpinner("Creating beeper...", func() error {
-						var createErr error
-						b, createErr = c.CreateBeeper(ctx, req)
-						return createErr
-					})
-					if errCreate != nil {
-						return errCreate
-					}
+				err = ui.WithSpinner("Creating beeper...", func() error {
+					var createErr error
+					b, createErr = c.CreateBeeper(ctx, req)
+					return createErr
+				})
+				if err != nil {
+					return err
 				}
 
 				if cmdutil.IsJSON(cmd) {

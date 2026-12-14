@@ -1,12 +1,47 @@
 package ui
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 
 	"beep/internal/client"
 	"beep/internal/workspace"
 )
+
+func TestPromptConfirmFrom(t *testing.T) {
+	tests := []struct {
+		name       string
+		input      string
+		defaultVal bool
+		want       bool
+	}{
+		{name: "empty defaults false", input: "\n", defaultVal: false, want: false},
+		{name: "empty defaults true", input: "\n", defaultVal: true, want: true},
+		{name: "yes lowercase", input: "y\n", defaultVal: false, want: true},
+		{name: "yes full", input: "YES\n", defaultVal: false, want: true},
+		{name: "no lowercase", input: "n\n", defaultVal: true, want: false},
+		{name: "no full", input: "no\n", defaultVal: true, want: false},
+		{name: "unknown treated as false", input: "maybe\n", defaultVal: true, want: false},
+		{name: "eof empty uses default", input: "", defaultVal: false, want: false},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var out bytes.Buffer
+			got, err := PromptConfirmFrom(strings.NewReader(tc.input), &out, "Delete?", tc.defaultVal)
+			if err != nil {
+				t.Fatalf("PromptConfirmFrom unexpected error: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("PromptConfirmFrom(%q, default=%v) = %v, want %v", tc.input, tc.defaultVal, got, tc.want)
+			}
+			if !strings.Contains(out.String(), "Delete?") {
+				t.Fatalf("expected prompt title in output, got %q", out.String())
+			}
+		})
+	}
+}
 
 func TestCompareJob(t *testing.T) {
 	// 1. Local only

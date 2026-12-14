@@ -29,9 +29,13 @@ func NewCmdCreate() *cobra.Command {
 	)
 
 	cmd := &cobra.Command{
-		Use:   "create [slug]",
-		Short: "Create a local job script scaffold (interactive if slug is omitted)",
+		Use:   "create <slug>",
+		Short: "Create a local job script scaffold",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) == 0 || strings.TrimSpace(args[0]) == "" {
+				return fmt.Errorf("job slug is required (usage: %s runner job create <slug>)", config.BinaryName())
+			}
+
 			cfg, err := cmdutil.LoadConfig(cmd)
 			if err != nil {
 				return err
@@ -42,12 +46,17 @@ func NewCmdCreate() *cobra.Command {
 				return fmt.Errorf("workspace error: %w", err)
 			}
 
-			var slug string
-			if len(args) > 0 {
-				slug = strings.TrimSpace(strings.ToLower(args[0]))
-			}
-
-			createParams := ui.JobCreateParams{
+			slug := strings.TrimSpace(strings.ToLower(args[0]))
+			createParams := struct {
+				Slug           string
+				Name           string
+				ScriptType     string
+				Cron           string
+				Timezone       string
+				Description    string
+				TimeoutSeconds int
+				SyncToServer   bool
+			}{
 				Slug:           slug,
 				Name:           flagJobName,
 				ScriptType:     flagJobType,
@@ -56,16 +65,6 @@ func NewCmdCreate() *cobra.Command {
 				Description:    flagJobDescription,
 				TimeoutSeconds: flagJobTimeout,
 				SyncToServer:   !flagJobNoSync,
-			}
-
-			if cmdutil.IsInteractive(cmd) {
-				prompted, err := ui.PromptJobCreate(createParams)
-				if err != nil {
-					return err
-				}
-				createParams = *prompted
-			} else if createParams.Slug == "" {
-				return fmt.Errorf("job slug is required (e.g. beep runner job create intranet-gateway)")
 			}
 
 			if err := schedule.Validate(createParams.Cron); err != nil {

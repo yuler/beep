@@ -20,7 +20,7 @@ func NewCmdShow() *cobra.Command {
 	var flagShowToken bool
 
 	cmd := &cobra.Command{
-		Use:     "show [id]",
+		Use:     "show <id>",
 		Aliases: []string{"view", "info"},
 		Short:   "Show details and health status of a monitor beeper",
 		Args:    cobra.MaximumNArgs(1),

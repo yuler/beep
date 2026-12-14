@@ -1,7 +1,6 @@
 package service
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"time"
@@ -12,7 +11,6 @@ import (
 	intsvc "beep/internal/service"
 	"beep/internal/ui"
 
-	"github.com/charmbracelet/huh"
 	"github.com/spf13/cobra"
 )
 
@@ -33,9 +31,7 @@ func NewCmdRestart() *cobra.Command {
 Stops the systemd user unit or LaunchAgent first so the supervisor does not
 immediately respawn the old process, then reinstalls and starts.
 
-When run without arguments in an interactive terminal, prompts to select which
-services to restart. In non-interactive environments (e.g. CI or scripts),
-restarts all configured services.`,
+When run without arguments, restarts all configured services.`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			target, err := parseServiceArg(args)
@@ -63,9 +59,6 @@ restarts all configured services.`,
 			case "channel":
 				return restartService(daemon.ServiceChannel, cfg, timeout, force)
 			default:
-				if cmdutil.IsInteractive(cmd) {
-					return restartInteractive(cfg, timeout, force)
-				}
 				return restartAll(cfg, timeout, force)
 			}
 		},
@@ -124,87 +117,6 @@ func restartAll(cfg *config.Config, timeout time.Duration, force bool) error {
 
 	if hasChannel {
 		if err := restartService(daemon.ServiceChannel, cfg, timeout, force); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-var promptRestartServicesFn = promptRestartServices
-
-func promptRestartServices(options []huh.Option[string], defaultSelected []string) ([]string, error) {
-	selected := defaultSelected
-	err := huh.NewMultiSelect[string]().
-		Title("Select services to restart").
-		Description("Use Space to toggle, Enter to confirm").
-		Options(options...).
-		Value(&selected).
-		Run()
-	if err != nil {
-		return nil, err
-	}
-	return selected, nil
-}
-
-func restartInteractive(cfg *config.Config, timeout time.Duration, force bool) error {
-	hasRunner := cfg.HasRunnerService()
-	hasChannel := cfg.HasChannelService()
-
-	if !hasRunner && !hasChannel {
-		return fmt.Errorf("no services configured. To configure:\n  Runner:  set BEEP_RUNNER_TOKEN or configure config.json\n  Channel: run '%s channel connect'", config.BinaryName())
-	}
-
-	var options []huh.Option[string]
-	var defaultSelected []string
-	var runningCount int
-
-	if hasRunner {
-		running, pid, _ := daemon.CheckRunning(cfg.Workspace, daemon.ServiceRunner)
-		label := "runner (stopped)"
-		if running && pid > 0 {
-			label = fmt.Sprintf("runner (running, PID %d)", pid)
-			defaultSelected = append(defaultSelected, daemon.ServiceRunner)
-			runningCount++
-		}
-		options = append(options, huh.NewOption(label, daemon.ServiceRunner))
-	}
-
-	if hasChannel {
-		running, pid, _ := daemon.CheckRunning(cfg.Workspace, daemon.ServiceChannel)
-		label := "channel (stopped)"
-		if running && pid > 0 {
-			label = fmt.Sprintf("channel (running, PID %d)", pid)
-			defaultSelected = append(defaultSelected, daemon.ServiceChannel)
-			runningCount++
-		}
-		options = append(options, huh.NewOption(label, daemon.ServiceChannel))
-	}
-
-	if runningCount == 0 {
-		if hasRunner {
-			defaultSelected = append(defaultSelected, daemon.ServiceRunner)
-		}
-		if hasChannel {
-			defaultSelected = append(defaultSelected, daemon.ServiceChannel)
-		}
-	}
-
-	selected, err := promptRestartServicesFn(options, defaultSelected)
-	if err != nil {
-		if errors.Is(err, huh.ErrUserAborted) {
-			return nil
-		}
-		return err
-	}
-
-	if len(selected) == 0 {
-		fmt.Println("No services selected to restart.")
-		return nil
-	}
-
-	for _, service := range selected {
-		if err := restartService(service, cfg, timeout, force); err != nil {
 			return err
 		}
 	}

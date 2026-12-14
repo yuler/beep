@@ -16,7 +16,7 @@ import (
 // NewCmdPause creates the 'beep pause' subcommand.
 func NewCmdPause() *cobra.Command {
 	return &cobra.Command{
-		Use:   "pause [id]",
+		Use:   "pause <id>",
 		Short: "Pause a recurring beep",
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

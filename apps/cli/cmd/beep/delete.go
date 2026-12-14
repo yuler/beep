@@ -14,8 +14,10 @@ import (
 
 // NewCmdDelete creates the 'beep delete' subcommand.
 func NewCmdDelete() *cobra.Command {
-	return &cobra.Command{
-		Use:     "delete [id]",
+	var flagYes bool
+
+	cmd := &cobra.Command{
+		Use:     "delete <id>",
 		Aliases: []string{"rm"},
 		Short:   "Delete a beep",
 		Args:    cobra.MaximumNArgs(1),
@@ -26,7 +28,7 @@ func NewCmdDelete() *cobra.Command {
 					return err
 				}
 
-				if cmdutil.IsInteractive(cmd) && !cmdutil.IsJSON(cmd) {
+				if !flagYes && cmdutil.IsInteractive(cmd) {
 					confirm, err := ui.PromptConfirm(fmt.Sprintf("Are you sure you want to delete beep %s?", id), false)
 					if err != nil {
 						return err
@@ -54,4 +56,7 @@ func NewCmdDelete() *cobra.Command {
 			})
 		},
 	}
+
+	cmd.Flags().BoolVarP(&flagYes, "yes", "y", false, "Skip confirmation prompt")
+	return cmd
 }

@@ -14,9 +14,13 @@ import (
 // NewCmdUnset creates the 'config unset' subcommand.
 func NewCmdUnset() *cobra.Command {
 	return &cobra.Command{
-		Use:   "unset [key]",
+		Use:   "unset <key>",
 		Short: "Remove a configuration parameter",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) == 0 || strings.TrimSpace(args[0]) == "" {
+				return fmt.Errorf("config key is required (usage: %s config unset <key>; keys: server, account, token, workspace, concurrency, poll-interval)", config.BinaryName())
+			}
+
 			workspace := cmdutil.GetWorkspace(cmd)
 			configPath := config.GetConfigPath(workspace)
 			fc, err := config.LoadFile(configPath)
@@ -24,21 +28,7 @@ func NewCmdUnset() *cobra.Command {
 				return fmt.Errorf("failed to load config file: %w", err)
 			}
 
-			var key string
-			if len(args) > 0 {
-				key = strings.ToLower(args[0])
-			} else if cmdutil.IsInteractive(cmd) {
-				selectedKey, err := ui.PromptConfigUnsetSelect(fc)
-				if err != nil {
-					return err
-				}
-				key = selectedKey
-			} else {
-				fmt.Println(ui.Section("Usage:"))
-				fmt.Printf("  %s\n", ui.Cyan(fmt.Sprintf("%s config unset <key>", config.BinaryName())))
-				fmt.Printf("  %s: server, account, token, workspace, concurrency, poll-interval\n", ui.Dim("Keys"))
-				return nil
-			}
+			key := strings.ToLower(strings.TrimSpace(args[0]))
 
 			switch key {
 			case "server", "server_url", "server-url":

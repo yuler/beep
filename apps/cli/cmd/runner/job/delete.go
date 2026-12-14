@@ -8,6 +8,7 @@ import (
 
 	"beep/internal/client"
 	"beep/internal/cmdutil"
+	"beep/internal/config"
 	"beep/internal/ui"
 	"beep/internal/workspace"
 
@@ -19,10 +20,14 @@ func NewCmdDelete() *cobra.Command {
 	var flagJobNoSync bool
 
 	cmd := &cobra.Command{
-		Use:     "delete [slug]",
+		Use:     "delete <slug>",
 		Aliases: []string{"remove", "rm", "del"},
 		Short:   "Remove local job script and delete from server",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) == 0 || strings.TrimSpace(args[0]) == "" {
+				return fmt.Errorf("job slug is required (usage: %s runner job delete <slug>)", config.BinaryName())
+			}
+
 			cfg, err := cmdutil.LoadConfig(cmd)
 			if err != nil {
 				return err
@@ -38,20 +43,8 @@ func NewCmdDelete() *cobra.Command {
 				return fmt.Errorf("failed to list local jobs: %w", err)
 			}
 
-			var targetSlugs []string
+			targetSlugs := []string{strings.TrimSpace(strings.ToLower(args[0]))}
 			syncServer := !flagJobNoSync
-
-			if len(args) > 0 {
-				targetSlugs = []string{strings.TrimSpace(strings.ToLower(args[0]))}
-			} else if cmdutil.IsInteractive(cmd) {
-				selected, err := ui.PromptJobRemove(localJobs)
-				if err != nil {
-					return err
-				}
-				targetSlugs = selected
-			} else {
-				return fmt.Errorf("job slug is required (e.g. beep runner job delete intranet-gateway)")
-			}
 
 			c := client.New(cfg)
 

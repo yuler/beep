@@ -248,7 +248,7 @@ func TestResolveAccountSlug(t *testing.T) {
 		t.Errorf("expected auto-selected personal-slug, got %s (err: %v)", slug, err)
 	}
 
-	// 4. Non-interactive with multiple accounts returns error requiring explicit account
+	// 4. Multiple accounts returns error listing available account slugs
 	multiMe := &client.MeResponse{
 		Accounts: []client.MeAccount{
 			{ID: "1", Name: "Personal", Slug: "personal-slug", Personal: true},
@@ -257,6 +257,9 @@ func TestResolveAccountSlug(t *testing.T) {
 	}
 	_, err = cmdutil.ResolveAccountSlug(multiMe, "", "")
 	if err == nil {
-		t.Fatal("expected error in non-interactive mode with multiple accounts, got nil")
+		t.Fatal("expected error with multiple accounts, got nil")
+	}
+	if !strings.Contains(err.Error(), "personal-slug") || !strings.Contains(err.Error(), "team-slug") {
+		t.Errorf("expected error to list available account slugs, got: %v", err)
 	}
 }

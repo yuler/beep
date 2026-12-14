@@ -13,7 +13,6 @@ import (
 	"beep/internal/updater"
 	"beep/internal/version"
 
-	"github.com/charmbracelet/huh"
 	"github.com/spf13/cobra"
 )
 
@@ -105,8 +104,7 @@ func runUpgrade(cmd *cobra.Command, args []string) error {
 	}
 
 	// Interactive confirmation if running in a TTY and not auto-approved
-	if ui.IsInteractive() && !flagUpgradeYes && !flagNoInteractive {
-		var confirm bool
+	if !flagUpgradeYes && cmdutil.IsInteractive(cmd) {
 		actionDesc := fmt.Sprintf("Upgrade %s from %s to %s?", config.BinaryName(), version.Version, rel.Tag)
 		if cmp < 0 {
 			actionDesc = fmt.Sprintf("Downgrade %s from %s to %s?", config.BinaryName(), version.Version, rel.Tag)
@@ -114,12 +112,11 @@ func runUpgrade(cmd *cobra.Command, args []string) error {
 			actionDesc = fmt.Sprintf("Reinstall %s version %s?", config.BinaryName(), rel.Tag)
 		}
 
-		form := huh.NewConfirm().
-			Title(actionDesc).
-			Description(fmt.Sprintf("Release: %s", rel.HTMLURL)).
-			Value(&confirm)
-
-		if err := form.Run(); err != nil {
+		if rel.HTMLURL != "" {
+			fmt.Printf("  %s %s\n", ui.Dim("Release:"), ui.Cyan(rel.HTMLURL))
+		}
+		confirm, err := ui.PromptConfirm(actionDesc, false)
+		if err != nil {
 			return err
 		}
 		if !confirm {
@@ -176,7 +173,7 @@ func runUpgrade(cmd *cobra.Command, args []string) error {
 				ui.Bold("A background daemon is currently running:"),
 				strings.Join(pidList, ", "),
 			)
-			fmt.Printf("  Run %s or restart the process to apply the new version.\n", ui.Cyan(fmt.Sprintf("%s up -d", config.BinaryName())))
+			fmt.Printf("  Run %s to apply the new version.\n", ui.Cyan(fmt.Sprintf("%s service restart", config.BinaryName())))
 		}
 	}
 

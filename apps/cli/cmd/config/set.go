@@ -104,22 +104,9 @@ func NewCmdSet() *cobra.Command {
 				}
 			}
 
-			// If no parameters provided and interactive, launch prompt wizard
 			if !updated {
-				if cmdutil.IsInteractive(cmd) {
-					if err := ui.PromptConfigSetWizard(fc); err != nil {
-						return err
-					}
-					updated = true
-				} else {
-					fmt.Println(ui.Warn("No configuration options provided."))
-					fmt.Println()
-					bin := config.BinaryName()
-					fmt.Printf("  %s\n", ui.Cyan(fmt.Sprintf("%s config set --server <url> --token <token>", bin)))
-					fmt.Printf("  %s\n", ui.Cyan(fmt.Sprintf("%s config set server <url>", bin)))
-					fmt.Printf("  %s\n", ui.Cyan(fmt.Sprintf("%s config set token <token>", bin)))
-					return nil
-				}
+				bin := config.BinaryName()
+				return fmt.Errorf("no configuration options provided (usage: %s config set <key> <value> or %s config set --server <url> --token <token>)", bin, bin)
 			}
 
 			if err := config.SaveFile(configPath, fc); err != nil {
