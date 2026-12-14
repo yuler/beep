@@ -2,7 +2,7 @@
 # hooks/on-channel — one local callback for every CLI channel delivery.
 #
 # Beeps and channel tests both arrive as ChannelDelivery on this inbox.
-# `beep up` always execs this file (see docs/architecture/channel.md §5).
+# `beep channel start` (or `beep service start`) always execs this file (see docs/architecture/channel.md §5).
 # If BEEP_EVENT_INTENT is set, it dispatches to hooks/on-channel-$intent
 # (or hooks/on-channel-<kebab-case-intent>) when available.
 #

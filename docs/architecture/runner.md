@@ -122,9 +122,9 @@ Interactive TTY prompts (Huh) when args are omitted; use `--no-interactive` for 
 
 ```bash
 # Configure credentials once (stored in <workspace>/config.json)
-beep runner config set --server https://core.example.com --token beep_rt_xxx
-beep runner config          # show
-beep runner config path     # print config.json path
+beep config set --server https://core.example.com --token beep_rt_xxx
+beep config show            # show
+beep config path            # print config.json path
 
 # Create local scaffold (interactive wizard if slug omitted; syncs to Core unless --no-sync)
 beep runner job create
@@ -143,10 +143,10 @@ beep runner job remove intranet-http
 beep runner job list
 
 # Start daemon (foreground)
-beep runner up
+beep runner start
 
 # Start daemon in background
-beep runner up -d
+beep runner start -d
 
 # Check daemon running status
 beep runner status
@@ -156,7 +156,7 @@ beep runner stop
 beep runner stop --force
 ```
 
-Command flags for `beep runner up`:
+Command flags for `beep runner start`:
 - `-d, --daemon`: Run runner process in background (daemon mode).
 - `-c, --concurrency`: Max concurrent worker jobs (default `5`).
 - `-i, --poll-interval`: Task polling interval (default `3s`).
@@ -181,12 +181,12 @@ Default workspace stays `~/.beep`. Dev vs prod is normally distinguished by **se
 
 ```bash
 # Production (default workspace)
-beep runner up -d
+beep runner start -d
 
 # Development / feature testing
-beep runner config set -w ~/.beep-dev \
+beep config set -w ~/.beep-dev \
   --server http://core.beep.localhost:3000 --token <dev-token>
-beep runner -w ~/.beep-dev up -d
+beep runner start -w ~/.beep-dev -d
 ```
 
 Every dev command must pass `-w ~/.beep-dev` (or set `BEEP_WORKSPACE`), or it will read/write the production `config.json`.

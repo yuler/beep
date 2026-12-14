@@ -2,13 +2,16 @@ package cmd
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"beep/internal/daemon"
 	"beep/internal/ui"
 	"beep/internal/updater"
 	"beep/internal/version"
@@ -44,6 +47,9 @@ func TestUpgradeCmdHelpAndAliases(t *testing.T) {
 	}
 	if cmd.Flag("yes") == nil {
 		t.Errorf("expected --yes flag to be defined")
+	}
+	if cmd.Flag("restart") == nil {
+		t.Errorf("expected --restart flag to be defined")
 	}
 }
 
@@ -190,5 +196,152 @@ func TestSkipUpdateHooks(t *testing.T) {
 	internal := &cobra.Command{Use: "__complete"}
 	if got := skipUpdateHooks(internal); !got {
 		t.Errorf("skipUpdateHooks(__complete) = %v; want true", got)
+	}
+}
+
+func TestRestartHintCommand(t *testing.T) {
+	if got := restartHintCommand("beep", []string{daemon.ServiceRunner}); got != "beep service restart runner" {
+		t.Errorf("runner only = %q, want %q", got, "beep service restart runner")
+	}
+	if got := restartHintCommand("beep", []string{daemon.ServiceChannel}); got != "beep service restart channel" {
+		t.Errorf("channel only = %q, want %q", got, "beep service restart channel")
+	}
+	if got := restartHintCommand("beep", []string{daemon.ServiceRunner, daemon.ServiceChannel}); got != "beep service restart" {
+		t.Errorf("both = %q, want %q", got, "beep service restart")
+	}
+}
+
+func TestHandlePostUpgradeDaemonRestart_HintOnlyNonInteractive(t *testing.T) {
+	ui.SetEnabled(false)
+	defer ui.SetEnabled(true)
+
+	origCheck := checkDaemonRunningFn
+	origExec := execRestartDaemonFn
+	defer func() {
+		checkDaemonRunningFn = origCheck
+		execRestartDaemonFn = origExec
+		flagUpgradeRestart = false
+		flagUpgradeYes = false
+	}()
+
+	checkDaemonRunningFn = func(ws, service string) (bool, int, error) {
+		if service == daemon.ServiceRunner {
+			return true, 1234, nil
+		}
+		return false, 0, nil
+	}
+
+	called := false
+	execRestartDaemonFn = func(execPath string, args []string) error {
+		called = true
+		return nil
+	}
+
+	flagUpgradeRestart = false
+	flagUpgradeYes = true
+	cmd := newUpgradeCmd()
+
+	out := captureOutput(func() {
+		if err := handlePostUpgradeDaemonRestart(cmd, "/usr/local/bin/beep", "/tmp/ws"); err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	})
+
+	if called {
+		t.Fatalf("expected restart not to be executed in hint-only mode")
+	}
+	if !strings.Contains(out, "runner PID 1234") {
+		t.Errorf("expected PID in output, got: %q", out)
+	}
+	if !strings.Contains(out, "service restart runner") {
+		t.Errorf("expected runner-specific restart hint, got: %q", out)
+	}
+}
+
+func TestHandlePostUpgradeDaemonRestart_WithRestartFlag(t *testing.T) {
+	ui.SetEnabled(false)
+	defer ui.SetEnabled(true)
+
+	origCheck := checkDaemonRunningFn
+	origExec := execRestartDaemonFn
+	origWS := flagWorkspace
+	defer func() {
+		checkDaemonRunningFn = origCheck
+		execRestartDaemonFn = origExec
+		flagWorkspace = origWS
+		flagUpgradeRestart = false
+	}()
+
+	checkDaemonRunningFn = func(ws, service string) (bool, int, error) {
+		if service == daemon.ServiceRunner {
+			return true, 1001, nil
+		}
+		if service == daemon.ServiceChannel {
+			return true, 1002, nil
+		}
+		return false, 0, nil
+	}
+
+	type call struct {
+		execPath string
+		args     []string
+	}
+	var calls []call
+	execRestartDaemonFn = func(execPath string, args []string) error {
+		calls = append(calls, call{execPath: execPath, args: args})
+		return nil
+	}
+
+	cmd := newUpgradeCmd()
+	flagWorkspace = "/custom/ws"
+	flagUpgradeRestart = true
+
+	_ = captureOutput(func() {
+		if err := handlePostUpgradeDaemonRestart(cmd, "/new/bin/beep", "/custom/ws"); err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	})
+
+	want := []call{
+		{execPath: "/new/bin/beep", args: []string{"--workspace", "/custom/ws", "service", "restart", "runner"}},
+		{execPath: "/new/bin/beep", args: []string{"--workspace", "/custom/ws", "service", "restart", "channel"}},
+	}
+	if !reflect.DeepEqual(calls, want) {
+		t.Fatalf("exec calls = %+v, want %+v", calls, want)
+	}
+}
+
+func TestHandlePostUpgradeDaemonRestart_ExecError(t *testing.T) {
+	ui.SetEnabled(false)
+	defer ui.SetEnabled(true)
+
+	origCheck := checkDaemonRunningFn
+	origExec := execRestartDaemonFn
+	defer func() {
+		checkDaemonRunningFn = origCheck
+		execRestartDaemonFn = origExec
+		flagUpgradeRestart = false
+	}()
+
+	checkDaemonRunningFn = func(ws, service string) (bool, int, error) {
+		return service == daemon.ServiceChannel, 2002, nil
+	}
+	execRestartDaemonFn = func(execPath string, args []string) error {
+		return errors.New("boom")
+	}
+
+	cmd := newUpgradeCmd()
+	flagUpgradeRestart = true
+
+	var err error
+	out := captureOutput(func() {
+		err = handlePostUpgradeDaemonRestart(cmd, "/new/bin/beep", "/tmp/ws")
+	})
+
+	if err == nil || !strings.Contains(err.Error(), "failed to restart channel daemon") {
+		t.Fatalf("expected restart error, got: %v", err)
+	}
+	if !strings.Contains(out, "service restart channel") {
+		t.Errorf("expected manual restart fallback hint in output, got: %q", out)
 	}
 }
