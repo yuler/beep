@@ -31,7 +31,7 @@ const themeBootScript = `(() => {
   var link = document.getElementById("favicon-theme");
   if (link) link.href = theme === "dark" ? "/icon-dark.svg" : "/icon-light.svg";
   var metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#0a0a0a" : "#ffffff");
+  if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#09090b" : "#fafafa");
 })();`;
 
 export const Route = createRootRoute({
@@ -59,7 +59,7 @@ export const Route = createRootRoute({
 					name: "viewport",
 					content: "width=device-width, initial-scale=1, viewport-fit=cover",
 				},
-				{ name: "theme-color", content: "#0a0a0a" },
+				{ name: "theme-color", content: "#09090b" },
 				{
 					title: m.term_beep(),
 				},

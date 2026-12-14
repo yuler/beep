@@ -1,5 +1,4 @@
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { Button } from "@/components/ui/button";
 import {
 	Card,
 	CardContent,
@@ -13,6 +12,7 @@ import {
 	ChartTooltip,
 	ChartTooltipContent,
 } from "@/components/ui/chart";
+import { Segmented } from "@/components/ui/segmented";
 import type { DashboardChart } from "@/lib/api/dashboard";
 
 const chartConfig = {
@@ -38,10 +38,10 @@ export function DashboardTrendChart({
 	const hasData = chart.points.some((p) => p.total > 0);
 
 	return (
-		<Card className="bg-transparent border border-line">
+		<Card>
 			<CardHeader className="flex flex-row items-center justify-between gap-4 pb-2">
 				<div>
-					<CardTitle className="type-app-title font-medium text-ink">
+					<CardTitle className="type-app-title font-semibold text-ink">
 						Execution & Health Trends
 					</CardTitle>
 					<CardDescription className="type-meta text-gray">
@@ -50,30 +50,19 @@ export function DashboardTrendChart({
 							: "Daily execution volume and system stability over the last 7 days"}
 					</CardDescription>
 				</div>
-				<div className="flex items-center overflow-hidden rounded-sm border border-line">
-					<Button
-						variant={chart.range === "24h" ? "solid" : "ghost"}
-						size="xs"
-						className="h-7 rounded-none text-xs px-2.5 min-h-0 sm:min-h-0 border-0"
-						onClick={() => onRangeChange("24h")}
-						disabled={isLoading}
-					>
-						24h
-					</Button>
-					<Button
-						variant={chart.range === "7d" ? "solid" : "ghost"}
-						size="xs"
-						className="h-7 rounded-none text-xs px-2.5 min-h-0 sm:min-h-0 border-0 border-l border-line"
-						onClick={() => onRangeChange("7d")}
-						disabled={isLoading}
-					>
-						7d
-					</Button>
-				</div>
+				<Segmented
+					value={chart.range}
+					onChange={onRangeChange}
+					className="w-auto shrink-0"
+					items={[
+						{ value: "24h", label: "24h", disabled: isLoading },
+						{ value: "7d", label: "7d", disabled: isLoading },
+					]}
+				/>
 			</CardHeader>
 			<CardContent className="pt-4">
 				{!hasData ? (
-					<div className="flex h-56 flex-col items-center justify-center rounded-md border border-line text-gray">
+					<div className="flex h-56 flex-col items-center justify-center rounded-lg border border-line bg-wash/50 text-gray">
 						<p className="text-sm font-normal text-ink">
 							No activity recorded yet
 						</p>

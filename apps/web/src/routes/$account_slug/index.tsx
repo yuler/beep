@@ -81,7 +81,7 @@ function AccountHomePage() {
 
 			<div className="flex flex-1 flex-col gap-6">
 				<div className="flex flex-col gap-2">
-					<h1 className="type-title text-ink font-medium">
+					<h1 className="type-title text-ink font-semibold">
 						{account?.name ?? m.account_fallback_name()}
 					</h1>
 					<p className="type-meta text-gray">

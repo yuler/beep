@@ -165,7 +165,7 @@ function BeepsPage() {
 			<div className="flex flex-1 flex-col gap-6">
 				<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 					<div className="flex flex-col gap-1">
-						<h1 className="type-title text-ink font-medium">
+						<h1 className="type-title text-ink font-semibold">
 							{m.beeps_page_title()}
 						</h1>
 						<p className="type-meta text-gray">
@@ -175,7 +175,7 @@ function BeepsPage() {
 					<Button
 						variant="solid"
 						onClick={() => setIsCreateOpen(true)}
-						className="gap-2 shrink-0 self-start sm:self-auto"
+						className="gap-2 shrink-0 w-full sm:w-auto"
 					>
 						<Plus className="size-4" />
 						{m.beeps_create_beep()}

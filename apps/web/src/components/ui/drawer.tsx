@@ -39,7 +39,7 @@ function DrawerOverlay({
 	return (
 		<DrawerPrimitive.Overlay
 			data-slot="drawer-overlay"
-			className={cn("fixed inset-0 z-50 bg-ground/80 duration-150", className)}
+			className={cn("fixed inset-0 z-50 bg-black/60 duration-150", className)}
 			{...props}
 		/>
 	);
@@ -56,7 +56,7 @@ function DrawerContent({
 			<DrawerPrimitive.Content
 				data-slot="drawer-content"
 				className={cn(
-					"fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-md border-t border-line bg-ground shadow-lg shadow-black/25 focus-visible:outline-none",
+					"fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-2xl border-t border-line-strong bg-surface shadow-xl shadow-black/30 focus-visible:outline-none",
 					className,
 				)}
 				{...props}
@@ -107,7 +107,7 @@ function DrawerTitle({
 		<DrawerPrimitive.Title
 			data-slot="drawer-title"
 			className={cn(
-				"type-app-title font-medium leading-none tracking-tight text-ink",
+				"type-app-title font-semibold leading-none tracking-tight text-ink",
 				className,
 			)}
 			{...props}

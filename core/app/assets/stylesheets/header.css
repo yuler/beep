@@ -1,6 +1,6 @@
 @layer components {
   .header {
-    background-color: var(--ground);
+    background-color: var(--surface);
     border-block-end: 1px solid var(--line);
     inset-block-start: 0;
     position: sticky;
@@ -14,20 +14,21 @@
     justify-content: space-between;
     margin-inline: auto;
     max-inline-size: var(--width-xl);
-    min-height: 56px;
+    min-height: 52px;
     padding: 0 var(--main-padding);
 
     @media (min-width: 768px) {
-      min-height: 64px;
+      min-height: 56px;
     }
   }
 
   .header__logo {
     align-items: center;
     display: inline-flex;
-    gap: 0.6em;
-    font-weight: 500;
-    letter-spacing: 0.05em;
+    font-size: 14px;
+    font-weight: 600;
+    gap: 8px;
+    letter-spacing: -0.01em;
   }
 
   .header__logo-mark {
@@ -37,16 +38,21 @@
     justify-content: center;
 
     svg {
-      block-size: 1.5rem;
-      inline-size: 1.5rem;
+      block-size: 20px;
       display: block;
+      inline-size: 20px;
     }
+  }
+
+  .header__slash {
+    color: var(--gray-subtle);
+    font-weight: 300;
   }
 
   .header__actions {
     align-items: center;
     display: flex;
-    gap: 8px;
+    gap: 6px;
   }
 
   .header__skip-navigation {
@@ -60,25 +66,26 @@
     }
   }
 
-  /* Theme toggle & locale trigger (Square, straight 1px line border) */
+  /* Theme toggle & locale trigger (8px rounded icon buttons) */
   .theme-toggle {
     align-items: center;
     aspect-ratio: 1;
     background-color: transparent;
-    border: 1px solid var(--line);
-    border-radius: 0;
-    block-size: 36px;
-    inline-size: 36px;
-    color: var(--ink);
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    block-size: 32px;
+    color: var(--gray);
     cursor: pointer;
     display: inline-flex;
+    inline-size: 32px;
     justify-content: center;
     list-style: none;
 
     @media (hover: hover) {
       &:hover {
-        border-color: var(--ink);
-        background-color: var(--wash);
+        background-color: var(--hover);
+        border-color: var(--line);
+        color: var(--ink);
       }
     }
 
@@ -87,17 +94,17 @@
     }
 
     svg {
-      block-size: 16px;
-      inline-size: 16px;
+      block-size: 15px;
       color: currentColor;
+      inline-size: 15px;
     }
   }
 
   .locale-menu .menu__content {
-    min-inline-size: 8rem;
+    min-inline-size: 8.5rem;
   }
 
-  /* Dropdown menu (straight box, no shadow) */
+  /* Dropdown menu (12px rounded popover with overlay shadow) */
   .menu {
     position: relative;
   }
@@ -105,34 +112,33 @@
   .menu__trigger {
     align-items: center;
     aspect-ratio: 1;
-    background-color: transparent;
-    border: 1px solid var(--line);
-    border-radius: 0;
-    block-size: 36px;
-    inline-size: 36px;
-    color: var(--ink);
+    background-color: var(--solid);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    block-size: 30px;
+    color: var(--solid-ink);
     cursor: pointer;
     display: inline-flex;
-    font-size: 13px;
-    font-weight: 500;
+    font-size: 12px;
+    font-weight: 600;
+    inline-size: 30px;
     justify-content: center;
     overflow: hidden;
 
     @media (hover: hover) {
       &:hover {
-        border-color: var(--ink);
-        background-color: var(--wash);
+        opacity: 0.9;
       }
     }
   }
 
   .menu__content {
-    background-color: var(--ground);
-    border: 1px solid var(--line);
-    border-radius: 0;
-    box-shadow: none;
+    background-color: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-card);
+    box-shadow: var(--overlay-shadow);
     display: none;
-    inset-block-start: calc(100% + 4px);
+    inset-block-start: calc(100% + 6px);
     inset-inline-end: 0;
     min-inline-size: 14rem;
     padding: 4px;
@@ -148,18 +154,17 @@
   .menu__title {
     color: var(--gray);
     font-size: 12px;
-    padding: 6px 8px;
-    letter-spacing: 0.05em;
+    padding: 6px 10px;
   }
 
   .menu__group {
     border-block-start: 1px solid var(--line);
-    color: var(--gray);
+    color: var(--gray-subtle);
     font-size: 11px;
-    font-weight: 400;
-    letter-spacing: 0.18em;
+    font-weight: 500;
+    letter-spacing: 0.04em;
     margin-block-start: 4px;
-    padding: 6px 8px 2px;
+    padding: 8px 10px 4px;
     text-transform: uppercase;
   }
 
@@ -168,22 +173,22 @@
     appearance: none;
     background: transparent;
     border: 0;
-    border-radius: 0;
+    border-radius: var(--radius);
+    color: var(--ink);
     cursor: pointer;
     display: flex;
     font: inherit;
     font-size: 13px;
     gap: 8px;
-    padding: 8px 10px;
     inline-size: 100%;
+    padding: 7px 10px;
     text-align: start;
     text-decoration: none;
-    color: var(--ink);
 
     svg {
       block-size: 14px;
-      inline-size: 14px;
       color: currentColor;
+      inline-size: 14px;
     }
 
     &.is-active {
@@ -193,7 +198,18 @@
 
     @media (hover: hover) {
       &:hover {
-        background-color: var(--wash);
+        background-color: var(--hover);
+      }
+    }
+
+    &.btn--danger {
+      background-color: transparent;
+      color: var(--danger);
+
+      @media (hover: hover) {
+        &:hover {
+          background-color: var(--danger-soft);
+        }
       }
     }
   }
@@ -209,28 +225,28 @@
     }
   }
 
-  /* Subnav kicker tabs bar */
+  /* Subnav tabs bar */
   .subnav {
-    background-color: var(--ground);
+    background-color: var(--surface);
     border-block-end: 1px solid var(--line);
+    inset-block-start: 52px;
     position: sticky;
-    inset-block-start: 56px;
     z-index: calc(var(--z-header) - 1);
 
     @media (min-width: 768px) {
-      inset-block-start: 64px;
+      inset-block-start: 56px;
     }
   }
 
   .subnav__scroller {
-    display: flex;
     align-items: center;
-    gap: 8px;
-    overflow-x: auto;
-    scrollbar-width: none;
+    display: flex;
+    gap: 4px;
     margin-inline: auto;
     max-inline-size: var(--width-xl);
+    overflow-x: auto;
     padding: 0 var(--main-padding);
+    scrollbar-width: none;
 
     &::-webkit-scrollbar {
       display: none;
@@ -238,16 +254,15 @@
   }
 
   .subnav__item {
-    display: inline-flex;
     align-items: center;
-    font-size: 13px;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
     color: var(--gray);
-    padding: 12px 10px;
-    border-bottom: 2px solid transparent;
-    white-space: nowrap;
+    display: inline-flex;
+    font-size: 13px;
+    font-weight: 450;
+    padding: 10px;
+    position: relative;
     text-decoration: none;
+    white-space: nowrap;
 
     @media (hover: hover) {
       &:hover {
@@ -257,7 +272,17 @@
 
     &.is-active {
       color: var(--ink);
-      border-bottom-color: var(--ink);
+      font-weight: 550;
+
+      &::after {
+        background-color: var(--ink);
+        border-radius: 2px 2px 0 0;
+        content: "";
+        height: 2px;
+        inset-block-end: 0;
+        inset-inline: 10px;
+        position: absolute;
+      }
     }
   }
 }

@@ -33,29 +33,35 @@ export function DashboardShell({
 	const isDev = pathname === "/dev" || pathname.startsWith("/dev/");
 
 	const tabBaseClass =
-		"type-kicker uppercase tracking-[0.06em] py-3 text-xs inline-flex items-center whitespace-nowrap transition-colors border-b-2 -mb-px";
-	const tabInactiveClass = "border-transparent text-gray hover:text-ink";
-	const tabActiveClass = "border-ink text-ink font-medium";
+		"relative py-2.5 px-2.5 text-[13px] inline-flex items-center whitespace-nowrap transition-colors";
+	const tabInactiveClass = "text-gray font-normal hover:text-ink";
+	const tabActiveClass =
+		"text-ink font-medium after:absolute after:inset-x-2.5 after:bottom-0 after:h-[2px] after:rounded-t-xs after:bg-ink";
 
 	return (
 		<TooltipProvider>
 			<div className="flex min-h-svh flex-col bg-ground text-ink">
 				{/* Top AppBar */}
-				<header className="sticky top-0 z-50 h-14 md:h-16 border-b border-line bg-ground">
+				<header className="sticky top-0 z-50 h-13 md:h-14 border-b border-line bg-surface">
 					<div className="mx-auto flex h-full max-w-[1080px] items-center justify-between px-4 md:px-6 lg:px-8">
 						{/* Left: LogoMark + Beep name + Account Switcher */}
-						<div className="flex items-center gap-2.5 sm:gap-4">
+						<div className="flex items-center gap-2 sm:gap-2.5">
 							<Link
 								to="/"
 								aria-label={m.term_beep()}
 								className="inline-flex items-center gap-2 text-ink hover:opacity-80 transition-opacity"
 							>
-								<LogoMark className="size-7 text-ink" />
-								<span className="type-kicker font-medium tracking-[0.06em] uppercase hidden sm:inline">
+								<LogoMark className="size-5 text-ink" />
+								<span className="text-sm font-semibold tracking-[-0.01em] hidden sm:inline">
 									{m.term_beep()}
 								</span>
 							</Link>
-							<div className="h-4 w-px bg-line" />
+							<span
+								aria-hidden="true"
+								className="text-gray-subtle font-light select-none"
+							>
+								/
+							</span>
 							<AccountSwitcher
 								accounts={accounts}
 								slug={activeSlug}
@@ -64,18 +70,18 @@ export function DashboardShell({
 						</div>
 
 						{/* Right: LocaleSwitcher + ThemeToggle + UserMenu */}
-						<div className="flex items-center gap-1 sm:gap-2">
-							<LocaleSwitcher />
-							<ThemeToggle />
+						<div className="flex items-center gap-1.5">
+							<LocaleSwitcher className="border-transparent bg-transparent shadow-none text-gray hover:text-ink hover:bg-hover size-8 sm:size-8 min-h-0 sm:min-h-0" />
+							<ThemeToggle className="border-transparent bg-transparent shadow-none text-gray hover:text-ink hover:bg-hover size-8 sm:size-8 min-h-0 sm:min-h-0" />
 							{user && <SidebarUserMenu user={user} currentSlug={activeSlug} />}
 						</div>
 					</div>
 				</header>
 
-				{/* Subnav row: sticky top-14 md:top-16 z-40 bg-ground border-b border-line */}
-				<nav className="sticky top-14 md:top-16 z-40 bg-ground border-b border-line">
+				{/* Subnav row: sticky below AppBar */}
+				<nav className="sticky top-13 md:top-14 z-40 bg-surface border-b border-line">
 					<div className="mx-auto max-w-[1080px] px-4 md:px-6 lg:px-8">
-						<div className="flex items-center gap-6 overflow-x-auto no-scrollbar">
+						<div className="-mx-2.5 flex items-center gap-1 overflow-x-auto no-scrollbar">
 							{isAdmin ? (
 								<>
 									<Link

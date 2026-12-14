@@ -124,7 +124,7 @@ function MySettingsPage() {
 									{m.my_email_address()}
 								</Label>
 								<div className="flex items-center gap-2">
-									<div className="flex h-9 flex-1 items-center rounded-md border border-input bg-muted/40 px-3 font-mono text-sm text-foreground select-all">
+									<div className="flex h-9 flex-1 items-center rounded-lg border border-line bg-wash px-3 font-mono text-sm text-ink select-all">
 										{identity.email}
 									</div>
 								</div>

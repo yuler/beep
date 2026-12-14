@@ -82,13 +82,18 @@ function RunnersPage() {
 			<div className="flex flex-1 flex-col gap-6">
 				<div className="flex flex-wrap items-center justify-between gap-4">
 					<div className="flex flex-col gap-1">
-						<h1 className="type-title text-ink font-medium">
+						<h1 className="type-title text-ink font-semibold">
 							{m.runners_title()}
 						</h1>
 						<p className="type-meta text-gray">{m.runners_description()}</p>
 					</div>
 
-					<Button variant="solid" size="sm" onClick={handleOpenAdd}>
+					<Button
+						variant="solid"
+						size="sm"
+						onClick={handleOpenAdd}
+						className="w-full sm:w-auto"
+					>
 						<Plus data-icon="inline-start" />
 						{m.runners_add_runner()}
 					</Button>

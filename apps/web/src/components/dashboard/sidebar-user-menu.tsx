@@ -61,13 +61,15 @@ export function SidebarUserMenu({
 					<Button
 						variant="ghost"
 						size="icon"
-						className="size-9 p-0 min-h-0 sm:min-h-0 border-0"
+						className="size-8 rounded-full p-0 min-h-0 sm:min-h-0 border-0 bg-transparent shadow-none hover:bg-hover"
 						aria-label={user.name}
 					/>
 				}
 			>
-				<Avatar>
-					<AvatarFallback>{initials}</AvatarFallback>
+				<Avatar className="size-7 border-0 bg-solid">
+					<AvatarFallback className="bg-solid text-solid-ink text-[11px] font-semibold">
+						{initials}
+					</AvatarFallback>
 				</Avatar>
 			</DropdownMenuTrigger>
 
@@ -154,7 +156,7 @@ export function SidebarUserMenu({
 					</DropdownMenuItem>
 					{signOutError ? (
 						<p
-							className="px-2 py-1.5 text-xs text-ink border-l border-ink"
+							className="mx-1 mt-1 rounded-lg border border-[color-mix(in_srgb,var(--danger)_25%,transparent)] bg-danger-soft px-2.5 py-1.5 text-xs text-danger"
 							role="alert"
 						>
 							{signOutError}

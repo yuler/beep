@@ -3,7 +3,7 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#09090b">
 
   <%# Set dark theme as default before first paint to avoid flash %>
   <script>
@@ -48,7 +48,7 @@
         var link = document.getElementById("favicon-theme");
         if (link) link.href = theme === "dark" ? "/icon-dark.svg" : "/icon-light.svg";
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute("content", theme === "dark" ? "#000000" : "#ffffff");
+        if (meta) meta.setAttribute("content", theme === "dark" ? "#09090b" : "#fafafa");
       } catch (e) {}
     })();
   </script>

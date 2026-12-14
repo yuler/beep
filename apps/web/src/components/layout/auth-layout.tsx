@@ -25,22 +25,22 @@ export function AuthPending() {
 export function AuthLayout({ children }: { children: ReactNode }) {
 	return (
 		<div className="relative flex min-h-svh flex-col items-center justify-center bg-ground px-4 py-8 sm:px-6">
-			<header className="fixed top-0 inset-x-0 z-50 h-14 md:h-16 border-b border-line bg-ground">
+			<header className="fixed top-0 inset-x-0 z-50 h-13 md:h-14 border-b border-line bg-surface">
 				<div className="mx-auto flex h-full max-w-[1080px] items-center justify-between px-4 md:px-6 lg:px-8">
 					<Link
 						to="/"
-						className="type-kicker text-gray hover:text-ink transition-colors"
+						className="inline-flex items-center gap-1.5 text-[13px] font-medium text-gray hover:text-ink transition-colors"
 					>
 						← {m.common_back()}
 					</Link>
-					<div className="flex items-center gap-1 sm:gap-2">
-						<LocaleSwitcher />
-						<ThemeToggle />
+					<div className="flex items-center gap-1.5">
+						<LocaleSwitcher className="size-8 sm:size-8 min-h-0 sm:min-h-0 border-line bg-surface shadow-none text-gray hover:text-ink" />
+						<ThemeToggle className="size-8 sm:size-8 min-h-0 sm:min-h-0 border-line bg-surface shadow-none text-gray hover:text-ink" />
 					</div>
 				</div>
 			</header>
 
-			<div className="w-full max-w-[440px] pt-12">{children}</div>
+			<div className="w-full max-w-[380px] pt-14">{children}</div>
 		</div>
 	);
 }
@@ -55,20 +55,15 @@ export function AuthCard({
 	className?: string;
 }) {
 	return (
-		<Card
-			className={cn(
-				"border border-line bg-ground p-2 sm:p-4 text-ink shadow-none",
-				className,
-			)}
-		>
-			<CardHeader className="flex flex-col items-center gap-2 text-center pb-6">
+		<Card className={cn("p-2 sm:p-3 text-ink", className)}>
+			<CardHeader className="flex flex-col items-center gap-1.5 text-center pb-5">
 				<Link
 					to="/"
 					aria-label={m.term_beep()}
-					className="mb-2 inline-flex items-center gap-2.5 text-ink hover:opacity-80 transition-opacity"
+					className="mb-1 inline-flex items-center gap-2 text-ink hover:opacity-80 transition-opacity"
 				>
-					<LogoMark className="size-6 text-ink" />
-					<span className="type-kicker font-medium tracking-[0.06em] uppercase">
+					<LogoMark className="size-5 text-ink" />
+					<span className="text-[15px] font-semibold tracking-[-0.01em]">
 						{m.term_beep()}
 					</span>
 				</Link>
@@ -76,7 +71,7 @@ export function AuthCard({
 					{description}
 				</CardDescription>
 			</CardHeader>
-			<CardContent className="px-2 sm:px-4">{children}</CardContent>
+			<CardContent className="px-3 sm:px-4">{children}</CardContent>
 		</Card>
 	);
 }

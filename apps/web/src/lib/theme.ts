@@ -4,8 +4,8 @@ export type Theme = "light" | "dark";
 export type ThemePreference = "light" | "dark" | "system";
 export type ThemeAnchor = Element | { clientX: number; clientY: number };
 
-const THEME_COLOR_DARK = "#0a0a0a";
-const THEME_COLOR_LIGHT = "#ffffff";
+const THEME_COLOR_DARK = "#09090b";
+const THEME_COLOR_LIGHT = "#fafafa";
 const PREFERENCE_ORDER: ThemePreference[] = ["dark", "light", "system"];
 
 let mediaListenerAttached = false;

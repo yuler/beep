@@ -60,7 +60,7 @@ export function AccountSwitcher({
 		});
 	}
 
-	const ActiveIcon = active.personal ? UserRound : Building2;
+	const activeInitial = active.name.trim().charAt(0).toUpperCase() || "W";
 
 	return (
 		<DropdownMenu>
@@ -70,17 +70,19 @@ export function AccountSwitcher({
 						variant="ghost"
 						size="sm"
 						className={cn(
-							"h-8 gap-1.5 px-2 text-xs font-normal text-ink hover:border-ink min-h-0 sm:min-h-0",
+							"h-8 gap-1.5 rounded-lg border-line bg-wash pl-1.5 pr-2.5 text-[13px] font-medium text-ink shadow-none hover:bg-hover min-h-0 sm:min-h-0",
 							className,
 						)}
 					/>
 				}
 			>
-				<ActiveIcon className="size-3.5 text-gray shrink-0" />
+				<span className="grid size-[18px] shrink-0 place-items-center rounded-[6px] bg-solid text-[10px] font-semibold text-solid-ink">
+					{activeInitial}
+				</span>
 				<span className="max-w-[120px] sm:max-w-[180px] truncate">
 					{active.name}
 				</span>
-				<ChevronDown className="size-3 text-gray shrink-0" />
+				<ChevronDown className="size-3.5 text-gray shrink-0" />
 			</DropdownMenuTrigger>
 
 			<DropdownMenuContent className="w-56" align="start" sideOffset={4}>

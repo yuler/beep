@@ -116,27 +116,29 @@ export function OtpField({
 			/>
 
 			{/* 6 equal-width boxes */}
-			<div className="flex items-center gap-2" aria-hidden="true">
+			<div className="grid w-full grid-cols-6 gap-2" aria-hidden="true">
 				{slots.map((index) => {
 					const char = code[index] ?? "";
 					const isFilled = char.length > 0;
 					const isActive = isFocused && index === activeIndex;
 
-					let borderClass = "border-line";
+					let stateClass = "border-line-strong bg-surface";
 					if (ariaInvalid) {
-						borderClass = "border-danger text-danger";
+						stateClass =
+							"border-danger bg-danger-soft text-danger shadow-[0_0_0_3px_color-mix(in_srgb,var(--danger)_16%,transparent)]";
 					} else if (isActive) {
-						borderClass = "border-ink";
+						stateClass =
+							"border-ink bg-surface shadow-[0_0_0_3px_color-mix(in_srgb,var(--ink)_10%,transparent)]";
 					} else if (isFilled) {
-						borderClass = "border-gray";
+						stateClass = "border-gray bg-wash";
 					}
 
 					return (
 						<div
 							key={index}
 							className={cn(
-								"flex h-12 w-11 sm:h-13 sm:w-12 items-center justify-center rounded-sm border bg-transparent font-mono text-xl text-ink transition-colors select-none",
-								borderClass,
+								"flex h-11 sm:h-12 items-center justify-center rounded-lg border font-mono text-lg font-semibold text-ink transition-all select-none",
+								stateClass,
 							)}
 						>
 							{char}

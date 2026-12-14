@@ -171,7 +171,7 @@ function RunnerDetailPage() {
 			<div className="flex flex-1 flex-col gap-6">
 				<div className="flex flex-wrap items-center justify-between gap-4">
 					<div className="flex items-center gap-3">
-						<div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-line text-ink">
+						<div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-wash text-ink">
 							<Server className="size-5" />
 						</div>
 						<div className="flex flex-col gap-1">
@@ -243,7 +243,7 @@ function RunnerDetailPage() {
 							jobs.map((job) => (
 								<div
 									key={job.id}
-									className="flex flex-col gap-2 rounded-md border border-line p-3 hover:bg-wash"
+									className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3 hover:bg-hover transition-colors"
 								>
 									<Link
 										to="/$account_slug/runners/$runnerId/jobs/$jobId"

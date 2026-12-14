@@ -131,7 +131,7 @@ export function RunnerList({
 
 	if (runners.length === 0) {
 		return (
-			<div className="flex flex-col items-center justify-center rounded-md p-8 border border-line text-center text-gray">
+			<div className="flex flex-col items-center justify-center rounded-xl p-8 border border-line bg-surface shadow-card text-center text-gray">
 				<Server className="size-8 mb-2 text-gray" />
 				<p className="type-app-title text-ink font-medium">
 					{m.runners_no_runners()}
@@ -169,7 +169,7 @@ export function RunnerList({
 										params={{ account_slug: slug, runnerId: runner.id }}
 										className="flex items-center gap-2.5 min-w-0"
 									>
-										<div className="flex size-8 shrink-0 items-center justify-center rounded-sm border border-line text-ink">
+										<div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-wash text-ink">
 											<Server className="size-4" />
 										</div>
 										<div className="min-w-0 flex-1">
@@ -239,7 +239,7 @@ export function RunnerList({
 								) : null}
 
 								{/* Metadata Grid */}
-								<div className="grid grid-cols-2 gap-2 rounded-sm border border-line p-2.5 font-mono text-[11px] text-gray">
+								<div className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-wash p-2.5 font-mono text-[11px] text-gray">
 									<div>
 										<span className="type-kicker text-gray block text-[10px]">
 											{m.runners_version()}

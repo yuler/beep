@@ -265,7 +265,7 @@ function AccountRunnerDeviceAuthPage() {
 										</div>
 
 										{error && (
-											<div className="rounded-md bg-destructive/10 p-3 text-xs text-destructive">
+											<div className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_25%,transparent)] bg-danger-soft p-3 text-xs text-danger">
 												{error}
 											</div>
 										)}
@@ -341,7 +341,7 @@ function AccountRunnerDeviceAuthPage() {
 										</div>
 
 										{error && (
-											<div className="rounded-md bg-destructive/10 p-3 text-xs text-destructive">
+											<div className="rounded-lg border border-[color-mix(in_srgb,var(--danger)_25%,transparent)] bg-danger-soft p-3 text-xs text-danger">
 												{error}
 											</div>
 										)}

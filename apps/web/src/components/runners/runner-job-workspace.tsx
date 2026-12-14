@@ -204,7 +204,7 @@ export function RunnerJobWorkspace({
 	}
 
 	return (
-		<div className="flex min-h-[24rem] flex-1 flex-col overflow-hidden rounded-md border border-line md:h-[calc(100dvh_-_14rem)] md:max-h-[calc(100dvh_-_14rem)] md:min-h-[28rem] md:flex-row">
+		<div className="flex min-h-[24rem] flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card md:h-[calc(100dvh_-_14rem)] md:max-h-[calc(100dvh_-_14rem)] md:min-h-[28rem] md:flex-row">
 			<aside className="flex min-h-0 w-full flex-col overflow-hidden md:w-[min(22rem,42%)] md:shrink-0 md:border-r md:border-line">
 				<div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5">
 					<h2 className="text-sm font-medium text-ink">
@@ -235,7 +235,7 @@ export function RunnerJobWorkspace({
 									<li key={run.id}>
 										<div
 											className={cn(
-												"flex items-center gap-1 rounded-sm border pr-1",
+												"flex items-center gap-1 rounded-lg border pr-1",
 												selected
 													? "border-ink bg-wash"
 													: "border-transparent hover:bg-wash",

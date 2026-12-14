@@ -953,7 +953,7 @@ function StorySceneRow({
 			<div
 				className={cn("md:col-span-7", reverse ? "md:order-2" : "md:order-1")}
 			>
-				<div className="rounded-md border border-line bg-ground p-3 sm:p-5">
+				<div className="rounded-xl border border-line bg-surface shadow-card p-3 sm:p-5">
 					{scene.illustration}
 				</div>
 			</div>

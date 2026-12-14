@@ -1,9 +1,11 @@
 <% @page_title = t(:account_memberships_title, name: Current.account.name, default: "%{name} Memberships") %>
 
 <div class="page page--lg">
-  <div class="flex justify-between items-center margin-block-end">
-    <h1 class="txt-x-large font-weight-bold"><%= t(:account_memberships_title, name: Current.account.name, default: "%{name} Memberships") %></h1>
-    <%= link_to t(:account_invite_member, default: "Invite Member"), new_account_invitation_path, class: "btn btn--primary" %>
+  <div class="page-header">
+    <div>
+      <h1 class="page-header__title"><%= t(:account_memberships_title, name: Current.account.name, default: "%{name} Memberships") %></h1>
+    </div>
+    <%= link_to t(:account_invite_member, default: "Invite Member"), new_account_invitation_path, class: "btn btn--primary page-header__action" %>
   </div>
 
   <div class="table-scroll">
@@ -18,9 +20,9 @@
       <tbody>
         <% @users.each do |user| %>
           <tr>
-            <td><%= user.name %></td>
-            <td><%= user.identity&.email || "N/A" %></td>
-            <td><%= user.role.humanize %></td>
+            <td class="font-weight-medium"><%= user.name %></td>
+            <td class="txt-muted"><%= user.identity&.email || "N/A" %></td>
+            <td><span class="pill pill--muted"><%= user.role.humanize %></span></td>
           </tr>
         <% end %>
       </tbody>

@@ -49,7 +49,7 @@ export function HowItWorksSection() {
 						>
 							<div>
 								<div className="flex items-center justify-between">
-									<div className="flex size-8 items-center justify-center rounded-sm border border-line text-ink">
+									<div className="flex size-8 items-center justify-center rounded-lg border border-line bg-wash text-ink">
 										<Icon className="size-4" />
 									</div>
 									<span className="font-mono text-xl font-normal text-gray">

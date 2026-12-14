@@ -39,26 +39,26 @@ export function DashboardKpiCards({ stats }: { stats: DashboardStats }) {
 	} as const;
 
 	return (
-		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+		<div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
 			{/* Executions & Success Rate */}
-			<Card size="sm" className="bg-transparent border border-line">
-				<CardContent className="flex flex-col justify-between gap-3 p-4">
+			<Card size="sm">
+				<CardContent className="flex flex-col justify-between gap-2.5 p-3.5 sm:p-4">
 					<div className="flex items-center justify-between">
-						<span className="type-kicker text-gray">Total Executions</span>
-						<div className="flex size-7 items-center justify-center rounded-sm border border-line text-ink">
+						<span className="type-kicker">Total Executions</span>
+						<div className="flex size-7 items-center justify-center rounded-lg border border-line bg-wash text-gray">
 							<Activity className="size-3.5" />
 						</div>
 					</div>
 					<div className="flex flex-col gap-1.5">
-						<span className="type-title font-medium tabular-nums text-ink">
+						<span className="text-2xl font-semibold tracking-[-0.02em] tabular-nums text-ink">
 							{executions.total.toLocaleString()}
 						</span>
-						<div className="flex items-center gap-2">
+						<div className="flex flex-wrap items-center gap-2">
 							<StatusPill
 								label={`${executions.success_rate}% success`}
 								tone={healthTone}
 							/>
-							<span className="type-meta text-gray">
+							<span className="type-meta text-xs text-gray">
 								{executions.failure_count > 0
 									? `${executions.failure_count} failed`
 									: "0 failures"}
@@ -69,19 +69,19 @@ export function DashboardKpiCards({ stats }: { stats: DashboardStats }) {
 			</Card>
 
 			{/* Beeps Status */}
-			<Card size="sm" className="bg-transparent border border-line">
-				<CardContent className="flex flex-col justify-between gap-3 p-4">
+			<Card size="sm">
+				<CardContent className="flex flex-col justify-between gap-2.5 p-3.5 sm:p-4">
 					<div className="flex items-center justify-between">
-						<span className="type-kicker text-gray">Active Beeps</span>
-						<div className="flex size-7 items-center justify-center rounded-sm border border-line text-ink">
+						<span className="type-kicker">Active Beeps</span>
+						<div className="flex size-7 items-center justify-center rounded-lg border border-line bg-wash text-gray">
 							<Bell className="size-3.5" />
 						</div>
 					</div>
 					<div className="flex flex-col gap-1.5">
-						<span className="type-title font-medium tabular-nums text-ink">
+						<span className="text-2xl font-semibold tracking-[-0.02em] tabular-nums text-ink">
 							{beeps.active}
 						</span>
-						<span className="type-meta text-gray">
+						<span className="type-meta text-xs text-gray">
 							{beeps.due_today} due today • {beeps.firing} firing
 						</span>
 					</div>
@@ -89,22 +89,22 @@ export function DashboardKpiCards({ stats }: { stats: DashboardStats }) {
 			</Card>
 
 			{/* Beepers Health */}
-			<Card size="sm" className="bg-transparent border border-line">
-				<CardContent className="flex flex-col justify-between gap-3 p-4">
+			<Card size="sm">
+				<CardContent className="flex flex-col justify-between gap-2.5 p-3.5 sm:p-4">
 					<div className="flex items-center justify-between">
-						<span className="type-kicker text-gray">Beepers Probes</span>
-						<div className="flex size-7 items-center justify-center rounded-sm border border-line text-ink">
+						<span className="type-kicker">Beepers Probes</span>
+						<div className="flex size-7 items-center justify-center rounded-lg border border-line bg-wash text-gray">
 							<Radio className="size-3.5" />
 						</div>
 					</div>
 					<div className="flex flex-col gap-1.5">
 						<div className="flex items-baseline gap-2">
 							<span
-								className={`type-title font-medium tabular-nums ${toneText[beeperTone]}`}
+								className={`text-2xl font-semibold tracking-[-0.02em] tabular-nums ${toneText[beeperTone]}`}
 							>
 								{beepers.healthy} / {beepers.total}
 							</span>
-							<span className="type-meta text-gray">healthy</span>
+							<span className="type-meta text-xs text-gray">healthy</span>
 						</div>
 						<div className="flex items-center gap-1.5">
 							<StatusPill
@@ -121,24 +121,24 @@ export function DashboardKpiCards({ stats }: { stats: DashboardStats }) {
 			</Card>
 
 			{/* Runners */}
-			<Card size="sm" className="bg-transparent border border-line">
-				<CardContent className="flex flex-col justify-between gap-3 p-4">
+			<Card size="sm">
+				<CardContent className="flex flex-col justify-between gap-2.5 p-3.5 sm:p-4">
 					<div className="flex items-center justify-between">
-						<span className="type-kicker text-gray">Runners & Nodes</span>
-						<div className="flex size-7 items-center justify-center rounded-sm border border-line text-ink">
+						<span className="type-kicker">Runners & Nodes</span>
+						<div className="flex size-7 items-center justify-center rounded-lg border border-line bg-wash text-gray">
 							<Server className="size-3.5" />
 						</div>
 					</div>
 					<div className="flex flex-col gap-1.5">
 						<div className="flex items-baseline gap-2">
 							<span
-								className={`type-title font-medium tabular-nums ${toneText[runnerTone]}`}
+								className={`text-2xl font-semibold tracking-[-0.02em] tabular-nums ${toneText[runnerTone]}`}
 							>
 								{runners.online} / {runners.total}
 							</span>
-							<span className="type-meta text-gray">online</span>
+							<span className="type-meta text-xs text-gray">online</span>
 						</div>
-						<span className="type-meta text-gray">
+						<span className="type-meta text-xs text-gray">
 							{runners.active_jobs} configured job
 							{runners.active_jobs === 1 ? "" : "s"}
 						</span>

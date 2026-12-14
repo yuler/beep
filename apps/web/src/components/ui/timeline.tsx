@@ -27,7 +27,7 @@ export function TimelineItem({
 	return (
 		<div
 			className={cn(
-				"w-full border-t border-line py-2.5 px-3 text-sm text-ink flex items-start gap-3 transition-colors hover:bg-wash/50",
+				"w-full border-t border-line py-3 px-4 text-sm text-ink flex items-start gap-3 transition-colors hover:bg-hover first:border-t-0",
 				bordered && "border-l border-l-line",
 				className,
 			)}

@@ -8,19 +8,25 @@
   .field {
     display: flex;
     flex-direction: column;
-    gap: var(--block-space-half);
+    gap: 6px;
   }
 
   .field__label {
-    color: var(--ink);
-    font-size: 13px;
-    font-weight: 400;
-    letter-spacing: 0.05em;
+    color: var(--gray);
+    font-size: 12.5px;
+    font-weight: 500;
   }
 
   .field__hint {
     color: var(--gray);
-    font-size: 13px;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+
+  .field__error {
+    color: var(--danger);
+    font-size: 12.5px;
+    line-height: 1.4;
   }
 
   .field--with-icon {
@@ -29,31 +35,31 @@
     }
 
     .field__icon {
-      color: var(--gray);
+      color: var(--gray-subtle);
       inset-block-start: 50%;
-      inset-inline-start: 0.9em;
+      inset-inline-start: 12px;
       position: absolute;
       pointer-events: none;
       transform: translateY(-50%);
 
       img, svg {
-        block-size: 1.1em;
-        inline-size: 1.1em;
+        block-size: 15px;
+        inline-size: 15px;
         display: block;
       }
     }
 
     .input {
-      padding-inline-start: 2.8em;
+      padding-inline-start: 38px;
     }
   }
 
   .input,
   .textarea,
   .select {
-    background-color: transparent;
-    border: 1px solid var(--line);
-    border-radius: 0;
+    background-color: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
     color: var(--ink);
     font-family: inherit;
     font-size: 16px; /* Prevents auto-zoom on iOS */
@@ -61,14 +67,31 @@
     min-height: 44px;
     padding: 8px 12px;
 
-    &::placeholder {
-      color: var(--gray);
+    @media (min-width: 768px) {
+      font-size: 14px;
+      min-height: 38px;
     }
 
+    &::placeholder {
+      color: var(--gray-subtle);
+    }
+
+    &:focus,
     &:focus-visible {
       border-color: var(--ink);
-      outline: 1px solid var(--ink);
-      outline-offset: 2px;
+      box-shadow: var(--focus-ring-shadow);
+      outline: none;
+    }
+
+    &[aria-invalid="true"],
+    &.is-invalid {
+      border-color: var(--danger);
+
+      &:focus,
+      &:focus-visible {
+        border-color: var(--danger);
+        box-shadow: var(--focus-ring-danger-shadow);
+      }
     }
   }
 
@@ -77,12 +100,67 @@
     resize: vertical;
   }
 
-  .input--code {
+  /* 6-cell OTP input with transparent native input overlay */
+  .otp-field {
+    position: relative;
+  }
+
+  .otp-field__cells {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+
+  .otp-field__cell {
+    align-items: center;
+    background-color: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    color: var(--ink);
+    display: grid;
     font-family: var(--font-mono);
-    font-size: 24px;
-    letter-spacing: 0.5em;
-    text-align: center;
-    border: 1px solid var(--line);
-    border-radius: 0;
+    font-size: 18px;
+    font-weight: 600;
+    height: 44px;
+    place-items: center;
+    transition: background-color 120ms ease-out, border-color 120ms ease-out, box-shadow 120ms ease-out;
+  }
+
+  .otp-field__cell.is-filled {
+    background-color: var(--wash);
+    border-color: var(--gray);
+  }
+
+  .otp-field__cell.is-active {
+    border-color: var(--ink);
+    box-shadow: var(--focus-ring-shadow);
+  }
+
+  .otp-field.is-invalid .otp-field__cell {
+    border-color: var(--danger);
+  }
+
+  .otp-field.is-invalid .otp-field__cell.is-active {
+    box-shadow: var(--focus-ring-danger-shadow);
+  }
+
+  .otp-field__input {
+    background: transparent;
+    border: 0;
+    caret-color: transparent;
+    color: transparent;
+    cursor: text;
+    font-size: 16px; /* Prevents auto-zoom on iOS */
+    height: 100%;
+    inset: 0;
+    opacity: 0;
+    position: absolute;
+    width: 100%;
+
+    &:focus,
+    &:focus-visible {
+      box-shadow: none;
+      outline: none;
+    }
   }
 }

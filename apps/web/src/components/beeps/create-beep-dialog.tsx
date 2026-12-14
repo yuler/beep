@@ -124,7 +124,7 @@ export function CreateBeepDialog({
 
 					<ResponsiveDialogBody className="space-y-4">
 						{/* AI Prompt box */}
-						<div className="flex flex-col gap-3 rounded-md border border-line bg-wash p-3.5">
+						<div className="flex flex-col gap-3 rounded-xl border border-line bg-wash p-3.5">
 							<div className="flex flex-col gap-2">
 								<div className="flex items-center justify-between">
 									<Label
@@ -135,7 +135,7 @@ export function CreateBeepDialog({
 										{m.beeps_prompt_ai_assistant()}
 									</Label>
 									<span className="hidden sm:flex items-center gap-1 text-[11px] text-gray">
-										<kbd className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-sm border border-line bg-ground px-1 font-mono text-[10px] font-normal text-ink">
+										<kbd className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded border border-line-strong bg-surface px-1 font-mono text-[10px] font-normal text-ink">
 											⌘
 										</kbd>
 										<span>+</span>
@@ -169,7 +169,7 @@ export function CreateBeepDialog({
 									disabled={isPending}
 									rows={2}
 									className={cn(
-										"w-full min-w-0 resize-none overflow-hidden rounded-sm border border-line bg-ground px-3 py-2 text-sm text-ink transition-colors outline-none placeholder:text-gray focus-visible:border-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink focus-visible:outline-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40",
+										"w-full min-w-0 resize-none overflow-hidden rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink transition-all outline-none placeholder:text-gray-subtle focus-visible:border-ink focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ink)_10%,transparent)] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40",
 									)}
 								/>
 
@@ -180,7 +180,7 @@ export function CreateBeepDialog({
 											type="button"
 											disabled={isPending}
 											onClick={() => setPrompt(label())}
-											className="rounded-sm border border-line bg-ground px-2 py-0.5 text-[11px] text-gray transition-colors hover:border-ink hover:text-ink"
+											className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] text-gray transition-colors hover:border-line-strong hover:text-ink"
 										>
 											{label()}
 										</button>
@@ -212,7 +212,7 @@ export function CreateBeepDialog({
 						<div className="flex flex-col gap-4">
 							<div className="flex flex-col gap-2">
 								<Label>{m.beeps_type()}</Label>
-								<div className="flex rounded-sm border border-line bg-wash p-1 gap-1">
+								<div className="flex rounded-[10px] border border-line bg-wash p-[3px] gap-0.5">
 									<Button
 										type="button"
 										size="sm"
@@ -290,7 +290,7 @@ export function CreateBeepDialog({
 									</div>
 								</div>
 								{preview ? (
-									<div className="min-h-28 rounded-sm border border-line px-3 py-2">
+									<div className="min-h-28 rounded-lg border border-line bg-surface px-3 py-2">
 										{body.trim() ? (
 											<BeepMarkdown source={body} />
 										) : (
@@ -314,7 +314,7 @@ export function CreateBeepDialog({
 										disabled={isPending}
 										rows={4}
 										className={cn(
-											"w-full min-w-0 min-h-24 resize-none overflow-hidden rounded-sm border border-line bg-transparent px-3 py-2 text-base text-ink transition-colors outline-none placeholder:text-gray focus-visible:border-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink focus-visible:outline-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40 md:text-sm",
+											"w-full min-w-0 min-h-24 resize-none overflow-hidden rounded-lg border border-line-strong bg-surface px-3 py-2 text-base text-ink transition-all outline-none placeholder:text-gray-subtle focus-visible:border-ink focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ink)_10%,transparent)] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40 md:text-sm",
 										)}
 									/>
 								)}
@@ -365,7 +365,7 @@ export function CreateBeepDialog({
 									disabled={isPending}
 									rows={2}
 									className={cn(
-										"w-full min-w-0 min-h-16 resize-none font-mono text-sm rounded-sm border border-line bg-transparent px-3 py-2 text-ink transition-colors outline-none placeholder:text-gray focus-visible:border-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink focus-visible:outline-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40",
+										"w-full min-w-0 min-h-16 resize-none font-mono text-sm rounded-lg border border-line-strong bg-surface px-3 py-2 text-ink transition-all outline-none placeholder:text-gray-subtle focus-visible:border-ink focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ink)_10%,transparent)] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40",
 										fieldErrors.metadata &&
 											"border-danger focus-visible:border-danger focus-visible:outline-danger",
 									)}
@@ -524,7 +524,7 @@ export function CreateBeepDialog({
 							{/* Notification Channels */}
 							<div className="flex flex-col gap-2">
 								<Label>{m.beeps_channels()}</Label>
-								<div className="flex flex-col gap-2 rounded-sm border border-line p-3">
+								<div className="flex flex-col gap-2 rounded-lg border border-line bg-wash/50 p-3">
 									{NOTIFICATION_CHANNELS.map((channel) => (
 										<Label
 											key={channel}
@@ -532,7 +532,7 @@ export function CreateBeepDialog({
 										>
 											<input
 												type="checkbox"
-												className="size-4 accent-primary rounded-sm"
+												className="size-4 accent-primary rounded"
 												checked={channels.includes(channel)}
 												disabled={isPending}
 												onChange={(e) =>

@@ -206,7 +206,7 @@ export function HeroBrowser() {
 			className="relative mx-auto mt-14 max-w-3xl text-left"
 			aria-label={m.marketing_hero_mock_title()}
 		>
-			<div className="overflow-hidden rounded-md border border-line bg-ground">
+			<div className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
 				<div className="flex h-10 items-center gap-3 border-b border-line px-3">
 					<div className="flex items-center gap-1.5" aria-hidden="true">
 						<span className="size-2.5 rounded-full border border-line" />
@@ -263,7 +263,7 @@ export function HeroBrowser() {
 								takeOver();
 								setToast(false);
 							}}
-							className="absolute right-3 bottom-3 z-10 w-[min(100%-1.5rem,16.5rem)] rounded-md border border-line border-l-2 border-l-success bg-ground p-3 text-left shadow-md shadow-black/20 animate-in fade-in slide-in-from-bottom-2 duration-200"
+							className="absolute right-3 bottom-3 z-10 w-[min(100%-1.5rem,16.5rem)] rounded-lg border border-[color-mix(in_srgb,var(--success)_25%,transparent)] bg-surface p-3 text-left shadow-lg shadow-black/25 animate-in fade-in slide-in-from-bottom-2 duration-200"
 						>
 							<div className="flex items-center justify-between gap-2">
 								<span className="inline-flex items-center gap-1.5 type-kicker text-success">
@@ -302,9 +302,9 @@ function TabButton({
 			type="button"
 			onClick={onClick}
 			className={cn(
-				"type-kicker -mb-px min-h-0 rounded-t-sm border border-b-0 px-3 text-xs uppercase tracking-[0.06em]",
+				"type-kicker -mb-px min-h-0 rounded-t-lg border border-b-0 px-3 text-xs",
 				active
-					? "border-line bg-ground text-ink"
+					? "border-line bg-surface text-ink"
 					: "border-transparent text-gray hover:text-ink",
 			)}
 		>
@@ -332,7 +332,7 @@ function BeepsPage({
 
 	return (
 		<div className="space-y-4">
-			<div className="rounded-md border border-line p-4">
+			<div className="rounded-lg border border-line bg-ground/60 p-4">
 				<label htmlFor={inputId} className="type-kicker text-gray block">
 					{m.marketing_hero_mock_title()}
 				</label>
@@ -401,7 +401,7 @@ function BeepersPage({ phase }: { phase: ProbePhase }) {
 	const live = phase === "live";
 
 	return (
-		<div className="rounded-md border border-line p-4">
+		<div className="rounded-lg border border-line bg-ground/60 p-4">
 			<div className="flex items-start justify-between gap-3">
 				<div>
 					<div className="type-kicker text-gray">{m.nav_beepers()}</div>

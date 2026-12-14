@@ -1,32 +1,34 @@
 @layer components {
   .btn {
-    --icon-size: var(--btn-icon-size, 1.1em);
+    --icon-size: var(--btn-icon-size, 1.05em);
 
     align-items: center;
-    background-color: transparent;
-    border: 1px solid var(--line);
-    border-radius: 0;
+    background-color: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--card-shadow);
     color: var(--ink);
     cursor: pointer;
     display: inline-flex;
     font-family: inherit;
-    font-size: var(--btn-font-size, 14px);
-    font-weight: 400;
+    font-size: var(--btn-font-size, 13.5px);
+    font-weight: 500;
     gap: 0.5em;
     justify-content: center;
     line-height: 1.2;
     min-height: 44px;
-    padding: 8px 12px;
+    padding: 8px 14px;
     text-decoration: none;
     white-space: nowrap;
 
     @media (min-width: 768px) {
-      min-height: 40px;
+      min-height: 36px;
     }
 
     @media (hover: hover) {
       &:hover {
-        border-color: var(--ink);
+        background-color: var(--hover);
+        border-color: var(--gray);
       }
     }
 
@@ -55,37 +57,74 @@
   .btn--solid {
     background-color: var(--solid);
     border-color: var(--solid);
+    box-shadow: none;
     color: var(--solid-ink);
-    padding: 10px 14px;
+    padding: 9px 15px;
 
     @media (hover: hover) {
       &:hover {
         opacity: 0.9;
+        background-color: var(--solid);
         border-color: var(--solid);
       }
     }
 
     &:active {
-      opacity: 0.8;
+      opacity: 0.82;
       background-color: var(--solid);
     }
   }
 
-  .btn--reversed {
+  /* Subtle / Secondary button: wash background, no heavy border */
+  .btn--reversed,
+  .btn--subtle,
+  .btn--secondary {
     background-color: var(--wash);
-    border-color: var(--line);
-    color: var(--ink);
-  }
-
-  /* Ghost button: transparent background, 1px line border (or transparent) */
-  .btn--ghost {
-    background-color: transparent;
     border-color: transparent;
+    box-shadow: none;
     color: var(--ink);
 
     @media (hover: hover) {
       &:hover {
-        background-color: var(--wash);
+        background-color: var(--hover);
+        border-color: var(--line);
+      }
+    }
+
+    &:active {
+      background-color: var(--wash);
+    }
+  }
+
+  /* Outline button: surface background, line-strong border, card-shadow */
+  .btn--outline {
+    background-color: var(--surface);
+    border-color: var(--line-strong);
+    box-shadow: var(--card-shadow);
+    color: var(--ink);
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--hover);
+        border-color: var(--gray);
+      }
+    }
+
+    &:active {
+      background-color: var(--wash);
+    }
+  }
+
+  /* Ghost button: transparent background */
+  .btn--ghost {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--ink);
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--hover);
         border-color: transparent;
       }
     }
@@ -101,46 +140,53 @@
     }
   }
 
-  /* Outline button: transparent background, 1px line border */
-  .btn--outline,
-  .btn--secondary {
-    background-color: transparent;
-    border-color: var(--line);
-    color: var(--ink);
+  /* Destructive / Danger: soft danger surface + danger text */
+  .btn--negative,
+  .btn--danger {
+    background-color: var(--danger-soft);
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--danger);
 
     @media (hover: hover) {
       &:hover {
-        border-color: var(--ink);
+        background-color: var(--danger-soft);
+        border-color: color-mix(in srgb, var(--danger) 30%, transparent);
       }
     }
 
     &:active {
-      background-color: var(--wash);
+      opacity: 0.85;
+    }
+
+    &:where(:focus-visible) {
+      box-shadow: 0 0 0 1px var(--danger), var(--focus-ring-danger-shadow);
     }
   }
 
-  /* Destructive / Danger: Monochrome - 1px line border, ink text, wash hover. No red! */
-  .btn--negative,
-  .btn--danger {
-    background-color: transparent;
-    border: 1px solid var(--line);
-    color: var(--ink);
+  .btn--danger-solid {
+    background-color: var(--danger);
+    border-color: var(--danger);
+    box-shadow: none;
+    color: var(--danger-ink);
 
     @media (hover: hover) {
       &:hover {
-        border-color: var(--ink);
-        background-color: var(--wash);
+        opacity: 0.9;
+        background-color: var(--danger);
+        border-color: var(--danger);
       }
     }
 
-    &:active {
-      background-color: var(--wash);
+    &:where(:focus-visible) {
+      box-shadow: 0 0 0 1px var(--danger), var(--focus-ring-danger-shadow);
     }
   }
 
   .btn--plain {
     background-color: transparent;
     border: 0;
+    box-shadow: none;
     color: inherit;
     min-height: auto;
     padding: 0;
@@ -148,19 +194,23 @@
 
   /* Sizes */
   .btn--small {
-    font-size: 13px;
+    font-size: 12.5px;
     min-height: 36px;
-    padding: 6px 10px;
+    padding: 6px 11px;
 
     @media (min-width: 768px) {
-      min-height: 32px;
+      min-height: 30px;
     }
   }
 
   .btn--large {
-    font-size: 16px;
-    min-height: 48px;
-    padding: 12px 18px;
+    font-size: 14px;
+    min-height: 44px;
+    padding: 10px 16px;
+
+    @media (min-width: 768px) {
+      min-height: 40px;
+    }
   }
 
   .btn--block {
@@ -168,12 +218,24 @@
     inline-size: 100%;
   }
 
-  /* Square icon button (formerly circle) */
-  .btn--circle,
+  /* Icon buttons */
   .btn--square,
   .btn:where(:has(.for-screen-reader):has(img), :has(.for-screen-reader):has(.icon), :has(.for-screen-reader):has(svg)) {
     aspect-ratio: 1;
-    border-radius: 0;
+    border-radius: var(--radius);
+    padding: 0;
+    width: var(--btn-size);
+    height: var(--btn-size);
+    min-height: var(--btn-size);
+    display: grid;
+    place-items: center;
+
+    > * { grid-area: 1/1; }
+  }
+
+  .btn--circle {
+    aspect-ratio: 1;
+    border-radius: var(--radius-pill);
     padding: 0;
     width: var(--btn-size);
     height: var(--btn-size);
