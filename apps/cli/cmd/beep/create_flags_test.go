@@ -215,3 +215,96 @@ func TestNewCmdCreate_ConflictingFlags(t *testing.T) {
 		t.Fatalf("expected error for conflicting --channel and --channels, got nil")
 	}
 }
+
+func TestNewCmdCreate_MissingTitleErrors(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v1/me" {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(client.MeResponse{})
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer server.Close()
+
+	setupTestWorkspace(t, server.URL, "token", "slug")
+
+	cmd := NewCmdCreate()
+	cmd.SetArgs([]string{})
+	err := cmd.Execute()
+	if err == nil {
+		t.Fatal("expected error when title is omitted, got nil")
+	}
+	if !strings.Contains(err.Error(), "beep title is required") {
+		t.Errorf("expected 'beep title is required' error, got: %v", err)
+	}
+}
+
+func TestNewCmdCreate_DryRunCallsPreviewOnly(t *testing.T) {
+	var previewCalled, createCalled bool
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/api/v1/me":
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(client.MeResponse{})
+		case r.URL.Path == "/api/v1/beep_preview" && r.Method == http.MethodPost:
+			previewCalled = true
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(client.BeepPreview{
+				Title:           "Preview Test",
+				Kind:            "once",
+				ScheduleDisplay: "in 15m",
+				Timezone:        "UTC",
+			})
+		case r.URL.Path == "/api/v1/beeps" && r.Method == http.MethodPost:
+			createCalled = true
+			w.WriteHeader(http.StatusCreated)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	setupTestWorkspace(t, server.URL, "token", "slug")
+
+	cmd := NewCmdCreate()
+	cmd.SetArgs([]string{"Preview Test", "--in", "15m", "--dry-run"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("dry-run failed: %v", err)
+	}
+	if !previewCalled {
+		t.Error("expected preview endpoint to be called")
+	}
+	if createCalled {
+		t.Error("expected create endpoint NOT to be called during --dry-run")
+	}
+}
+
+func TestNewCmdDelete_HasYesFlagAndRequiresID(t *testing.T) {
+	cmd := NewCmdDelete()
+	if cmd.Flags().Lookup("yes") == nil {
+		t.Fatal("expected --yes flag on beep delete")
+	}
+	if cmd.Flags().ShorthandLookup("y") == nil {
+		t.Fatal("expected -y shorthand on beep delete")
+	}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v1/me" {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(client.MeResponse{})
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer server.Close()
+
+	setupTestWorkspace(t, server.URL, "token", "slug")
+
+	cmd.SetArgs([]string{})
+	err := cmd.Execute()
+	if err == nil || !strings.Contains(err.Error(), "beep ID is required") {
+		t.Fatalf("expected 'beep ID is required' error, got: %v", err)
+	}
+}

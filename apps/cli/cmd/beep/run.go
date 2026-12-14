@@ -16,7 +16,7 @@ import (
 // NewCmdRun creates the 'beep run' subcommand.
 func NewCmdRun() *cobra.Command {
 	return &cobra.Command{
-		Use:     "run [id]",
+		Use:     "run <id>",
 		Aliases: []string{"trigger"},
 		Short:   "Immediately trigger a beep",
 		Long:    ui.Bold(ui.Cyan("Run Beep")) + fmt.Sprintf(" - Immediately trigger a beep; for self-hosted agent runner see '%s runner'.", config.BinaryName()),

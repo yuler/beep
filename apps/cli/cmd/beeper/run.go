@@ -16,7 +16,7 @@ import (
 // NewCmdRun creates the 'beeper run' subcommand.
 func NewCmdRun() *cobra.Command {
 	return &cobra.Command{
-		Use:     "run [id]",
+		Use:     "run <id>",
 		Aliases: []string{"trigger"},
 		Short:   "Immediately trigger a monitor beeper run",
 		Args:    cobra.MaximumNArgs(1),

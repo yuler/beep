@@ -17,7 +17,7 @@ import (
 // NewCmdShow creates the 'beep show' subcommand.
 func NewCmdShow() *cobra.Command {
 	return &cobra.Command{
-		Use:     "show [id]",
+		Use:     "show <id>",
 		Aliases: []string{"view", "info"},
 		Short:   "Show details and recent run history of a beep",
 		Args:    cobra.MaximumNArgs(1),

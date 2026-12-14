@@ -76,30 +76,6 @@ func NewCmdPush() *cobra.Command {
 				if len(itemsToPush) == 0 {
 					return fmt.Errorf("no local job matching %q found to push", args[0])
 				}
-			} else if cmdutil.IsInteractive(cmd) {
-				var localItems []ui.JobCompareItem
-				for _, it := range items {
-					if it.LocalJob != nil {
-						localItems = append(localItems, it)
-					}
-				}
-				selectedIDs, err := ui.PromptJobPushSelection(localItems)
-				if err != nil {
-					return err
-				}
-				selectedMap := make(map[string]bool)
-				for _, s := range selectedIDs {
-					selectedMap[strings.ToLower(s)] = true
-				}
-				for _, it := range localItems {
-					key := it.ID
-					if key == "" {
-						key = it.LocalJob.Slug
-					}
-					if selectedMap[strings.ToLower(key)] || selectedMap[strings.ToLower(it.LocalJob.Slug)] || (it.ID != "" && selectedMap[strings.ToLower(it.ID)]) {
-						itemsToPush = append(itemsToPush, it)
-					}
-				}
 			} else {
 				for _, it := range items {
 					if it.LocalJob != nil {

@@ -2,16 +2,13 @@ package beep
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 
 	"beep/internal/client"
-	"beep/internal/cmdutil"
 	"beep/internal/config"
 	"beep/internal/ui"
 
-	"github.com/charmbracelet/huh"
 	"github.com/spf13/cobra"
 )
 
@@ -41,32 +38,12 @@ These commands are also available at the top level, so the extra "beep" can be o
 	return cmd
 }
 
-// ResolveBeepID resolves a beep ID from args, or prompts interactively.
-func ResolveBeepID(ctx context.Context, c *client.Client, cmd *cobra.Command, args []string, action string) (string, error) {
+// ResolveBeepID resolves a required beep ID from positional arguments.
+func ResolveBeepID(_ context.Context, _ *client.Client, _ *cobra.Command, args []string, action string) (string, error) {
 	if len(args) > 0 && strings.TrimSpace(args[0]) != "" {
 		return strings.TrimSpace(args[0]), nil
 	}
-
-	if !cmdutil.IsInteractive(cmd) {
-		return "", fmt.Errorf("beep ID is required (e.g. %s %s <id>)", config.BinaryName(), action)
-	}
-
-	beeps, err := c.ListBeeps(ctx, client.ListBeepsParams{Status: "all"})
-	if err != nil {
-		return "", fmt.Errorf("failed to list beeps: %w", err)
-	}
-	if len(beeps) == 0 {
-		return "", errors.New("no beeps found in this account")
-	}
-
-	options := make([]huh.Option[string], 0, len(beeps))
-	for _, b := range beeps {
-		title := ui.Truncate(b.Title, 30)
-		label := fmt.Sprintf("%-30s (%s - %s)", title, b.ID, b.Status)
-		options = append(options, huh.NewOption(label, b.ID))
-	}
-
-	return ui.PromptSelectResource(fmt.Sprintf("Select beep to %s", action), options)
+	return "", fmt.Errorf("beep ID is required (usage: %s %s <id>)", config.BinaryName(), action)
 }
 
 func FormatBeepStatus(s string) string {

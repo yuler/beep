@@ -2,16 +2,13 @@ package beeper
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 
 	"beep/internal/client"
-	"beep/internal/cmdutil"
 	"beep/internal/config"
 	"beep/internal/ui"
 
-	"github.com/charmbracelet/huh"
 	"github.com/spf13/cobra"
 )
 
@@ -39,32 +36,12 @@ func NewCmdBeeper() *cobra.Command {
 	return cmd
 }
 
-// ResolveBeeperID resolves a beeper ID from args, or prompts interactively.
-func ResolveBeeperID(ctx context.Context, c *client.Client, cmd *cobra.Command, args []string, action string) (string, error) {
+// ResolveBeeperID resolves a required beeper ID from positional arguments.
+func ResolveBeeperID(_ context.Context, _ *client.Client, _ *cobra.Command, args []string, action string) (string, error) {
 	if len(args) > 0 && strings.TrimSpace(args[0]) != "" {
 		return strings.TrimSpace(args[0]), nil
 	}
-
-	if !cmdutil.IsInteractive(cmd) {
-		return "", fmt.Errorf("beeper ID is required (e.g. %s beeper %s <id>)", config.BinaryName(), action)
-	}
-
-	beepers, err := c.ListBeepers(ctx)
-	if err != nil {
-		return "", fmt.Errorf("failed to list beepers: %w", err)
-	}
-	if len(beepers) == 0 {
-		return "", errors.New("no beepers found in this account")
-	}
-
-	options := make([]huh.Option[string], 0, len(beepers))
-	for _, b := range beepers {
-		title := ui.Truncate(b.Title, 30)
-		label := fmt.Sprintf("%-30s (%s - %s)", title, b.ID, b.Status)
-		options = append(options, huh.NewOption(label, b.ID))
-	}
-
-	return ui.PromptSelectResource(fmt.Sprintf("Select beeper to %s", action), options)
+	return "", fmt.Errorf("beeper ID is required (usage: %s beeper %s <id>)", config.BinaryName(), action)
 }
 
 func FormatBeeperStatus(s string) string {

@@ -17,7 +17,7 @@ import (
 // NewCmdRuns creates the 'beeper runs' subcommand.
 func NewCmdRuns() *cobra.Command {
 	return &cobra.Command{
-		Use:     "runs [id]",
+		Use:     "runs <id>",
 		Aliases: []string{"history", "logs"},
 		Short:   "View recent execution runs for a monitor beeper",
 		Args:    cobra.MaximumNArgs(1),

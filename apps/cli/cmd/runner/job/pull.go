@@ -75,30 +75,6 @@ func NewCmdPull() *cobra.Command {
 				if len(itemsToPull) == 0 {
 					return fmt.Errorf("no server job matching %q found to pull", args[0])
 				}
-			} else if cmdutil.IsInteractive(cmd) {
-				var remoteItems []ui.JobCompareItem
-				for _, it := range items {
-					if it.ServerJob != nil {
-						remoteItems = append(remoteItems, it)
-					}
-				}
-				selectedIDs, err := ui.PromptJobPullSelection(remoteItems)
-				if err != nil {
-					return err
-				}
-				selectedMap := make(map[string]bool)
-				for _, s := range selectedIDs {
-					selectedMap[strings.ToLower(s)] = true
-				}
-				for _, it := range remoteItems {
-					key := it.ID
-					if key == "" {
-						key = it.ServerJob.Slug
-					}
-					if selectedMap[strings.ToLower(key)] || selectedMap[strings.ToLower(it.ServerJob.Slug)] || (it.LocalJob != nil && selectedMap[strings.ToLower(it.LocalJob.Slug)]) {
-						itemsToPull = append(itemsToPull, it)
-					}
-				}
 			} else {
 				for _, it := range items {
 					if it.ServerJob != nil {

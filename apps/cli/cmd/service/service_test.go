@@ -14,8 +14,6 @@ import (
 	"beep/internal/daemon"
 	intsvc "beep/internal/service"
 	"beep/internal/supervisor"
-
-	"github.com/charmbracelet/huh"
 )
 
 func TestServiceCommandStructure(t *testing.T) {
@@ -205,83 +203,6 @@ func TestServiceHelpOutput(t *testing.T) {
 	stopOut := stopBuf.String()
 	if !strings.Contains(stopOut, "unregisters") || !strings.Contains(stopOut, "supervisor") {
 		t.Errorf("expected stop help to mention unregistering the supervisor unit, got:\n%s", stopOut)
-	}
-}
-
-func TestServiceRestartInteractive(t *testing.T) {
-	origMgr := supervisor.DefaultManager
-	supervisor.DefaultManager = supervisor.NewUnsupportedManager()
-	t.Cleanup(func() { supervisor.DefaultManager = origMgr })
-
-	tmpDir := t.TempDir()
-	cfg := &config.Config{
-		Workspace:    tmpDir,
-		ChannelToken: "beep_ct_test",
-		RunnerToken:  "beep_rt_test",
-	}
-
-	var calledServices []string
-	origStartFn := intsvc.StartServiceDaemonFn
-	defer func() { intsvc.StartServiceDaemonFn = origStartFn }()
-
-	intsvc.StartServiceDaemonFn = func(service string, rawArgs []string, c *config.Config) error {
-		calledServices = append(calledServices, service)
-		return nil
-	}
-
-	origPromptFn := promptRestartServicesFn
-	defer func() { promptRestartServicesFn = origPromptFn }()
-
-	// Test case 1: Select runner only
-	promptRestartServicesFn = func(options []huh.Option[string], defaultSelected []string) ([]string, error) {
-		return []string{daemon.ServiceRunner}, nil
-	}
-	calledServices = nil
-	err := restartInteractive(cfg, 1*time.Second, true)
-	if err != nil {
-		t.Fatalf("restartInteractive failed: %v", err)
-	}
-	if len(calledServices) != 1 || calledServices[0] != daemon.ServiceRunner {
-		t.Errorf("expected [runner], got %v", calledServices)
-	}
-
-	// Test case 2: Select channel only
-	promptRestartServicesFn = func(options []huh.Option[string], defaultSelected []string) ([]string, error) {
-		return []string{daemon.ServiceChannel}, nil
-	}
-	calledServices = nil
-	err = restartInteractive(cfg, 1*time.Second, true)
-	if err != nil {
-		t.Fatalf("restartInteractive failed: %v", err)
-	}
-	if len(calledServices) != 1 || calledServices[0] != daemon.ServiceChannel {
-		t.Errorf("expected [channel], got %v", calledServices)
-	}
-
-	// Test case 3: Select both
-	promptRestartServicesFn = func(options []huh.Option[string], defaultSelected []string) ([]string, error) {
-		return []string{daemon.ServiceRunner, daemon.ServiceChannel}, nil
-	}
-	calledServices = nil
-	err = restartInteractive(cfg, 1*time.Second, true)
-	if err != nil {
-		t.Fatalf("restartInteractive failed: %v", err)
-	}
-	if len(calledServices) != 2 {
-		t.Errorf("expected 2 services restarted, got %d (%v)", len(calledServices), calledServices)
-	}
-
-	// Test case 4: Deselect all (empty selection)
-	promptRestartServicesFn = func(options []huh.Option[string], defaultSelected []string) ([]string, error) {
-		return []string{}, nil
-	}
-	calledServices = nil
-	err = restartInteractive(cfg, 1*time.Second, true)
-	if err != nil {
-		t.Fatalf("restartInteractive failed: %v", err)
-	}
-	if len(calledServices) != 0 {
-		t.Errorf("expected 0 services restarted, got %v", calledServices)
 	}
 }
 
