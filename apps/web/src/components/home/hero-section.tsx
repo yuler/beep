@@ -21,9 +21,12 @@ export function HeroSection() {
 	const [text, setText] = useState("");
 	const [open, setOpen] = useState(false);
 	const [created, setCreated] = useState(false);
-	const [slug, setSlug] = useState(
-		me?.accounts.length === 1 ? me.accounts[0].slug : "",
-	);
+	const [selectedSlug, setSelectedSlug] = useState("");
+	const accounts = me?.accounts ?? [];
+	const slug =
+		accounts.length === 1
+			? accounts[0].slug
+			: (accounts.find((account) => account.slug === selectedSlug)?.slug ?? "");
 	const samples: string[] = [
 		m.marketing_sample_a(),
 		m.marketing_sample_b(),
@@ -136,18 +139,19 @@ export function HeroSection() {
 						{m.marketing_continue()}
 					</ResponsiveDialogTitle>
 					<ResponsiveDialogBody className="pb-6">
-						{me && me.accounts.length > 1 && (
+						{me && accounts.length === 0 && <p>{m.account_no_accounts()}</p>}
+						{accounts.length > 1 && (
 							<label>
 								{m.marketing_workspace()}{" "}
 								<select
 									className="mb-4 rounded-md border border-line bg-surface p-2"
 									value={slug}
-									onChange={(e) => setSlug(e.target.value)}
+									onChange={(e) => setSelectedSlug(e.target.value)}
 								>
 									<option value="" disabled>
 										—
 									</option>
-									{me.accounts.map((a) => (
+									{accounts.map((a) => (
 										<option key={a.id} value={a.slug}>
 											{a.name}
 										</option>
