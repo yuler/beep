@@ -1,93 +1,69 @@
-import {
-	Activity,
-	BellRing,
-	Clock,
-	Code2,
-	MessageSquareQuote,
-	Users2,
-} from "lucide-react";
-import {
-	Card,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
+import { Clock, Code2, Users } from "lucide-react";
 import { m } from "@/locale/paraglide/messages";
 
-const features = [
-	{
-		id: "feature-nlp",
-		icon: MessageSquareQuote,
-		title: m.marketing_feature_1_title,
-		description: m.marketing_feature_1_description,
-	},
-	{
-		id: "feature-probes",
-		icon: Activity,
-		title: m.marketing_feature_2_title,
-		description: m.marketing_feature_2_description,
-	},
-	{
-		id: "feature-dispatch",
-		icon: BellRing,
-		title: m.marketing_feature_3_title,
-		description: m.marketing_feature_3_description,
-	},
-	{
-		id: "feature-cron",
-		icon: Clock,
-		title: m.marketing_feature_4_title,
-		description: m.marketing_feature_4_description,
-	},
-	{
-		id: "feature-tenancy",
-		icon: Users2,
-		title: m.marketing_feature_5_title,
-		description: m.marketing_feature_5_description,
-	},
-	{
-		id: "feature-api",
-		icon: Code2,
-		title: m.marketing_feature_6_title,
-		description: m.marketing_feature_6_description,
-	},
-] as const;
-
 export function FeaturesSection() {
+	const main = [
+		[
+			"remind",
+			m.marketing_feature_1_title(),
+			m.marketing_feature_1_description(),
+		],
+		[
+			"monitor",
+			m.marketing_feature_2_title(),
+			m.marketing_feature_2_description(),
+		],
+		[
+			"notify",
+			m.marketing_feature_3_title(),
+			m.marketing_feature_3_description(),
+		],
+	];
+	const more = [
+		[Clock, m.marketing_feature_4_title(), m.marketing_feature_4_description()],
+		[Users, m.marketing_feature_5_title(), m.marketing_feature_5_description()],
+		[Code2, m.marketing_feature_6_title(), m.marketing_feature_6_description()],
+	] as const;
 	return (
 		<section
 			id="features"
-			className="border-t border-line bg-ground py-16 md:py-24 text-ink"
+			aria-label={m.marketing_features_title()}
+			className="mx-auto max-w-5xl px-6 py-20 text-ink md:py-28"
 		>
-			<div className="mx-auto max-w-[1080px] px-4 md:px-6 lg:px-8">
-				{/* Section Heading */}
-				<div className="mx-auto max-w-2xl text-center">
-					<h2 className="type-title text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-3xl">
-						{m.marketing_features_title()}
-					</h2>
-					<p className="type-meta mt-3 text-base text-gray">
-						{m.marketing_features_description()}
-					</p>
-				</div>
-
-				{/* Features Grid */}
-				<div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					{features.map(({ id, icon: Icon, title, description }) => (
-						<Card key={id} className="p-5 hover:bg-hover transition-colors">
-							<CardHeader className="p-0">
-								<div className="mb-3 inline-flex size-8 items-center justify-center rounded-lg border border-line bg-wash text-ink">
-									<Icon className="size-4" />
-								</div>
-								<CardTitle className="type-app-title text-base font-semibold text-ink">
-									{title()}
-								</CardTitle>
-								<CardDescription className="type-meta mt-2 text-sm text-gray leading-relaxed">
-									{description()}
-								</CardDescription>
-							</CardHeader>
-						</Card>
-					))}
-				</div>
+			<div className="space-y-20 md:space-y-32">
+				{main.map(([image, title, body], i) => (
+					<article
+						key={image}
+						className="feature-illustration bg-ground grid items-center gap-7 md:grid-cols-2 md:gap-20"
+					>
+						<img
+							loading="lazy"
+							width="960"
+							height="640"
+							alt=""
+							src={`/home/${image}.webp`}
+							className={`mx-auto w-full max-w-sm mix-blend-multiply dark:invert dark:mix-blend-screen ${i === 1 ? "md:order-last" : ""}`}
+						/>
+						<div>
+							<span className="font-mono text-xs text-gray">0{i + 1} / 03</span>
+							<h2 className="my-4 text-3xl font-semibold tracking-tight md:text-4xl">
+								{title}
+							</h2>
+							<p className="max-w-md text-lg leading-relaxed text-gray">
+								{body}
+							</p>
+						</div>
+					</article>
+				))}
+			</div>
+			<div className="mt-20 grid gap-9 border-t border-line pt-12 sm:grid-cols-3">
+				{more.map(([Icon, title, body]) => (
+					<article key={title}>
+						<Icon className="size-5" />
+						<h3 className="mt-4 mb-2 text-lg font-semibold">{title}</h3>
+						<p className="text-gray">{body}</p>
+					</article>
+				))}
 			</div>
 		</section>
 	);

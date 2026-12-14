@@ -17,6 +17,7 @@ import appCss from "../styles.css?url";
 
 const themeBootScript = `(() => {
   var stored = localStorage.getItem("theme");
+  if (!stored && ["/", "/zh", "/zh/"].includes(location.pathname)) stored = "light";
   var sysLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
   var isLight = stored === "light" || (stored === "system" && sysLight);
   var theme = isLight ? "light" : "dark";
