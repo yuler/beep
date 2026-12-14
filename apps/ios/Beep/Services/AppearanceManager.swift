@@ -1,9 +1,17 @@
 import Combine
-import SwiftUI
+import UIKit
 
 enum AppThemeMode: String, CaseIterable, Identifiable {
     case system, light, dark
     var id: String { rawValue }
+
+    var userInterfaceStyle: UIUserInterfaceStyle {
+        switch self {
+        case .system: return .unspecified
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
 }
 
 @MainActor
@@ -14,24 +22,10 @@ final class AppearanceManager: ObservableObject {
         didSet { UserDefaults.standard.set(mode.rawValue, forKey: key) }
     }
 
-    var colorScheme: ColorScheme? {
-        switch mode {
-        case .system: return nil
-        case .light: return .light
-        case .dark: return .dark
-        }
-    }
+    var userInterfaceStyle: UIUserInterfaceStyle { mode.userInterfaceStyle }
 
     init() {
         let raw = UserDefaults.standard.string(forKey: key) ?? AppThemeMode.system.rawValue
         mode = AppThemeMode(rawValue: raw) ?? .system
-    }
-
-    func cycle() {
-        switch mode {
-        case .dark: mode = .light
-        case .light: mode = .system
-        case .system: mode = .dark
-        }
     }
 }

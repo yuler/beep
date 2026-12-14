@@ -9,7 +9,7 @@ struct MeSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 14) {
                     profileCard
                     healthCard
                     CardGroup {
@@ -24,7 +24,7 @@ struct MeSheet: View {
                                     ProgressView().controlSize(.small)
                                 } else {
                                     Image(systemName: "chevron.right")
-                                        .font(.system(size: 12, weight: .semibold))
+                                        .font(.system(size: 13, weight: .semibold))
                                         .foregroundStyle(BeepTheme.graySubtle)
                                 }
                             }
@@ -37,7 +37,7 @@ struct MeSheet: View {
                         } label: {
                             GroupRow(title: L("Settings"), icon: "gearshape") {
                                 Image(systemName: "chevron.right")
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(BeepTheme.graySubtle)
                             }
                         }
@@ -76,33 +76,34 @@ struct MeSheet: View {
                 Text(L("This iPhone will stop receiving notifications and be removed from your channels."))
             }
         }
+        .presentationDragIndicator(.visible)
         .presentationBackground(BeepTheme.sheetBackground)
         .presentationCornerRadius(32)
         .task { await session.refreshNotificationStatus() }
     }
 
     private var profileCard: some View {
-        HStack(spacing: 12) {
-            AvatarView(initial: initial, size: 46)
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: 14) {
+            AvatarView(initial: initial, size: 52)
+            VStack(alignment: .leading, spacing: 3) {
                 Text(session.channel?.email ?? "—")
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(BeepTheme.ink)
                     .lineLimit(1)
                 if let slug = session.channel?.accountSlug {
                     Text(L("Workspace %@", slug))
-                        .font(.system(size: 12))
+                        .font(.system(size: 13))
                         .foregroundStyle(BeepTheme.gray)
                 }
                 Text(L("One device binds one workspace. Log out to switch."))
-                    .font(.system(size: 11))
+                    .font(.system(size: 12))
                     .foregroundStyle(BeepTheme.graySubtle)
                     .padding(.top, 1)
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
         .background(BeepTheme.sheetCard, in: RoundedRectangle(cornerRadius: BeepTheme.cardRadius))
     }
 
@@ -116,16 +117,16 @@ struct MeSheet: View {
         let headerColor = issues.isEmpty ? BeepTheme.success : BeepTheme.warning
         return VStack(spacing: 0) {
             HStack(spacing: 8) {
-                StatusDot(color: headerColor)
+                StatusDot(color: headerColor, size: 7)
                 Text(issues.isEmpty
                      ? L("Delivery is healthy")
                      : L("%d need attention; you may miss notifications", issues.count))
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 14, weight: .medium))
                 Spacer()
             }
             .foregroundStyle(headerColor)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
             .background(headerColor.opacity(0.14))
 
             ForEach(Array(session.healthChecks.enumerated()), id: \.element.id) { index, check in
@@ -133,30 +134,30 @@ struct MeSheet: View {
                     Rectangle()
                         .fill(BeepTheme.line)
                         .frame(height: 1)
-                        .padding(.leading, 28)
+                        .padding(.leading, 32)
                 }
                 HStack(spacing: 8) {
-                    StatusDot(color: check.level.color)
+                    StatusDot(color: check.level.color, size: 7)
                     Text(check.title)
-                        .font(.system(size: 13))
+                        .font(.system(size: 15))
                         .foregroundStyle(BeepTheme.ink)
                     Text(check.detail)
-                        .font(.system(size: 12))
+                        .font(.system(size: 13))
                         .foregroundStyle(BeepTheme.graySubtle)
                         .lineLimit(1)
                     Spacer(minLength: 8)
                     if let fix = check.fix {
                         Button(fix.label) { Task { await session.perform(fix) } }
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(BeepTheme.ink)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 3)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 5)
                             .background(BeepTheme.ink.opacity(0.08), in: Capsule())
                             .buttonStyle(.plain)
                     }
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
             }
         }
         .background(BeepTheme.sheetCard)

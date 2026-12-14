@@ -83,12 +83,12 @@ struct IconSegmented<Value: Hashable>: View {
                     }
                 } label: {
                     Image(systemName: option.systemImage)
-                        .font(.system(size: 13, weight: .medium))
-                        .frame(width: 34, height: 26)
+                        .font(.system(size: 15, weight: .medium))
+                        .frame(width: 42, height: 32)
                         .foregroundStyle(active ? BeepTheme.ink : BeepTheme.gray)
                         .background {
                             if active {
-                                RoundedRectangle(cornerRadius: 7)
+                                RoundedRectangle(cornerRadius: 8)
                                     .fill(BeepTheme.segmentedThumb)
                                     .shadow(color: Color.black.opacity(0.12), radius: 2, y: 1)
                             }
@@ -100,15 +100,15 @@ struct IconSegmented<Value: Hashable>: View {
                 .accessibilityAddTraits(active ? .isSelected : [])
             }
         }
-        .padding(2)
-        .background(BeepTheme.segmentedBackground, in: RoundedRectangle(cornerRadius: 9))
+        .padding(3)
+        .background(BeepTheme.segmentedBackground, in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
 /// Borderless Inset Grouped card container with soft inset dividers between rows.
 struct CardGroup<Content: View>: View {
     var background: Color = BeepTheme.sheetCard
-    var dividerInset: CGFloat = 14
+    var dividerInset: CGFloat = 16
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -137,23 +137,23 @@ struct GroupRow<Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             if let icon {
                 Image(systemName: icon)
-                    .font(.system(size: 15))
+                    .font(.system(size: 17))
                     .foregroundStyle(BeepTheme.gray)
-                    .frame(width: 20)
+                    .frame(width: 22)
             }
             Text(title)
-                .font(.system(size: 14))
+                .font(.system(size: 16))
                 .foregroundStyle(titleColor)
             Spacer(minLength: 8)
             trailing
-                .font(.system(size: 13))
+                .font(.system(size: 15))
                 .foregroundStyle(BeepTheme.gray)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
         .contentShape(Rectangle())
     }
 }
@@ -163,12 +163,12 @@ struct SectionLabel: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 12, weight: .medium))
+            .font(.system(size: 13, weight: .medium))
             .foregroundStyle(BeepTheme.graySubtle)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 8)
-            .padding(.top, 14)
-            .padding(.bottom, 4)
+            .padding(.top, 16)
+            .padding(.bottom, 6)
     }
 }
 
@@ -179,18 +179,18 @@ struct ToastView: View {
     var body: some View {
         HStack(spacing: 12) {
             Text(toast.message)
-                .font(.system(size: 13))
+                .font(.system(size: 14))
                 .lineLimit(1)
             Spacer(minLength: 8)
             if let ids = toast.undoIDs {
                 Button(L("Undo")) { onUndo(ids) }
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
                     .buttonStyle(.plain)
             }
         }
         .foregroundStyle(BeepTheme.ink)
         .padding(.horizontal, 16)
-        .frame(height: 38)
+        .frame(height: 42)
         .glassEffect(.regular, in: .capsule)
         .padding(.horizontal, 24)
     }
