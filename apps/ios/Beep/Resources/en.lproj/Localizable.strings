@@ -53,6 +53,8 @@
 "Delivery failed" = "Delivery failed";
 "No notifications yet" = "No notifications yet";
 "This iPhone is now a notification channel. Send a test notification to verify push delivery." = "This iPhone is now a notification channel. Send a test notification to verify push delivery.";
+"Loading…" = "Loading…";
+"Check your connection and try again." = "Check your connection and try again.";
 "All caught up" = "All caught up";
 "Just now" = "Just now";
 "Yesterday" = "Yesterday";

@@ -4,6 +4,12 @@ import Foundation
 import UIKit
 import UserNotifications
 
+enum InboxLoadState: Equatable, Sendable {
+    case loading
+    case loaded
+    case failed
+}
+
 enum SignOutReason: Equatable {
     /// 401: the channel was deleted, disabled, or its token revoked on the web.
     case removed
@@ -37,6 +43,7 @@ final class AppSession: ObservableObject {
     @Published private(set) var channelToken: String?
     @Published private(set) var channel: ChannelInfo?
     @Published private(set) var deliveries: [DeliveryItem] = []
+    @Published private(set) var inboxLoadState: InboxLoadState = .loading
     @Published private(set) var local: LocalInboxState?
     @Published private(set) var notificationStatus: UNAuthorizationStatus = .notDetermined
     @Published private(set) var timeSensitiveSetting: UNNotificationSetting = .notSupported
@@ -52,15 +59,18 @@ final class AppSession: ObservableObject {
     @Published var signOutReason: SignOutReason?
 
     private let store: TokenStore
+    private let dataStore: LocalDataStore
     private var api: BeepAPIClient
     private var pollTask: Task<Void, Never>?
+    private var inboxRefreshTask: Task<Void, Never>?
     private var webAuthSession: ASWebAuthenticationSession?
     private let webAuthContextProvider = WebAuthPresentationContextProvider()
 
     var isPaired: Bool { channelToken != nil }
 
-    init(store: TokenStore = KeychainStore()) {
+    init(store: TokenStore = KeychainStore(), dataStore: LocalDataStore = LocalDataStore()) {
         self.store = store
+        self.dataStore = dataStore
         self.api = BeepAPIClient(baseURL: AppConfig.apiRoot)
         self.channelToken = store.loadToken()
         if channelToken != nil {
@@ -68,6 +78,9 @@ final class AppSession: ObservableObject {
             let state = LocalInboxStore.load() ?? LocalInboxState(pairedAt: Date())
             LocalInboxStore.save(state)
             local = state
+            channel = dataStore.loadChannel()
+            deliveries = dataStore.loadDeliveries()
+            inboxLoadState = deliveries.isEmpty ? .loading : .loaded
         }
     }
 
@@ -166,7 +179,9 @@ final class AppSession: ObservableObject {
     func refreshMe() async {
         guard let channelToken else { return }
         do {
-            channel = try await api.fetchMe(channelToken: channelToken)
+            let info = try await api.fetchMe(channelToken: channelToken)
+            channel = info
+            dataStore.saveChannel(info)
             serverReachable = true
         } catch {
             if !handleUnauthorized(error) { serverReachable = false }
@@ -174,14 +189,37 @@ final class AppSession: ObservableObject {
     }
 
     func refreshInbox() async {
+        if let existing = inboxRefreshTask {
+            await existing.value
+            return
+        }
+        let task = Task { [weak self] in
+            await self?.performRefreshInbox()
+        }
+        inboxRefreshTask = task
+        await task.value
+        inboxRefreshTask = nil
+    }
+
+    private func performRefreshInbox() async {
         guard let channelToken else { return }
+        if deliveries.isEmpty && inboxLoadState == .failed {
+            inboxLoadState = .loading
+        }
         do {
             let items = try await api.fetchInbox(channelToken: channelToken)
-            deliveries = items
+            let merged = dataStore.upsertDeliveries(items)
+            deliveries = merged
             serverReachable = true
-            updateLocal { $0.prune(keeping: Set(items.map(\.id))) }
+            inboxLoadState = .loaded
+            updateLocal { $0.prune(keeping: Set(merged.map(\.id))) }
         } catch {
-            if !handleUnauthorized(error) { serverReachable = false }
+            if !handleUnauthorized(error) {
+                serverReachable = false
+                if deliveries.isEmpty && inboxLoadState != .loaded {
+                    inboxLoadState = .failed
+                }
+            }
         }
     }
 
@@ -216,11 +254,15 @@ final class AppSession: ObservableObject {
     }
 
     private func clearSession(reason: SignOutReason?) {
+        inboxRefreshTask?.cancel()
+        inboxRefreshTask = nil
         store.deleteToken()
         LocalInboxStore.clear()
+        dataStore.clear()
         channelToken = nil
         channel = nil
         deliveries = []
+        inboxLoadState = .loading
         local = nil
         filter = .all
         toast = nil
@@ -320,6 +362,7 @@ final class AppSession: ObservableObject {
                 let state = LocalInboxState(pairedAt: Date())
                 LocalInboxStore.save(state)
                 local = state
+                inboxLoadState = .loading
                 channelToken = token
                 await bootstrap()
             }
@@ -357,7 +400,7 @@ final class AppSession: ObservableObject {
         #endif
         let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
         do {
-            channel = try await api.registerDeviceToken(
+            let info = try await api.registerDeviceToken(
                 channelToken: channelToken,
                 deviceToken: hex,
                 environment: environment,
@@ -365,6 +408,8 @@ final class AppSession: ObservableObject {
                 systemVersion: UIDevice.current.systemVersion,
                 channelName: UIDevice.current.name
             )
+            channel = info
+            dataStore.saveChannel(info)
             lastPushError = nil
             await refreshMe()
         } catch {

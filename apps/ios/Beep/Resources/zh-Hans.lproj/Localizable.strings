@@ -53,6 +53,8 @@
 "Delivery failed" = "发送失败";
 "No notifications yet" = "还没有收到通知";
 "This iPhone is now a notification channel. Send a test notification to verify push delivery." = "这台 iPhone 已成为通知渠道，发一条测试通知验证推送是否畅通。";
+"Loading…" = "加载中…";
+"Check your connection and try again." = "请检查网络连接后重试。";
 "All caught up" = "没有未读通知";
 "Just now" = "刚刚";
 "Yesterday" = "昨天";
