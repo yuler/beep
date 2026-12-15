@@ -193,7 +193,7 @@ final class AppSession: ObservableObject {
             await existing.value
             return
         }
-        let task = Task { [weak self] in
+        let task = Task<Void, Never> { [weak self] in
             await self?.performRefreshInbox()
         }
         inboxRefreshTask = task
