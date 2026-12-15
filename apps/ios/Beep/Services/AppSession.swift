@@ -63,6 +63,9 @@ final class AppSession: ObservableObject {
     private var api: BeepAPIClient
     private var pollTask: Task<Void, Never>?
     private var inboxRefreshTask: Task<Void, Never>?
+    /// Bumped whenever a new inbox refresh starts or the session is cleared, so a
+    /// refresh that finishes late cannot clear a newer task's reference.
+    private var inboxRefreshID = 0
     private var webAuthSession: ASWebAuthenticationSession?
     private let webAuthContextProvider = WebAuthPresentationContextProvider()
 
@@ -180,12 +183,20 @@ final class AppSession: ObservableObject {
         guard let channelToken else { return }
         do {
             let info = try await api.fetchMe(channelToken: channelToken)
+            guard isCurrentSession(channelToken) else { return }
             channel = info
             dataStore.saveChannel(info)
             serverReachable = true
         } catch {
+            guard isCurrentSession(channelToken) else { return }
             if !handleUnauthorized(error) { serverReachable = false }
         }
+    }
+
+    /// False when the session was cleared or replaced while a request was in flight,
+    /// so a response started for a previous account must be discarded.
+    private func isCurrentSession(_ token: String) -> Bool {
+        !Task.isCancelled && channelToken == token
     }
 
     func refreshInbox() async {
@@ -197,8 +208,12 @@ final class AppSession: ObservableObject {
             await self?.performRefreshInbox()
         }
         inboxRefreshTask = task
+        inboxRefreshID += 1
+        let refreshID = inboxRefreshID
         await task.value
-        inboxRefreshTask = nil
+        if inboxRefreshID == refreshID {
+            inboxRefreshTask = nil
+        }
     }
 
     private func performRefreshInbox() async {
@@ -208,12 +223,14 @@ final class AppSession: ObservableObject {
         }
         do {
             let items = try await api.fetchInbox(channelToken: channelToken)
+            guard isCurrentSession(channelToken) else { return }
             let merged = dataStore.upsertDeliveries(items)
             deliveries = merged
             serverReachable = true
             inboxLoadState = .loaded
             updateLocal { $0.prune(keeping: Set(merged.map(\.id))) }
         } catch {
+            guard isCurrentSession(channelToken) else { return }
             if !handleUnauthorized(error) {
                 serverReachable = false
                 if deliveries.isEmpty && inboxLoadState != .loaded {
@@ -256,6 +273,7 @@ final class AppSession: ObservableObject {
     private func clearSession(reason: SignOutReason?) {
         inboxRefreshTask?.cancel()
         inboxRefreshTask = nil
+        inboxRefreshID += 1
         store.deleteToken()
         LocalInboxStore.clear()
         dataStore.clear()
@@ -408,11 +426,13 @@ final class AppSession: ObservableObject {
                 systemVersion: UIDevice.current.systemVersion,
                 channelName: UIDevice.current.name
             )
+            guard isCurrentSession(channelToken) else { return }
             channel = info
             dataStore.saveChannel(info)
             lastPushError = nil
             await refreshMe()
         } catch {
+            guard isCurrentSession(channelToken) else { return }
             if !handleUnauthorized(error) { lastPushError = error.localizedDescription }
         }
     }
