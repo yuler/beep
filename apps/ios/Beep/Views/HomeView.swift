@@ -23,6 +23,14 @@ struct HomeView: View {
 
     private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
+    private var isInitialLoading: Bool {
+        !isSearching && session.entries.isEmpty && session.inboxLoadState == .loading
+    }
+
+    private var isInitialFailure: Bool {
+        !isSearching && session.entries.isEmpty && session.inboxLoadState == .failed
+    }
+
     var body: some View {
         NavigationStack {
             list
@@ -55,15 +63,20 @@ struct HomeView: View {
 
     private var list: some View {
         List(selection: $selection) {
-            if !isSearching && !selecting, let issue = session.healthIssues.first {
+            if !isSearching && !selecting && !isInitialLoading && !isInitialFailure,
+               let issue = session.healthIssues.first {
                 WarningBar(text: issue.problem) { sheet = .me }
                     .plainRow(top: 8, bottom: 2)
             }
-            if !isSearching && !session.entries.isEmpty {
-                FilterChips()
-                    .plainRow(top: 10, bottom: 4, horizontal: 0)
+            if isInitialLoading {
+                skeletonContent
+            } else {
+                if !isSearching && !session.entries.isEmpty {
+                    FilterChips()
+                        .plainRow(top: 10, bottom: 4, horizontal: 0)
+                }
+                content
             }
-            content
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -71,6 +84,20 @@ struct HomeView: View {
         .refreshable { await session.refreshAll() }
         .animation(.snappy, value: session.entries)
         .animation(.snappy, value: session.filter)
+        .animation(.snappy, value: session.inboxLoadState)
+    }
+
+    @ViewBuilder
+    private var skeletonContent: some View {
+        let rows: [(CGFloat, CGFloat)] = [(136, 210), (168, 178), (118, 224), (152, 164)]
+        SkeletonChipsRow()
+            .plainRow(top: 10, bottom: 4, horizontal: 0)
+        SkeletonSectionHeader()
+            .plainRow(top: 14, bottom: 6)
+        ForEach(Array(rows.enumerated()), id: \.offset) { index, widths in
+            SkeletonEntryRow(titleWidth: widths.0, bodyWidth: widths.1)
+                .cardRow(first: index == 0, last: index == rows.count - 1)
+        }
     }
 
     @ViewBuilder
@@ -164,6 +191,8 @@ struct HomeView: View {
     private var subtitle: String {
         if selecting { return L("Long-press any notification or use ⋯ to select") }
         if case .beep(let id) = session.filter, let group = session.group(id: id) { return GroupMeta.text(group) }
+        if isInitialLoading { return L("Loading…") }
+        if isInitialFailure { return L("Can't reach server") }
         if session.entries.isEmpty { return L("No unread") }
         let unread = session.unreadCount
         return unread > 0 ? L("%d unread", unread) : L("All read")
@@ -203,19 +232,20 @@ struct HomeView: View {
         } else {
             ToolbarItem(placement: .topBarLeading) {
                 Button { sheet = .me } label: {
-                    AvatarView(initial: avatarInitial, size: 38)
+                    Text(avatarInitial)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(BeepTheme.ink)
+                        .frame(minWidth: 22, minHeight: 22)
                         .overlay(alignment: .topTrailing) {
                             if let issue = session.healthIssues.first {
-                                StatusDot(color: issue.level.color, size: 11)
-                                    .overlay(Circle().stroke(BeepTheme.ground, lineWidth: 2))
-                                    .offset(x: 1, y: -1)
+                                StatusDot(color: issue.level.color, size: 9)
+                                    .overlay(Circle().stroke(BeepTheme.ground, lineWidth: 1.5))
+                                    .offset(x: 6, y: -5)
                             }
                         }
                 }
-                .buttonStyle(.plain)
                 .accessibilityLabel(L("Me"))
             }
-            .sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button {
@@ -277,9 +307,13 @@ struct HomeView: View {
             if Inbox.search(session.entries, query: query).isEmpty {
                 ContentUnavailableView.search(text: query)
             }
-        } else if session.entries.isEmpty {
+        } else if isInitialFailure {
+            OfflineInboxCard {
+                Task { await session.refreshAll() }
+            }
+        } else if session.inboxLoadState == .loaded && session.entries.isEmpty {
             EmptyInboxCard()
-        } else if session.filter == .unread, session.unreadCount == 0 {
+        } else if session.filter == .unread, session.unreadCount == 0, !session.entries.isEmpty {
             ContentUnavailableView(L("All caught up"), systemImage: "checkmark.circle")
         }
     }
@@ -326,48 +360,6 @@ private struct TimeSectionHeader: View {
         }
         .padding(.horizontal, 6)
         .selectionDisabled()
-    }
-}
-
-private struct EmptyInboxCard: View {
-    @EnvironmentObject private var session: AppSession
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "bell")
-                .font(.system(size: 22, weight: .regular))
-                .foregroundStyle(BeepTheme.ink)
-                .frame(width: 50, height: 50)
-                .background(BeepTheme.ink.opacity(0.07), in: Circle())
-                .padding(.bottom, 4)
-
-            Text(L("No notifications yet"))
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(BeepTheme.ink)
-
-            Text(L("This iPhone is now a notification channel. Send a test notification to verify push delivery."))
-                .font(.system(size: 15))
-                .foregroundStyle(BeepTheme.gray)
-                .multilineTextAlignment(.center)
-
-            Button {
-                Task { await session.sendTest() }
-            } label: {
-                HStack(spacing: 8) {
-                    if session.isSendingTest {
-                        ProgressView().tint(BeepTheme.inkForeground)
-                    }
-                    Text(L("Send test notification"))
-                }
-            }
-            .buttonStyle(CapsuleButtonStyle(small: true))
-            .disabled(session.isSendingTest)
-            .padding(.top, 10)
-        }
-        .padding(.vertical, 28)
-        .padding(.horizontal, 20)
-        .background(BeepTheme.card, in: RoundedRectangle(cornerRadius: BeepTheme.emptyBoxRadius))
-        .padding(.horizontal, 24)
     }
 }
 

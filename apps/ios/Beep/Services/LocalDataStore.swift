@@ -1,0 +1,180 @@
+import Foundation
+import SwiftData
+
+@Model
+final class StoredDelivery {
+    @Attribute(.unique) var id: String
+    var status: String
+    var createdAt: String?
+    var expiresAt: String?
+    var event: String?
+    var title: String?
+    var body: String?
+    var beepId: String?
+    var url: String?
+
+    init(from item: DeliveryItem) {
+        self.id = item.id
+        self.status = item.status
+        self.createdAt = item.createdAt
+        self.expiresAt = item.expiresAt
+        self.event = item.event
+        self.title = item.title
+        self.body = item.body
+        self.beepId = item.beepId
+        self.url = item.url
+    }
+
+    func update(from item: DeliveryItem) {
+        status = item.status
+        createdAt = item.createdAt
+        expiresAt = item.expiresAt
+        event = item.event
+        title = item.title
+        body = item.body
+        beepId = item.beepId
+        url = item.url
+    }
+
+    var asDeliveryItem: DeliveryItem {
+        DeliveryItem(
+            id: id,
+            status: status,
+            createdAt: createdAt,
+            expiresAt: expiresAt,
+            event: event,
+            title: title,
+            body: body,
+            beepId: beepId,
+            url: url
+        )
+    }
+}
+
+@Model
+final class StoredChannel {
+    @Attribute(.unique) var id: String
+    var name: String
+    var kind: String
+    var status: String
+    var lastSeenAt: String?
+    var createdAt: String?
+    var deviceTokenRegistered: Bool?
+    var apnsEnvironment: String?
+    var accountSlug: String?
+    var email: String?
+
+    init(from info: ChannelInfo) {
+        self.id = info.id
+        self.name = info.name
+        self.kind = info.kind
+        self.status = info.status
+        self.lastSeenAt = info.lastSeenAt
+        self.createdAt = info.createdAt
+        self.deviceTokenRegistered = info.deviceTokenRegistered
+        self.apnsEnvironment = info.apnsEnvironment
+        self.accountSlug = info.accountSlug
+        self.email = info.email
+    }
+
+    func update(from info: ChannelInfo) {
+        name = info.name
+        kind = info.kind
+        status = info.status
+        lastSeenAt = info.lastSeenAt
+        createdAt = info.createdAt
+        deviceTokenRegistered = info.deviceTokenRegistered
+        apnsEnvironment = info.apnsEnvironment
+        accountSlug = info.accountSlug
+        email = info.email
+    }
+
+    var asChannelInfo: ChannelInfo {
+        ChannelInfo(
+            id: id,
+            name: name,
+            kind: kind,
+            status: status,
+            lastSeenAt: lastSeenAt,
+            createdAt: createdAt,
+            deviceTokenRegistered: deviceTokenRegistered,
+            apnsEnvironment: apnsEnvironment,
+            accountSlug: accountSlug,
+            email: email
+        )
+    }
+}
+
+/// SwiftData-backed local archive for inbox deliveries and the paired channel snapshot.
+/// Incoming server fetches upsert into the local store so older notifications stay available
+/// beyond the server's sliding window.
+@MainActor
+final class LocalDataStore {
+    private let container: ModelContainer
+
+    init(inMemory: Bool = false) {
+        let schema = Schema([StoredDelivery.self, StoredChannel.self])
+        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
+        if let container = try? ModelContainer(for: schema, configurations: [config]) {
+            self.container = container
+        } else {
+            let fallback = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            self.container = try! ModelContainer(for: schema, configurations: [fallback])
+        }
+    }
+
+    private var context: ModelContext { container.mainContext }
+
+    func loadDeliveries() -> [DeliveryItem] {
+        let records = (try? context.fetch(FetchDescriptor<StoredDelivery>())) ?? []
+        return records.map(\.asDeliveryItem)
+    }
+
+    /// Merges incoming deliveries into SwiftData (inserting new ones, updating existing ones)
+    /// and returns the full archived list.
+    @discardableResult
+    func upsertDeliveries(_ items: [DeliveryItem]) -> [DeliveryItem] {
+        let existing = (try? context.fetch(FetchDescriptor<StoredDelivery>())) ?? []
+        var byID = Dictionary(uniqueKeysWithValues: existing.map { ($0.id, $0) })
+
+        for item in items {
+            if let record = byID[item.id] {
+                record.update(from: item)
+            } else {
+                let record = StoredDelivery(from: item)
+                context.insert(record)
+                byID[item.id] = record
+            }
+        }
+        try? context.save()
+        return loadDeliveries()
+    }
+
+    func loadChannel() -> ChannelInfo? {
+        let records = (try? context.fetch(FetchDescriptor<StoredChannel>())) ?? []
+        return records.first?.asChannelInfo
+    }
+
+    func saveChannel(_ info: ChannelInfo) {
+        let existing = (try? context.fetch(FetchDescriptor<StoredChannel>())) ?? []
+        var matched = false
+        for record in existing {
+            if record.id == info.id {
+                record.update(from: info)
+                matched = true
+            } else {
+                context.delete(record)
+            }
+        }
+        if !matched {
+            context.insert(StoredChannel(from: info))
+        }
+        try? context.save()
+    }
+
+    func clear() {
+        try? context.delete(model: StoredDelivery.self)
+        try? context.delete(model: StoredChannel.self)
+        try? context.save()
+    }
+}
