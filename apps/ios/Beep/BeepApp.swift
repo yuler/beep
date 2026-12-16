@@ -43,21 +43,41 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        Task { @MainActor in await AppSession.shared.handleForegroundPush() }
-        return [.banner, .list, .sound]
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void
+    ) {
+        handleWillPresent(completionHandler: completionHandler)
     }
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse
-    ) async {
-        let userInfo = response.notification.request.content.userInfo
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping @Sendable () -> Void
+    ) {
+        handleDidReceive(
+            userInfo: response.notification.request.content.userInfo,
+            completionHandler: completionHandler
+        )
+    }
+
+    nonisolated func handleWillPresent(
+        completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void
+    ) {
+        Task { @MainActor in
+            completionHandler([.banner, .list, .sound])
+            await AppSession.shared.handleForegroundPush()
+        }
+    }
+
+    nonisolated func handleDidReceive(
+        userInfo: [AnyHashable: Any],
+        completionHandler: @escaping @Sendable () -> Void
+    ) {
         let deliveryID = NotificationPayloadMapper.deliveryID(from: userInfo)
         let url = NotificationPayloadMapper.openURL(from: userInfo, apiBase: AppConfig.apiBaseURL)
-        await MainActor.run {
+        Task { @MainActor in
             AppSession.shared.handleNotificationOpen(deliveryID: deliveryID, url: url)
+            completionHandler()
         }
     }
 }
