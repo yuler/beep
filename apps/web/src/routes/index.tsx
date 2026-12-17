@@ -4,8 +4,6 @@ import {
 	FaqSection,
 	FeaturesSection,
 	HeroSection,
-	StorySection,
-	TestimonialsSection,
 } from "@/components/home";
 import { SiteLayout } from "@/components/layout";
 
@@ -16,9 +14,7 @@ function Home() {
 		<SiteLayout header="bar">
 			<main className="flex-1">
 				<HeroSection />
-				<StorySection />
 				<FeaturesSection />
-				<TestimonialsSection />
 				<FaqSection />
 				<CtaSection />
 			</main>

@@ -2,6 +2,7 @@ import {
 	type FormEvent,
 	useCallback,
 	useEffect,
+	useEffectEvent,
 	useRef,
 	useState,
 } from "react";
@@ -48,18 +49,22 @@ function resolvedChannels(
 	return defaultChannels.length > 0 ? defaultChannels : ["email"];
 }
 
+const emailChannels: NotificationChannel[] = ["email"];
+
 export function useBeepCreateForm({
 	slug,
-	defaultChannels = ["email"],
+	initialPrompt,
+	defaultChannels = emailChannels,
 	onCreated,
 	resetOnSuccess = false,
 }: {
 	slug: string;
+	initialPrompt?: string;
 	defaultChannels?: NotificationChannel[];
 	onCreated: () => Promise<void> | void;
 	resetOnSuccess?: boolean;
 }) {
-	const [prompt, setPrompt] = useState("");
+	const [prompt, setPrompt] = useState(initialPrompt ?? "");
 	const [kind, setKind] = useState<"once" | "recurring">("once");
 	const [sendNow, setSendNow] = useState(true);
 	const [title, setTitle] = useState("");
@@ -105,6 +110,15 @@ export function useBeepCreateForm({
 	useEffect(() => {
 		setChannels(resolvedChannels(defaultChannels));
 	}, [defaultChannels]);
+
+	const proposeInitial = useEffectEvent(handlePropose);
+	const started = useRef(false);
+	useEffect(() => {
+		if (initialPrompt && !started.current) {
+			started.current = true;
+			void proposeInitial();
+		}
+	}, [initialPrompt]);
 
 	async function handlePropose() {
 		if (!prompt.trim()) return;
