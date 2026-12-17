@@ -34,16 +34,21 @@ done < <(
   {
     for html in "$PROTOTYPES_DIR"/*/index.html; do
       [[ -f "$html" ]] || continue
-      basename "$(dirname "$html")"
+      dir="$(basename "$(dirname "$html")")"
+      [[ "$dir" == _* ]] && continue
+      printf '%s\n' "$dir"
     done
     for html in "$PROTOTYPES_DIR"/*.html; do
       [[ -f "$html" ]] || continue
-      basename "$html"
+      file="$(basename "$html")"
+      [[ "$file" == _* ]] && continue
+      printf '%s\n' "$file"
     done
     for html in "$PROTOTYPES_DIR"/*/*.html; do
       [[ -f "$html" ]] || continue
       [[ "$(basename "$html")" == "index.html" ]] && continue
       dir="$(basename "$(dirname "$html")")"
+      [[ "$dir" == _* ]] && continue
       file="$(basename "$html")"
       printf '%s/%s\n' "$dir" "$file"
     done
