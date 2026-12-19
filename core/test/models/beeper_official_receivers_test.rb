@@ -86,22 +86,106 @@ class BeeperOfficialReceiversTest < ActiveSupport::TestCase
   end
 
   test "SiteUptime receiver reports error on Timeout::Error" do
+    attempts = 0
     receiver = BeeperApp::Receivers::SiteUptime.new(config: {
       "target_url" => "https://example.com/health",
       "timeout_ms" => 1000
     })
 
     receiver.define_singleton_method(:fetch_with_redirects) do |*, **|
+      attempts += 1
       raise Timeout::Error, "execution expired"
     end
 
-    with_monotonic_clock([ 50.0, 51.5 ]) do # 1500ms elapsed
-      result = receiver.call
-      assert result.error?
-      assert_match(/timed out/, result.title)
-      assert_match(/threshold: 1000ms/, result.message)
-      assert_equal 1500, result.metrics["latency_ms"]
+    receiver.define_singleton_method(:elapsed_ms_since) { |_| 1500 }
+
+    result = receiver.call
+    assert_equal 2, attempts
+    assert result.error?
+    assert_match(/timed out/, result.title)
+    assert_match(/threshold: 1000ms/, result.message)
+    assert_equal 1500, result.metrics["latency_ms"]
+  end
+
+  test "SiteUptime receiver retries once on timeout and succeeds when retry succeeds" do
+    attempts = 0
+    fake_response = Net::HTTPSuccess.new("1.1", "200", "OK")
+    receiver = BeeperApp::Receivers::SiteUptime.new(config: {
+      "target_url" => "https://example.com/health",
+      "expected_status" => 200,
+      "timeout_ms" => 1000
+    })
+
+    receiver.define_singleton_method(:fetch_with_redirects) do |*, **|
+      attempts += 1
+      raise Timeout::Error, "execution expired" if attempts == 1
+
+      [ fake_response, URI("https://example.com/health") ]
     end
+
+    result = receiver.call
+    assert_equal 2, attempts
+    assert result.ok?
+    assert_equal 200, result.metrics["status"]
+    assert_operator result.metrics["latency_ms"], :>=, 0
+    assert_operator result.metrics["latency_ms"], :<, 1000
+  end
+
+  test "SiteUptime receiver retries once on transient connection error and succeeds" do
+    attempts = 0
+    fake_response = Net::HTTPSuccess.new("1.1", "200", "OK")
+    receiver = BeeperApp::Receivers::SiteUptime.new(config: {
+      "target_url" => "https://example.com/health",
+      "expected_status" => 200
+    })
+
+    receiver.define_singleton_method(:fetch_with_redirects) do |*, **|
+      attempts += 1
+      raise Errno::ECONNRESET, "Connection reset by peer" if attempts == 1
+
+      [ fake_response, URI("https://example.com/health") ]
+    end
+
+    result = receiver.call
+    assert_equal 2, attempts
+    assert result.ok?
+    assert_equal 200, result.metrics["status"]
+  end
+
+  test "SiteUptime receiver does not retry on unexpected HTTP status" do
+    attempts = 0
+    fake_response = Net::HTTPInternalServerError.new("1.1", "500", "Internal Server Error")
+    receiver = BeeperApp::Receivers::SiteUptime.new(config: {
+      "target_url" => "https://example.com/health",
+      "expected_status" => 200
+    })
+
+    receiver.define_singleton_method(:fetch_with_redirects) do |*, **|
+      attempts += 1
+      [ fake_response, URI("https://example.com/health") ]
+    end
+
+    result = receiver.call
+    assert_equal 1, attempts
+    assert result.alerting?
+    assert_equal 500, result.metrics["status"]
+  end
+
+  test "SiteUptime receiver does not retry on SSRF blocked address" do
+    attempts = 0
+    receiver = BeeperApp::Receivers::SiteUptime.new(config: {
+      "target_url" => "http://127.0.0.1:3000"
+    })
+
+    receiver.define_singleton_method(:fetch_with_redirects) do |*, **|
+      attempts += 1
+      raise SsrfProtection::BlockedAddressError, "Blocked"
+    end
+
+    result = receiver.call
+    assert_equal 1, attempts
+    assert result.error?
+    assert_match(/Blocked target address/, result.title)
   end
 
   test "SiteUptime blocks private / local IP addresses via SSRF protection" do
