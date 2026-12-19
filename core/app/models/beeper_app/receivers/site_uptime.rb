@@ -1,5 +1,8 @@
 class BeeperApp::Receivers::SiteUptime < BeeperApp::Receivers::Base
+  class RedirectError < StandardError; end
+
   MAX_REDIRECTS = 3
+  MAX_RETRIES = 1
   DEFAULT_TIMEOUT_MS = 5000
 
   def call
@@ -25,11 +28,22 @@ class BeeperApp::Receivers::SiteUptime < BeeperApp::Receivers::Base
       )
     end
 
-    start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    response, final_uri = Timeout.timeout(timeout_seconds) do
-      fetch_with_redirects(uri, timeout: timeout_seconds, redirects_remaining: MAX_REDIRECTS)
+    retries = 0
+    begin
+      start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      response, final_uri = Timeout.timeout(timeout_seconds) do
+        fetch_with_redirects(uri, timeout: timeout_seconds, redirects_remaining: MAX_REDIRECTS)
+      end
+      elapsed_ms = elapsed_ms_since(start_time)
+    rescue SsrfProtection::BlockedAddressError, RedirectError
+      raise
+    rescue StandardError
+      if retries < MAX_RETRIES
+        retries += 1
+        retry
+      end
+      raise
     end
-    elapsed_ms = elapsed_ms_since(start_time)
 
     status_code = response.code.to_i
     metrics = {
@@ -97,7 +111,7 @@ class BeeperApp::Receivers::SiteUptime < BeeperApp::Receivers::Base
 
     def fetch_with_redirects(uri, timeout:, redirects_remaining:)
       if redirects_remaining < 0
-        raise StandardError, "Too many HTTP redirects (exceeded limit of #{MAX_REDIRECTS})"
+        raise RedirectError, "Too many HTTP redirects (exceeded limit of #{MAX_REDIRECTS})"
       end
 
       resolved_ip = SsrfProtection.resolve_public_ip(uri.host)
@@ -132,7 +146,7 @@ class BeeperApp::Receivers::SiteUptime < BeeperApp::Receivers::Base
       if response.is_a?(Net::HTTPRedirection) && response["location"].present?
         new_uri = URI.join(uri.to_s, response["location"])
         unless new_uri.is_a?(URI::HTTP) || new_uri.is_a?(URI::HTTPS)
-          raise StandardError, "Redirect destination must be HTTP/HTTPS"
+          raise RedirectError, "Redirect destination must be HTTP/HTTPS"
         end
         fetch_with_redirects(new_uri, timeout: timeout, redirects_remaining: redirects_remaining - 1)
       else
