@@ -1,6 +1,5 @@
 class BeeperApp::Receivers::SiteUptime < BeeperApp::Receivers::Base
   MAX_REDIRECTS = 3
-  MAX_BODY_BYTES = 8.kilobytes
   DEFAULT_TIMEOUT_MS = 5000
 
   def call
@@ -120,12 +119,13 @@ class BeeperApp::Receivers::SiteUptime < BeeperApp::Receivers::Base
       request["Host"] = uri.host
       request["User-Agent"] = "Beep-Signal-Uptime/1.0"
       request["Accept-Encoding"] = "identity"
+      request["Connection"] = "close"
 
-      response = http.request(request) do |res|
-        bytes_read = 0
-        res.read_body do |chunk|
-          bytes_read += chunk.bytesize
-          break if bytes_read >= MAX_BODY_BYTES
+      # Stop immediately once headers arrive so Net::HTTP closes the socket
+      # cleanly instead of draining large or chunked response bodies.
+      response = catch(:headers_received) do
+        http.request(request) do |res|
+          throw :headers_received, res
         end
       end
 
