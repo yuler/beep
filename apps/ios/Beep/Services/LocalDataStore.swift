@@ -10,6 +10,7 @@ final class StoredDelivery {
     var event: String?
     var title: String?
     var body: String?
+    var bodyMarkdown: String?
     var beepId: String?
     var url: String?
 
@@ -21,6 +22,7 @@ final class StoredDelivery {
         self.event = item.event
         self.title = item.title
         self.body = item.body
+        self.bodyMarkdown = item.bodyMarkdown
         self.beepId = item.beepId
         self.url = item.url
     }
@@ -32,6 +34,7 @@ final class StoredDelivery {
         event = item.event
         title = item.title
         body = item.body
+        bodyMarkdown = item.bodyMarkdown
         beepId = item.beepId
         url = item.url
     }
@@ -45,6 +48,7 @@ final class StoredDelivery {
             event: event,
             title: title,
             body: body,
+            bodyMarkdown: bodyMarkdown,
             beepId: beepId,
             url: url
         )

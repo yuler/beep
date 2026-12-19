@@ -15,6 +15,13 @@ enum SignOutReason: Equatable {
     case removed
 }
 
+struct DetailTarget: Identifiable, Hashable, Sendable {
+    let id: String
+    /// Temporary entry synthesized from APNs payload so cold-start taps show DetailSheet
+    /// immediately while the inbox refresh fetches the full server delivery.
+    var fallbackEntry: InboxEntry? = nil
+}
+
 struct Toast: Identifiable, Equatable {
     let id = UUID()
     let message: String
@@ -53,6 +60,7 @@ final class AppSession: ObservableObject {
     @Published private(set) var isBusy = false
     @Published private(set) var isSendingTest = false
     @Published var filter: InboxFilter = .all
+    @Published var activeDetail: DetailTarget?
     @Published var toast: Toast?
     @Published var errorMessage: String?
     @Published var lastPushError: String?
@@ -283,6 +291,7 @@ final class AppSession: ObservableObject {
         inboxLoadState = .loading
         local = nil
         filter = .all
+        activeDetail = nil
         toast = nil
         lastPushError = nil
         serverReachable = true
@@ -437,10 +446,22 @@ final class AppSession: ObservableObject {
         }
     }
 
-    /// Lock-screen tap: mark the delivery read and open its url.
-    func handleNotificationOpen(deliveryID: String?, url: URL?) {
+    /// Notification tap: mark read, open DetailSheet in-app (using APNs payload as immediate
+    /// fallback if not yet cached), and refresh inbox in the background to hydrate full details.
+    func handleNotificationOpen(deliveryID: String?, fallbackItem: DeliveryItem? = nil) {
+        guard let targetID = deliveryID ?? fallbackItem?.id else { return }
         if let deliveryID { markRead([deliveryID]) }
-        if let url { UIApplication.shared.open(url) }
+        let fallbackEntry = fallbackItem.map {
+            InboxEntry(
+                item: $0,
+                groupID: $0.beepId ?? Inbox.testGroupID,
+                isUnread: false
+            )
+        }
+        activeDetail = DetailTarget(id: targetID, fallbackEntry: fallbackEntry)
+        if isPaired {
+            Task { await refreshInbox() }
+        }
     }
 
     func handleForegroundPush() async {

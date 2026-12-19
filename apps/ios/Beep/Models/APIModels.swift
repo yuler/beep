@@ -79,11 +79,37 @@ struct DeliveryItem: Decodable, Identifiable, Hashable, Sendable {
     let event: String?
     let title: String?
     let body: String?
+    let bodyMarkdown: String?
     let beepId: String?
     let url: String?
 
+    init(
+        id: String,
+        status: String,
+        createdAt: String?,
+        expiresAt: String?,
+        event: String?,
+        title: String?,
+        body: String?,
+        bodyMarkdown: String? = nil,
+        beepId: String?,
+        url: String?
+    ) {
+        self.id = id
+        self.status = status
+        self.createdAt = createdAt
+        self.expiresAt = expiresAt
+        self.event = event
+        self.title = title
+        self.body = body
+        self.bodyMarkdown = bodyMarkdown
+        self.beepId = beepId
+        self.url = url
+    }
+
     enum CodingKeys: String, CodingKey {
         case id, status, event, title, body, url
+        case bodyMarkdown = "body_markdown"
         case createdAt = "created_at"
         case expiresAt = "expires_at"
         case beepId = "beep_id"
@@ -137,10 +163,49 @@ enum NotificationPayloadMapper {
         return (data?["delivery_id"] as? String) ?? (userInfo["delivery_id"] as? String)
     }
 
-    static func openURL(from userInfo: [AnyHashable: Any], apiBase: URL) -> URL? {
+    static func beepID(from userInfo: [AnyHashable: Any]) -> String? {
         let data = userInfo["data"] as? [String: Any]
-        let raw = (data?["url"] as? String) ?? (userInfo["url"] as? String)
-        return resolve(raw, apiBase: apiBase)
+        return (data?["beep_id"] as? String) ?? (userInfo["beep_id"] as? String)
+    }
+
+    static func event(from userInfo: [AnyHashable: Any]) -> String? {
+        let data = userInfo["data"] as? [String: Any]
+        return (data?["event"] as? String) ?? (userInfo["event"] as? String)
+    }
+
+    static func rawURL(from userInfo: [AnyHashable: Any]) -> String? {
+        let data = userInfo["data"] as? [String: Any]
+        return (data?["url"] as? String) ?? (userInfo["url"] as? String)
+    }
+
+    static func openURL(from userInfo: [AnyHashable: Any], apiBase: URL) -> URL? {
+        resolve(rawURL(from: userInfo), apiBase: apiBase)
+    }
+
+    /// Builds a temporary DeliveryItem from an APNs payload so tapping a notification
+    /// can open DetailSheet immediately before the inbox refresh completes.
+    static func fallbackItem(from userInfo: [AnyHashable: Any]) -> DeliveryItem? {
+        let deliveryID = deliveryID(from: userInfo)
+        let titleText = title(from: userInfo)
+        let bodyText = body(from: userInfo)
+        let rawURL = rawURL(from: userInfo)
+
+        guard deliveryID != nil || !bodyText.isEmpty || rawURL != nil || userInfo["aps"] != nil else {
+            return nil
+        }
+
+        return DeliveryItem(
+            id: deliveryID ?? UUID().uuidString,
+            status: "succeeded",
+            createdAt: nil,
+            expiresAt: nil,
+            event: event(from: userInfo),
+            title: titleText,
+            body: bodyText.isEmpty ? nil : bodyText,
+            bodyMarkdown: nil,
+            beepId: beepID(from: userInfo),
+            url: rawURL
+        )
     }
 
     static func resolve(_ raw: String?, apiBase: URL) -> URL? {

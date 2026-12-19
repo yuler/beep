@@ -14,6 +14,7 @@ class Channel::Handlers::Ios < Channel::Handlers::Base
         "beep_id" => beep.id,
         "title" => beep.title,
         "body" => beep.body_text,
+        "body_markdown" => beep.body,
         "scheduled_for" => (run&.scheduled_for || Time.current).iso8601,
         "expires_at" => expires.iso8601,
         "metadata" => beep.metadata || {},
