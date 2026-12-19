@@ -115,6 +115,70 @@ class BeeperOfficialReceiversTest < ActiveSupport::TestCase
     assert_match(/Blocked target address/, result.title)
   end
 
+  test "SiteUptime receiver handles large chunked responses without Net::HTTPBadResponse" do
+    chunk_body = "s" * 20_480
+    chunk_hex = chunk_body.bytesize.to_s(16)
+    http_response =
+      "HTTP/1.1 200 OK\r\n" \
+      "Content-Type: text/html; charset=utf-8\r\n" \
+      "Transfer-Encoding: chunked\r\n" \
+      "Connection: close\r\n\r\n" \
+      "#{chunk_hex}\r\n#{chunk_body}\r\n0\r\n\r\n"
+
+    handler = ->(_request_line, client) { client.write(http_response) }
+
+    with_tcp_http_server(expected_requests: 1, handler: handler) do |port|
+      with_resolved_ip("127.0.0.1") do
+        result = BeeperApp::Receivers::SiteUptime.call(config: {
+          "target_url" => "http://chunked.example.test:#{port}/",
+          "expected_status" => 200,
+          "timeout_ms" => 3000
+        })
+
+        assert result.ok?, "expected ok signal, got: #{result.status} - #{result.title}: #{result.message}"
+        assert_equal 200, result.metrics["status"]
+        assert_match(/operational/, result.title)
+      end
+    end
+  end
+
+  test "SiteUptime receiver follows redirects cleanly with chunked responses" do
+    chunk_body = "r" * 20_480
+    chunk_hex = chunk_body.bytesize.to_s(16)
+
+    handler = ->(request_line, client) do
+      if request_line.start_with?("GET /old ")
+        client.write(
+          "HTTP/1.1 302 Found\r\n" \
+          "Location: /new\r\n" \
+          "Transfer-Encoding: chunked\r\n" \
+          "Connection: close\r\n\r\n" \
+          "9\r\nredirect!\r\n0\r\n\r\n"
+        )
+      else
+        client.write(
+          "HTTP/1.1 200 OK\r\n" \
+          "Transfer-Encoding: chunked\r\n" \
+          "Connection: close\r\n\r\n" \
+          "#{chunk_hex}\r\n#{chunk_body}\r\n0\r\n\r\n"
+        )
+      end
+    end
+
+    with_tcp_http_server(expected_requests: 2, handler: handler) do |port|
+      with_resolved_ip("127.0.0.1") do
+        result = BeeperApp::Receivers::SiteUptime.call(config: {
+          "target_url" => "http://redirect.example.test:#{port}/old",
+          "expected_status" => 200,
+          "timeout_ms" => 3000
+        })
+
+        assert result.ok?, "expected ok signal, got: #{result.status} - #{result.title}: #{result.message}"
+        assert_equal 200, result.metrics["status"]
+      end
+    end
+  end
+
   test "SslExpiry receiver reports ok when days remaining >= threshold" do
     fake_cert = Struct.new(:not_after).new(30.days.from_now)
     receiver = BeeperApp::Receivers::SslExpiry.new(config: {
@@ -271,5 +335,39 @@ class BeeperOfficialReceiversTest < ActiveSupport::TestCase
     yield
   ensure
     Process.define_singleton_method(:clock_gettime, orig_clock)
+  end
+
+  def with_resolved_ip(ip)
+    orig_resolve = SsrfProtection.method(:resolve_public_ip)
+    SsrfProtection.define_singleton_method(:resolve_public_ip) { |_hostname| ip }
+    yield
+  ensure
+    SsrfProtection.define_singleton_method(:resolve_public_ip, orig_resolve)
+  end
+
+  def with_tcp_http_server(expected_requests:, handler:)
+    server = TCPServer.new("127.0.0.1", 0)
+    port = server.addr[1]
+    thread = Thread.new do
+      expected_requests.times do
+        client = server.accept
+        begin
+          request_line = client.gets
+          while (line = client.gets) && line != "\r\n"
+            # drain request headers
+          end
+          handler.call(request_line.to_s, client)
+        rescue Errno::EPIPE, Errno::ECONNRESET
+          # Expected when client closes immediately after reading response headers
+        ensure
+          client.close unless client.closed?
+        end
+      end
+    end
+
+    yield port
+  ensure
+    server&.close unless server&.closed?
+    thread&.join(2)
   end
 end
