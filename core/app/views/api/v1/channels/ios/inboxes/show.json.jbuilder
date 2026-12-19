@@ -6,6 +6,7 @@ json.deliveries @deliveries do |delivery|
   json.event delivery.payload["event"]
   json.title delivery.payload["title"]
   json.body delivery.payload["body"]
+  json.body_markdown delivery.payload["body_markdown"]
   json.beep_id delivery.payload["beep_id"]
   json.url delivery.payload["url"]
   json.payload delivery.payload

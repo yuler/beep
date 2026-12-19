@@ -9,16 +9,11 @@ struct HomeView: View {
     @State private var query = ""
     @State private var selecting = false
     @State private var selection = Set<String>()
-    @State private var detailID: DetailID?
     @State private var sheet: HomeSheet?
 
     private enum HomeSheet: String, Identifiable {
         case me, settings
         var id: String { rawValue }
-    }
-
-    struct DetailID: Identifiable, Hashable {
-        let id: String
     }
 
     private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -44,13 +39,19 @@ struct HomeView: View {
                 .overlay(alignment: .top) { toast }
                 .overlay { emptyState }
         }
-        .sheet(item: $detailID) { detail in
-            DetailSheet(deliveryID: detail.id)
+        .sheet(item: $session.activeDetail) { target in
+            DetailSheet(target: target)
         }
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .me: MeSheet()
             case .settings: SettingsSheet()
+            }
+        }
+        .onChange(of: session.activeDetail) { _, target in
+            if target != nil {
+                if sheet != nil { sheet = nil }
+                if selecting { endSelecting() }
             }
         }
         .onChange(of: session.groups.map(\.id)) { _, ids in
@@ -143,7 +144,7 @@ struct HomeView: View {
             )
             .contentShape(Rectangle())
             .modifier(RowGestures(enabled: !selecting) {
-                detailID = DetailID(id: entry.id)
+                session.activeDetail = DetailTarget(id: entry.id)
             } onLongPress: {
                 selection = [entry.id]
                 selecting = true

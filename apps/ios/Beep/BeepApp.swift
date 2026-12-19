@@ -74,9 +74,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         completionHandler: @escaping @Sendable () -> Void
     ) {
         let deliveryID = NotificationPayloadMapper.deliveryID(from: userInfo)
-        let url = NotificationPayloadMapper.openURL(from: userInfo, apiBase: AppConfig.apiBaseURL)
+        let fallbackItem = NotificationPayloadMapper.fallbackItem(from: userInfo)
         Task { @MainActor in
-            AppSession.shared.handleNotificationOpen(deliveryID: deliveryID, url: url)
+            AppSession.shared.handleNotificationOpen(deliveryID: deliveryID, fallbackItem: fallbackItem)
             completionHandler()
         }
     }

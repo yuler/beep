@@ -5,7 +5,13 @@ class Api::V1::Channels::Ios::InboxesControllerTest < ActionDispatch::Integratio
     @user = users(:john)
     @channel = @user.account.channels.create!(user: @user, kind: :ios, name: "iPhone")
     @channel.deliveries.create!(
-      payload: { "event" => "channel.test", "title" => "Beep", "body" => "hi", "url" => "/x" },
+      payload: {
+        "event" => "channel.test",
+        "title" => "Beep",
+        "body" => "Check docs",
+        "body_markdown" => "Check [docs](https://example.com)",
+        "url" => "/x"
+      },
       status: "succeeded"
     )
   end
@@ -20,5 +26,7 @@ class Api::V1::Channels::Ios::InboxesControllerTest < ActionDispatch::Integratio
     assert_equal 1, deliveries.length
     assert_equal "channel.test", deliveries.first["event"]
     assert_equal "Beep", deliveries.first["title"]
+    assert_equal "Check docs", deliveries.first["body"]
+    assert_equal "Check [docs](https://example.com)", deliveries.first["body_markdown"]
   end
 end

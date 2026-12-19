@@ -71,6 +71,29 @@ class Channel::IosTest < ActiveSupport::TestCase
     assert_equal "disabled", channel.reload.status
   end
 
+  test "deliver_beep preserves body_markdown in payload while sending plaintext to APNs" do
+    token = "e" * 64
+    channel = Channel::Handlers::Ios.upsert_for!(@user, device_token: token, name: "iPhone")
+    beep = Beep.create!(
+      account: @account,
+      kind: :once,
+      title: "Release ready",
+      body: "See **notes** at [changelog](https://example.com/releases)",
+      run_at: 1.hour.from_now
+    )
+
+    pushed = nil
+    stub_apns_push!(->(**kwargs) { pushed = kwargs; ApnsClient::Response.new(ok?: true, status: "200", body: {}, apns_id: "y") }) do
+      result = Channel::Handlers::Ios.deliver_beep(channel, beep)
+      assert_equal "sent", result["status"]
+    end
+
+    assert_equal "See notes at changelog", pushed[:body]
+    delivery = channel.deliveries.order(:created_at).last
+    assert_equal "See notes at changelog", delivery.payload["body"]
+    assert_equal "See **notes** at [changelog](https://example.com/releases)", delivery.payload["body_markdown"]
+  end
+
   private
     def stub_apns_push!(callable)
       singleton = ApnsClient.singleton_class

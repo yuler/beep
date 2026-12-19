@@ -90,6 +90,13 @@ struct InboxEntry: Identifiable, Hashable, Sendable {
         return raw.isEmpty ? nil : raw
     }
 
+    /// Rich detail body: raw Markdown when available, falling back to plaintext body.
+    var detailBody: String? {
+        let markdown = item.bodyMarkdown?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !markdown.isEmpty { return markdown }
+        return displayBody
+    }
+
     /// Fallback single text representation (body if present, otherwise title).
     var text: String {
         displayBody ?? displayTitle

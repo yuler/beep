@@ -3,9 +3,13 @@ import SwiftUI
 struct DetailSheet: View {
     @EnvironmentObject private var session: AppSession
     @Environment(\.dismiss) private var dismiss
-    let deliveryID: String
+    let target: DetailTarget
 
-    private var entry: InboxEntry? { session.entries.first { $0.id == deliveryID } }
+    @State private var safariURL: IdentifiableURL?
+
+    private var entry: InboxEntry? {
+        session.entries.first { $0.id == target.id } ?? target.fallbackEntry
+    }
 
     var body: some View {
         Group {
@@ -19,7 +23,19 @@ struct DetailSheet: View {
         .presentationDragIndicator(.visible)
         .presentationBackground(BeepTheme.sheetBackground)
         .presentationCornerRadius(32)
-        .onAppear { session.markRead([deliveryID]) }
+        .onAppear { session.markRead([target.id]) }
+        .sheet(item: $safariURL) { item in
+            SafariView(url: item.url)
+                .ignoresSafeArea()
+        }
+    }
+
+    private func open(_ url: URL) {
+        if url.isWebURL {
+            safariURL = IdentifiableURL(url: url)
+        } else {
+            UIApplication.shared.open(url)
+        }
     }
 
     private func content(_ entry: InboxEntry) -> some View {
@@ -58,31 +74,31 @@ struct DetailSheet: View {
                     .foregroundStyle(BeepTheme.graySubtle)
                     .padding(.top, 4)
 
-                    if let body = entry.displayBody {
-                        Text(body)
-                            .font(.system(size: 15))
-                            .lineSpacing(4)
-                            .foregroundStyle(BeepTheme.ink)
-                            .textSelection(.enabled)
+                    if let body = entry.detailBody {
+                        MarkdownBodyView(source: body, onOpenURL: open)
                             .padding(.top, 14)
                     }
 
                     if let link {
-                        HStack(spacing: 12) {
-                            Text(L("Link"))
-                                .foregroundStyle(BeepTheme.gray)
-                            Spacer(minLength: 8)
-                            Text(link.absoluteString)
-                                .font(.system(size: 13, design: .monospaced))
-                                .foregroundStyle(BeepTheme.ink)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                                .textSelection(.enabled)
+                        Button {
+                            open(link)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Text(L("Link"))
+                                    .foregroundStyle(BeepTheme.gray)
+                                Spacer(minLength: 8)
+                                Text(link.absoluteString)
+                                    .font(.system(size: 13, design: .monospaced))
+                                    .foregroundStyle(BeepTheme.ink)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                            }
+                            .font(.system(size: 13))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .background(BeepTheme.sheetCard, in: RoundedRectangle(cornerRadius: BeepTheme.noticeRadius))
                         }
-                        .font(.system(size: 13))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 12)
-                        .background(BeepTheme.sheetCard, in: RoundedRectangle(cornerRadius: BeepTheme.noticeRadius))
+                        .buttonStyle(.plain)
                         .padding(.top, 16)
                     }
                 }
@@ -93,7 +109,7 @@ struct DetailSheet: View {
             VStack(spacing: 10) {
                 if let link {
                     Button {
-                        UIApplication.shared.open(link)
+                        open(link)
                     } label: {
                         Text(L("Open %@", link.host() ?? L("link")))
                     }

@@ -45,6 +45,47 @@ final class NotificationPayloadTests: XCTestCase {
     }
 
     @MainActor
+    func testNotificationOpenSetsActiveDetailWithFallbackEntry() {
+        final class InMemoryTokenStore: TokenStore {
+            var token: String?
+            func loadToken() -> String? { token }
+            @discardableResult func saveToken(_ token: String) -> Bool { self.token = token; return true }
+            func deleteToken() { token = nil }
+        }
+
+        let store = InMemoryTokenStore()
+        let dataStore = LocalDataStore(inMemory: true)
+        let session = AppSession(store: store, dataStore: dataStore)
+
+        let userInfo: [AnyHashable: Any] = [
+            "aps": [
+                "alert": [
+                    "title": "Deploy finished",
+                    "body": "Check https://beep.yuler.cc/releases",
+                ],
+            ],
+            "data": [
+                "event": "beep.fired",
+                "delivery_id": "del_123",
+                "beep_id": "beep_456",
+                "url": "/john/beeps/456",
+            ],
+        ]
+
+        let fallback = NotificationPayloadMapper.fallbackItem(from: userInfo)
+        XCTAssertEqual(fallback?.id, "del_123")
+        XCTAssertEqual(fallback?.beepId, "beep_456")
+        XCTAssertEqual(fallback?.title, "Deploy finished")
+        XCTAssertEqual(fallback?.body, "Check https://beep.yuler.cc/releases")
+        XCTAssertEqual(fallback?.url, "/john/beeps/456")
+
+        session.handleNotificationOpen(deliveryID: "del_123", fallbackItem: fallback)
+        XCTAssertEqual(session.activeDetail?.id, "del_123")
+        XCTAssertEqual(session.activeDetail?.fallbackEntry?.displayTitle, "Deploy finished")
+        XCTAssertEqual(session.activeDetail?.fallbackEntry?.groupID, "beep_456")
+    }
+
+    @MainActor
     func testWillPresentCompletesOnMainThreadFromBackground() {
         let delegate = AppDelegate()
         let done = expectation(description: "willPresent completionHandler runs on main thread")
