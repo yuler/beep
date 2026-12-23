@@ -266,13 +266,22 @@ final class AppSession: ObservableObject {
         }
     }
 
-    /// Log out: unregister the channel on the server, then forget it locally.
-    func logOut() async {
-        if let channelToken {
-            isBusy = true
-            try? await api.disconnect(channelToken: channelToken)
-            isBusy = false
+    func disconnect() async -> Bool {
+        guard let token = channelToken, !isBusy else { return false }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            try await api.disconnect(channelToken: token)
+        } catch {
+            guard isCurrentSession(token) else { return false }
+            return handleUnauthorized(error)
         }
+        guard isCurrentSession(token) else { return false }
+        forgetDevice()
+        return true
+    }
+
+    func forgetDevice() {
         clearSession(reason: nil)
     }
 
@@ -287,6 +296,10 @@ final class AppSession: ObservableObject {
         inboxRefreshTask?.cancel()
         inboxRefreshTask = nil
         inboxRefreshID += 1
+        let center = UNUserNotificationCenter.current()
+        center.removeAllDeliveredNotifications()
+        center.removeAllPendingNotificationRequests()
+        errorMessage = nil
         store.deleteToken()
         LocalInboxStore.clear()
         dataStore.clear()
@@ -459,8 +472,18 @@ final class AppSession: ObservableObject {
 
     /// Notification tap: mark read, open DetailSheet in-app (using APNs payload as immediate
     /// fallback if not yet cached), and refresh inbox in the background to hydrate full details.
-    func handleNotificationOpen(deliveryID: String?, fallbackItem: DeliveryItem? = nil) {
-        guard let targetID = deliveryID ?? fallbackItem?.id else { return }
+    func handleNotificationOpen(deliveryID: String?, channelID: String?, fallbackItem: DeliveryItem? = nil) {
+        guard let token = channelToken, let targetID = deliveryID else { return }
+        guard let channelID, let channel else {
+            // Resolve unidentified notifications against the authenticated inbox only.
+            Task {
+                await refreshInbox()
+                guard isCurrentSession(token), entries.contains(where: { $0.id == targetID }) else { return }
+                activeDetail = DetailTarget(id: targetID)
+            }
+            return
+        }
+        guard channelID == channel.id, local?.deletedIDs.contains(targetID) != true else { return }
         if let deliveryID { markRead([deliveryID]) }
         let fallbackEntry = fallbackItem.map {
             InboxEntry(

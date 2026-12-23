@@ -115,3 +115,11 @@
 "Connected" = "已连接";
 "Refresh failed" = "刷新失败";
 "Could not save the pairing. Please try again." = "无法保存配对信息，请重试。";
+"Unpair" = "解除配对";
+"Unpair?" = "确认解除配对？";
+"Could not unpair" = "无法解除配对";
+"Clear this device only" = "仅清除本机数据";
+"If you clear only this device, the server may continue sending notifications." = "仅清除本机数据后，服务器仍可能向此设备推送通知。";
+"This removes the channel and its history from this device and server. Update reminders targeting its ID after pairing again." = "通道及其在本机和服务器上的通知历史将被删除。重新配对后，请更新指定发送给旧通道 ID 的提醒。";
+"Unpair to change the server." = "解除配对后可更换服务器。";
+"One device binds one workspace. Unpair to switch." = "一台设备绑定一个工作区。解除配对后可切换。";

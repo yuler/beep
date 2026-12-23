@@ -81,7 +81,7 @@ struct SettingsContent: View {
                             .font(.system(size: 14, design: .monospaced))
                     }
                 }
-                Text(L("Log out to change the server."))
+                Text(L("Unpair to change the server."))
                     .font(.system(size: 13))
                     .foregroundStyle(BeepTheme.graySubtle)
                     .padding(.horizontal, 8)

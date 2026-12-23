@@ -73,10 +73,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         userInfo: [AnyHashable: Any],
         completionHandler: @escaping @Sendable () -> Void
     ) {
+        let channelID = (userInfo["data"] as? [String: Any])?["channel_id"] as? String
         let deliveryID = NotificationPayloadMapper.deliveryID(from: userInfo)
         let fallbackItem = NotificationPayloadMapper.fallbackItem(from: userInfo)
         Task { @MainActor in
-            AppSession.shared.handleNotificationOpen(deliveryID: deliveryID, fallbackItem: fallbackItem)
+            AppSession.shared.handleNotificationOpen(deliveryID: deliveryID, channelID: channelID, fallbackItem: fallbackItem)
             completionHandler()
         }
     }

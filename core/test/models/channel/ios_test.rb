@@ -89,6 +89,7 @@ class Channel::IosTest < ActiveSupport::TestCase
     end
 
     assert_equal "See notes at changelog", pushed[:body]
+    assert_equal channel.id, pushed.dig(:data, "channel_id")
     delivery = channel.deliveries.order(:created_at).last
     assert_equal "See notes at changelog", delivery.payload["body"]
     assert_equal "See **notes** at [changelog](https://example.com/releases)", delivery.payload["body_markdown"]
