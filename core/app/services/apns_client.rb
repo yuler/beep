@@ -5,6 +5,9 @@
 class ApnsClient
   class Error < StandardError; end
   class BadDeviceToken < Error; end
+  class Rejected < Error; end
+  class Transient < Rejected; end
+  class Unknown < Error; end
   class ConfigurationError < Error; end
 
   Response = Struct.new(:ok?, :status, :body, :apns_id, keyword_init: true)
@@ -28,7 +31,6 @@ class ApnsClient
     raise ConfigurationError, "APNs is not configured" unless configured?
     raise ArgumentError, "device_token is required" if device_token.blank?
 
-    connection = build_connection
     notification = Apnotic::Notification.new(device_token)
     notification.topic = topic
     notification.alert = { "title" => title.to_s, "body" => body.to_s }
@@ -36,10 +38,11 @@ class ApnsClient
     notification.mutable_content = false
     notification.custom_payload = { "data" => data } if data.present?
 
-    response = connection.push(notification)
-    connection.close
+    fit_payload!(notification)
+    connection = build_connection
+    response = connection.push(notification, timeout: 15)
 
-    raise Error, "APNs returned no response" if response.nil?
+    raise Unknown, "APNs returned no response" if response.nil?
 
     result = Response.new(
       ok?: response.ok?,
@@ -53,6 +56,10 @@ class ApnsClient
     end
 
     result
+  rescue Timeout::Error, IOError, SystemCallError => error
+    raise Unknown, error.message
+  ensure
+    connection&.close
   end
 
   def configured?
@@ -60,6 +67,20 @@ class ApnsClient
   end
 
   private
+    # Apnotic serializes the complete payload, including escaped characters.
+    def fit_payload!(notification)
+      return if notification.body.bytesize <= 4096
+
+      characters = notification.alert["body"].grapheme_clusters
+      overflow = (0..characters.size).bsearch do |count|
+        notification.alert["body"] = characters.first(count).join + "…"
+        notification.body.bytesize > 4096
+      end
+      raise Rejected, "APNs metadata exceeds 4096 bytes" if overflow == 0
+
+      notification.alert["body"] = characters.first(overflow - 1).join + "…"
+    end
+
     def build_connection
       options = {
         auth_method: :token,
