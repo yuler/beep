@@ -69,7 +69,7 @@ extension AppSession {
         }
     }
 
-    private func pollOnce(deviceCode: String) async {
+    func pollOnce(deviceCode: String) async {
         guard pairing?.deviceCode == deviceCode, pollingCode == nil else { return }
         pollingCode = deviceCode
         defer { pollingCode = nil }
