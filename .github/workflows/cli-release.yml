@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.sha }}
           fetch-depth: 0
@@ -108,7 +108,7 @@ jobs:
           GORELEASER_CURRENT_TAG: v${{ steps.version.outputs.app_version }}
 
       - name: Upload CLI artifacts
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ (inputs.snapshot == true || inputs.snapshot == 'true') && 'beep-cli-snapshot' || 'cli-binaries' }}
           # Upload packaged archives only — dist/ also contains unpacked binary
