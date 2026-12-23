@@ -27,4 +27,17 @@ final class PairingModelsTests: XCTestCase {
         XCTAssertEqual(decoded.error, "authorization_pending")
         XCTAssertNil(decoded.accessToken)
     }
+
+    func testPollDecodesTerminalErrorsAndBacksOff() throws {
+        for code in ["access_denied", "expired_token", "invalid_grant", "slow_down"] {
+            let data = try JSONSerialization.data(withJSONObject: ["error": code])
+            let result = try PairingService.decode(data, status: code == "slow_down" ? 429 : 400)
+            XCTAssertEqual(result.error, code)
+        }
+        var service = PairingService()
+        service.slowDown()
+        XCTAssertEqual(service.delay, 10)
+        service.start(interval: 5)
+        XCTAssertEqual(service.delay, 5)
+    }
 }

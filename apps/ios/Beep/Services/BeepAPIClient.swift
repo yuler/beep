@@ -40,7 +40,8 @@ struct BeepAPIClient: Sendable {
             "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
             "device_code": deviceCode,
         ])
-        return try await send(request)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        return try PairingService.decode(data, status: (response as? HTTPURLResponse)?.statusCode ?? -1)
     }
 
     func registerDeviceToken(
@@ -48,16 +49,14 @@ struct BeepAPIClient: Sendable {
         deviceToken: String,
         environment: String,
         appVersion: String,
-        systemVersion: String,
-        channelName: String?
+        systemVersion: String
     ) async throws -> ChannelInfo {
-        var body: [String: String] = [
+        let body: [String: String] = [
             "device_token": deviceToken,
             "apns_environment": environment,
             "app_version": appVersion,
             "system_version": systemVersion,
         ]
-        if let channelName { body["channel_name"] = channelName }
         var request = try makeRequest(path: "channels/ios/device_token", method: "POST", authToken: channelToken)
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         let envelope: ChannelEnvelope = try await send(request)
@@ -125,12 +124,6 @@ struct BeepAPIClient: Sendable {
         }
         guard (200..<300).contains(http.statusCode) else {
             let body = String(data: data, encoding: .utf8)
-            // Device-flow pending is expected on token poll.
-            if http.statusCode == 400,
-               let token = try? JSONDecoder().decode(TokenPollResponse.self, from: data),
-               token.error == "authorization_pending" || token.error == "slow_down" {
-                return (data, http)
-            }
             throw BeepAPIError.http(http.statusCode, body)
         }
         return (data, http)
