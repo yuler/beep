@@ -46,6 +46,7 @@ final class MarkdownBodyParserTests: XCTestCase {
     func testDecodesBodyMarkdownAndFallsBackToPlaintext() throws {
         let json = """
         {
+          "has_more": false, "after": "watermark",
           "deliveries": [
             {
               "id": "d1",

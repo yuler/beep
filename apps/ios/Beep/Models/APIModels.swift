@@ -69,6 +69,14 @@ struct ChannelEnvelope: Decodable, Sendable {
 
 struct InboxResponse: Decodable, Sendable {
     let deliveries: [DeliveryItem]
+    let before: String?
+    let after: String?
+    let hasMore: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case deliveries, before, after
+        case hasMore = "has_more"
+    }
 }
 
 struct DeliveryItem: Decodable, Identifiable, Hashable, Sendable {

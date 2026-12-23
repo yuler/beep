@@ -1,6 +1,9 @@
+json.has_more @has_more
+json.before @before
+json.after @after
 json.deliveries @deliveries do |delivery|
   json.id delivery.id
-  json.status delivery.status
+  json.status delivery.payload["error"] == "result_unknown" ? "unknown" : delivery.status
   json.created_at delivery.created_at
   json.expires_at delivery.expires_at
   json.event delivery.payload["event"]

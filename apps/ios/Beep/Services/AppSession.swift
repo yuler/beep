@@ -73,10 +73,7 @@ final class AppSession: ObservableObject {
     private var polling = PairingService()
     private var pollingCode: String?
     private var pollTask: Task<Void, Never>?
-    private var inboxRefreshTask: Task<Void, Never>?
-    /// Bumped whenever a new inbox refresh starts or the session is cleared, so a
-    /// refresh that finishes late cannot clear a newer task's reference.
-    private var inboxRefreshID = 0
+    private let sync = InboxSync()
     private var webAuthSession: ASWebAuthenticationSession?
     private let webAuthContextProvider = WebAuthPresentationContextProvider()
 
@@ -87,6 +84,10 @@ final class AppSession: ObservableObject {
         self.dataStore = dataStore
         self.api = BeepAPIClient(baseURL: AppConfig.apiRoot)
         self.channelToken = store.loadToken()
+        sync.watch { [weak self] in
+            guard let self, isPaired, !inboxReachable || !profileReachable else { return }
+            await refreshAll()
+        }
         if channelToken != nil {
             // Installs paired before local state existed start with everything read.
             let state = LocalInboxStore.load() ?? LocalInboxState(pairedAt: Date())
@@ -210,21 +211,8 @@ final class AppSession: ObservableObject {
         !Task.isCancelled && channelToken == token
     }
 
-    func refreshInbox() async {
-        if let existing = inboxRefreshTask {
-            await existing.value
-            return
-        }
-        let task = Task<Void, Never> { [weak self] in
-            await self?.performRefreshInbox()
-        }
-        inboxRefreshTask = task
-        inboxRefreshID += 1
-        let refreshID = inboxRefreshID
-        await task.value
-        if inboxRefreshID == refreshID {
-            inboxRefreshTask = nil
-        }
+    func refreshInbox(force: Bool = false) async {
+        await sync.run(force: force) { [weak self] in await self?.performRefreshInbox() }
     }
 
     private func performRefreshInbox() async {
@@ -233,13 +221,18 @@ final class AppSession: ObservableObject {
             inboxLoadState = .loading
         }
         do {
-            let items = try await api.fetchInbox(channelToken: channelToken)
-            guard isCurrentSession(channelToken) else { return }
-            let merged = dataStore.upsertDeliveries(items)
-            deliveries = merged
-            inboxReachable = true
-            inboxLoadState = .loaded
-            updateLocal { $0.prune(keeping: Set(merged.map(\.id))) }
+            var cursor = try dataStore.loadCursor()
+            while isCurrentSession(channelToken) {
+                let page = try await api.fetchInbox(channelToken: channelToken, cursor: cursor)
+                guard isCurrentSession(channelToken) else { return }
+                let more = try cursor.advance(page)
+                try dataStore.commit(page.deliveries, cursor: cursor)
+                if !page.deliveries.isEmpty { deliveries = dataStore.loadDeliveries() }
+                inboxReachable = true
+                inboxLoadState = .loaded
+                syncBadge()
+                if !more { break }
+            }
         } catch {
             guard isCurrentSession(channelToken) else { return }
             if !handleUnauthorized(error) {
@@ -259,7 +252,7 @@ final class AppSession: ObservableObject {
             try await api.sendTest(channelToken: channelToken)
             guard isCurrentSession(channelToken) else { return }
             showToast(L("Test accepted by APNs"))
-            await refreshInbox()
+            await refreshInbox(force: true)
         } catch {
             guard isCurrentSession(channelToken) else { return }
             if !handleUnauthorized(error) { errorMessage = error.localizedDescription }
@@ -293,9 +286,7 @@ final class AppSession: ObservableObject {
     }
 
     private func clearSession(reason: SignOutReason?) {
-        inboxRefreshTask?.cancel()
-        inboxRefreshTask = nil
-        inboxRefreshID += 1
+        sync.cancel()
         let center = UNUserNotificationCenter.current()
         center.removeAllDeliveredNotifications()
         center.removeAllPendingNotificationRequests()
@@ -477,7 +468,7 @@ final class AppSession: ObservableObject {
         guard let channelID, let channel else {
             // Resolve unidentified notifications against the authenticated inbox only.
             Task {
-                await refreshInbox()
+                await refreshInbox(force: true)
                 guard isCurrentSession(token), entries.contains(where: { $0.id == targetID }) else { return }
                 activeDetail = DetailTarget(id: targetID)
             }
@@ -494,12 +485,12 @@ final class AppSession: ObservableObject {
         }
         activeDetail = DetailTarget(id: targetID, fallbackEntry: fallbackEntry)
         if isPaired {
-            Task { await refreshInbox() }
+            Task { await refreshInbox(force: true) }
         }
     }
 
     func handleForegroundPush() async {
-        await refreshInbox()
+        await refreshInbox(force: true)
     }
 
     func perform(_ fix: HealthFix) async {
