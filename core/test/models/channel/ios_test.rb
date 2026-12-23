@@ -126,6 +126,26 @@ class Channel::IosTest < ActiveSupport::TestCase
     assert_equal "result_unknown", channels.last.deliveries.sole.payload["error"]
   end
 
+  test "mute archives messages, skips APNs for one device and expires without replay" do
+    first, second = %w[a b].map { |letter| Channel.upsert_ios_for!(@user, device_token: letter * 64) }
+    beep = Beep.create!(account: @account, kind: :once, title: "Alert", run_at: 1.hour.from_now)
+    Channel::IosMutes.new(first).set(beep.id, 1.hour.from_now.iso8601)
+    calls = []
+    stub_apns_push!(lambda { |**args|
+      calls << args[:device_token]
+      ApnsClient::Response.new(ok?: true)
+    }) do
+      assert_equal "muted", first.deliver_beep(beep)["status"]
+      assert_equal "sent", second.deliver_beep(beep)["status"]
+      travel 2.hours do
+        assert_equal "sent", first.deliver_beep(beep)["status"]
+      end
+    end
+    assert_equal [ second.device_token, first.device_token ], calls
+    assert_equal 1, first.deliveries.muted.count
+    assert_equal 1, first.deliveries.succeeded.count
+  end
+
   private
     def stub_apns_push!(callable)
       singleton = ApnsClient.singleton_class

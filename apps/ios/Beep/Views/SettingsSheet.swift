@@ -77,6 +77,17 @@ struct SettingsContent: View {
                     .buttonStyle(.plain)
                 }
 
+                if !session.mutes.isEmpty {
+                    SectionLabel(text: L("Muted sources"))
+                    CardGroup {
+                        ForEach(session.mutes.keys.sorted(), id: \.self) { id in
+                            GroupRow(title: session.group(id: id)?.name ?? id) {
+                                MuteMenu(source: id)
+                            }
+                        }
+                    }
+                }
+
                 SectionLabel(text: L("Local history"))
                 CardGroup {
                     GroupRow(title: L("Keep messages")) {

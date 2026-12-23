@@ -101,6 +101,7 @@ Rails.application.routes.draw do
           end
         end
         namespace :ios do
+          resources :mutes, only: %i[ index update destroy ]
           resource :inbox, only: %i[ show ]
           resource :connection, only: %i[ destroy ]
           resource :me, only: %i[ show ], controller: "mes"

@@ -66,6 +66,9 @@ final class AppSession: ObservableObject {
         set { inbox.filter = newValue }
     }
     @Published private(set) var indexing = false
+    @Published var mutes: [String: String] = [:]
+    @Published var updatingMute = false
+    var muteRevision = 0
     @Published var reminderTarget: DeliveryItem?
     @Published var activeDetail: DetailTarget?
     @Published var toast: Toast? { didSet { if toast?.undoIDs == nil { undoItems = [] } } }
@@ -206,7 +209,7 @@ final class AppSession: ObservableObject {
     }
 
     private func syncBadge() {
-        let count = isPaired ? unreadCount : 0
+        let count = isPaired ? inbox.badgeCount : 0
         Task {
             try? await UNUserNotificationCenter.current().setBadgeCount(count)
         }
@@ -236,14 +239,16 @@ final class AppSession: ObservableObject {
     }
 
     func refreshAll() async {
+        async let muteRefresh: Void = refreshMutes()
         if local == nil {
             await refreshMe()
             if local != nil { await refreshInbox() }
+            await muteRefresh
             return
         }
         async let me: Void = refreshMe()
         async let inbox: Void = refreshInbox()
-        _ = await (me, inbox)
+        _ = await (me, inbox, muteRefresh)
     }
 
     func refreshMe() async {
@@ -381,6 +386,9 @@ final class AppSession: ObservableObject {
         inboxLoadState = .loading
         local = nil
         filter = .all
+        muteRevision += 1
+        mutes = [:]
+        updatingMute = false
         reminderTarget = nil
         activeDetail = nil
         toast = nil

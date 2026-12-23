@@ -146,3 +146,9 @@
 "In 1 hour" = "1 小时后";
 "Tomorrow at 9 AM" = "明天上午 9 点";
 "Reminder scheduled" = "已设置提醒";
+"Muted sources" = "已静音的来源";
+"Unmute" = "取消静音";
+"Mute source" = "静音此来源";
+"For 1 hour" = "静音 1 小时";
+"For 8 hours" = "静音 8 小时";
+"Until tomorrow" = "静音到明天";

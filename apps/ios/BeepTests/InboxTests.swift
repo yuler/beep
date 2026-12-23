@@ -122,4 +122,19 @@ final class InboxTests: XCTestCase {
         XCTAssertEqual(store.unreadCount, 3)
         XCTAssertEqual(store.matchedUnread, 0)
     }
+
+    @MainActor
+    func testMutedHistoryRemainsUnreadWithoutBadgeEvenAfterUnmute() throws {
+        let store = InboxStore()
+        let json = #"{"id":"old","status":"muted","created_at":"2026-12-23T00:00:00Z"}"#
+        let muted = try JSONDecoder().decode(DeliveryItem.self, from: Data(json.utf8))
+        let new = makeDelivery(id: "new", title: "After unmute", body: nil, createdAt: Date())
+        let state = LocalInboxState(pairedAt: .distantPast)
+        store.rebuild([muted], state: state)
+        XCTAssertEqual(store.unreadCount, 1)
+        XCTAssertEqual(store.badgeCount, 0)
+        store.rebuild([muted, new], state: state)
+        XCTAssertEqual(store.unreadCount, 2)
+        XCTAssertEqual(store.badgeCount, 1)
+    }
 }

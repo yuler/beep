@@ -53,6 +53,10 @@ class Channel::Handlers::Ios < Channel::Handlers::Base
       channel = delivery.channel
       return "expired" unless channel.active? && delivery.claim!
       payload = delivery.payload
+      if !test && Channel::IosMutes.new(channel).muted?(payload)
+        delivery.update!(status: :muted)
+        return "muted"
+      end
       result = send_apns!(
         channel, title: payload["title"], body: payload["body"].presence || payload["title"],
         data: payload.slice("event", "beep_id", "source_id", "url").merge("delivery_id" => delivery.id, "channel_id" => channel.id)

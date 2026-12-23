@@ -3,7 +3,7 @@ class PruneChannelDeliveriesJob < ApplicationJob
 
   def perform
     Channel::Delivery.expire_stale!
-    Channel::Delivery.where(status: %w[ succeeded failed expired ])
+    Channel::Delivery.where(status: %w[ succeeded failed expired muted ])
       .where("updated_at < ?", RETENTION_PERIOD.ago)
       .delete_all
   end
