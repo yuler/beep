@@ -66,6 +66,7 @@ final class AppSession: ObservableObject {
         set { inbox.filter = newValue }
     }
     @Published private(set) var indexing = false
+    @Published var reminderTarget: DeliveryItem?
     @Published var activeDetail: DetailTarget?
     @Published var toast: Toast? { didSet { if toast?.undoIDs == nil { undoItems = [] } } }
     @Published var errorMessage: String?
@@ -188,7 +189,12 @@ final class AppSession: ObservableObject {
         change(&state)
         do {
             try dataStore.persist(state, ids: ids, purge: purge)
-            if purge { deliveries.removeAll { ids.contains($0.id) } }
+            if purge {
+                deliveries.removeAll { ids.contains($0.id) }
+                UNUserNotificationCenter.current().removePendingNotificationRequests(
+                    withIdentifiers: ids.map(ReminderDelay.identifier))
+                if let target = reminderTarget, ids.contains(target.id) { reminderTarget = nil }
+            }
             local = state
             inbox.rebuild(deliveries, state: state)
             syncBadge()
@@ -375,6 +381,7 @@ final class AppSession: ObservableObject {
         inboxLoadState = .loading
         local = nil
         filter = .all
+        reminderTarget = nil
         activeDetail = nil
         toast = nil
         lastPushError = nil

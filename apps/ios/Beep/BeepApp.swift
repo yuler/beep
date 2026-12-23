@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        NotificationActions.register()
         return true
     }
 
@@ -56,6 +57,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     ) {
         handleDidReceive(
             userInfo: response.notification.request.content.userInfo,
+            action: response.actionIdentifier,
             completionHandler: completionHandler
         )
     }
@@ -71,13 +73,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     nonisolated func handleDidReceive(
         userInfo: [AnyHashable: Any],
+        action: String = UNNotificationDefaultActionIdentifier,
         completionHandler: @escaping @Sendable () -> Void
     ) {
         let channelID = (userInfo["data"] as? [String: Any])?["channel_id"] as? String
         let deliveryID = NotificationPayloadMapper.deliveryID(from: userInfo)
         let fallbackItem = NotificationPayloadMapper.fallbackItem(from: userInfo)
         Task { @MainActor in
-            AppSession.shared.handleNotificationOpen(deliveryID: deliveryID, channelID: channelID, fallbackItem: fallbackItem)
+            AppSession.shared.handleAction(action, channelID: channelID, deliveryID: deliveryID, item: fallbackItem)
             completionHandler()
         }
     }

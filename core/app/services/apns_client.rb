@@ -35,6 +35,8 @@ class ApnsClient
     notification.topic = topic
     notification.alert = { "title" => title.to_s, "body" => body.to_s }
     notification.sound = "default"
+    notification.category = "beep.delivery"
+    notification.thread_id = data["source_id"] || data["beep_id"]
     notification.mutable_content = false
     notification.custom_payload = { "data" => data } if data.present?
 
