@@ -23,10 +23,13 @@ class Channel::Handlers::Ios < Channel::Handlers::Base
       }
 
       delivery = channel.with_lock do
-        (run && channel.deliveries.find_by(beep_run: run)) ||
-          channel.deliveries.create!(beep_run: run, payload: payload, expires_at: expires)
+        existing = channel.deliveries.find_by(beep_run: run) if run
+        next existing if existing
+
+        initial = Channel::IosMutes.new(channel).muted?(payload) ? :muted : :pending
+        channel.deliveries.create!(beep_run: run, payload: payload, expires_at: expires, status: initial)
       end
-      status = delivery.previously_new_record? ? dispatch(delivery) : delivery.status
+      status = delivery.previously_new_record? && delivery.pending? ? dispatch(delivery) : delivery.status
       status = "unknown" if delivery.payload["error"] == "result_unknown"
       status = { "succeeded" => "sent", "pending" => "queued", "claimed" => "queued", "failed" => "error" }.fetch(status, status)
       { "channel_id" => channel.id, "channel_name" => channel.name, "delivery_id" => delivery.id, "status" => status }

@@ -15,7 +15,11 @@ final class InboxStore {
     private(set) var matches: [InboxEntry] = []
     private(set) var limit = pageSize
     var query = "" { didSet { reset() } }
-    var filter: InboxFilter = .all { didSet { beepID = nil; reset() } }
+    var filter: InboxFilter = .all {
+        didSet {
+            if beepID != nil { beepID = nil } else { reset() }
+        }
+    }
     var beepID: String? { didSet { reset() } }
     var matchedUnread: Int { matches.count(where: { $0.isUnread }) }
 
@@ -49,7 +53,12 @@ final class InboxStore {
         unreadCount = entries.count(where: { $0.isUnread })
         groups = Inbox.groups(entries, testGroupName: L("Test notifications"))
         groupsByID = Dictionary(uniqueKeysWithValues: groups.map { ($0.id, $0) })
-        search()
+        if let beepID, case .beep(let id) = filter,
+           groupsByID[id]?.entries.contains(where: { $0.item.beepId == beepID }) != true {
+            self.beepID = nil
+        } else {
+            search()
+        }
     }
 }
 

@@ -208,9 +208,13 @@ final class AppSession: ObservableObject {
         }
     }
 
+    private var badgeTask: Task<Void, Never>?
+
     private func syncBadge() {
         let count = isPaired ? inbox.badgeCount : 0
-        Task {
+        let previous = badgeTask
+        badgeTask = Task {
+            await previous?.value
             try? await UNUserNotificationCenter.current().setBadgeCount(count)
         }
     }

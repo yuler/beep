@@ -118,4 +118,32 @@ final class LocalDataStoreTests: XCTestCase {
         XCTAssertTrue(cold.deliveries.isEmpty)
         XCTAssertEqual(cold.inboxLoadState, .loading)
     }
+
+    func testMutedArchiveKeepsSourceAndBadgeAcrossPagingAndDelta() async throws {
+        let store = LocalDataStore(inMemory: true)
+        let state = try store.verify(makeChannel(), token: "test", pairedAt: .distantPast)
+        let rows = (0..<120).map { index -> DeliveryItem in
+            var row = makeDelivery(id: String(index), status: "muted")
+            row.sourceType = "Beeper"
+            row.sourceId = "system"
+            row.sourceName = "System"
+            return row
+        }
+        let cursor = InboxCursor(before: nil, after: "first")
+        try store.commit(rows, cursor: cursor)
+        XCTAssertEqual(try store.firstPage().count, 50)
+        XCTAssertEqual(try store.loadCursor(), cursor)
+
+        let inbox = InboxStore()
+        inbox.rebuild(try await store.remainingArchive(), state: state)
+        XCTAssertEqual(inbox.groups.first?.name, "System")
+        XCTAssertEqual(inbox.unreadCount, 120)
+        XCTAssertEqual(inbox.badgeCount, 0)
+
+        try store.commit([makeDelivery(id: "new")], cursor: InboxCursor(after: "second"))
+        inbox.rebuild(try store.readArchive(), state: state)
+        XCTAssertEqual(inbox.badgeCount, 1)
+        XCTAssertEqual(inbox.unreadCount, 121)
+        XCTAssertEqual(try store.loadCursor().after, "second")
+    }
 }

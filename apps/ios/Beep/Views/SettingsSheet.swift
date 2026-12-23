@@ -103,6 +103,7 @@ struct SettingsContent: View {
                     Button(role: .destructive) { confirmClear = true } label: {
                         GroupRow(title: L("Clear local history"), titleColor: BeepTheme.danger) { EmptyView() }
                     }
+                    .disabled(session.indexing || session.local == nil)
                     .alert(L("Permanently clear local history?"), isPresented: $confirmClear) {
                         Button(L("Cancel"), role: .cancel) {}
                         Button(L("Delete"), role: .destructive) { session.applyRetention(clearAll: true) }
