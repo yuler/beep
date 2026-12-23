@@ -14,7 +14,9 @@ final class InboxStore {
     private(set) var matches: [InboxEntry] = []
     private(set) var limit = pageSize
     var query = "" { didSet { reset() } }
-    var filter: InboxFilter = .all { didSet { reset() } }
+    var filter: InboxFilter = .all { didSet { beepID = nil; reset() } }
+    var beepID: String? { didSet { reset() } }
+    var matchedUnread: Int { matches.count(where: { $0.isUnread }) }
 
     var page: [InboxEntry] { Array(matches.prefix(limit)) }
     var hasMore: Bool { limit < matches.count }
@@ -31,7 +33,10 @@ final class InboxStore {
         switch filter {
         case .all: scope = entries
         case .unread: scope = entries.filter(\.isUnread)
-        case .beep(let id): scope = groupsByID[id]?.entries ?? []
+        case .beep(let id):
+            let members = groupsByID[id]?.entries ?? []
+            if let beepID { scope = members.filter { $0.item.beepId == beepID } }
+            else { scope = members }
         }
         matches = Inbox.search(scope, query: query)
     }

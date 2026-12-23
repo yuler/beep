@@ -7,6 +7,7 @@ class Api::V1::Channels::Ios::InboxesControllerTest < ActionDispatch::Integratio
     @channel.deliveries.create!(
       payload: {
         "event" => "channel.test",
+        "source_type" => "Beeper", "source_id" => "abc", "source_name" => "Monitor",
         "title" => "Beep",
         "body" => "Check docs",
         "body_markdown" => "Check [docs](https://example.com)",
@@ -24,6 +25,7 @@ class Api::V1::Channels::Ios::InboxesControllerTest < ActionDispatch::Integratio
     assert_response :success
     deliveries = response.parsed_body["deliveries"]
     assert_equal 1, deliveries.length
+    assert_equal "Monitor", deliveries.first["source_name"]
     assert_equal "channel.test", deliveries.first["event"]
     assert_equal "Beep", deliveries.first["title"]
     assert_equal "Check docs", deliveries.first["body"]

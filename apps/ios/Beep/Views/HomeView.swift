@@ -55,6 +55,9 @@ struct HomeView: View {
                 if selecting { endSelecting() }
             }
         }
+        .onChange(of: query) { _, _ in
+            if selecting { endSelecting() }
+        }
         .onChange(of: session.groups.map(\.id)) { _, ids in
             if case .beep(let id) = session.filter, !ids.contains(id) { session.filter = .all }
         }
@@ -253,9 +256,9 @@ struct HomeView: View {
                     Button {
                         session.markAllRead()
                     } label: {
-                        Label(L("Mark all as read"), systemImage: "checkmark.message")
+                        Label(L("Mark %d as read", session.inbox.matchedUnread), systemImage: "checkmark.message")
                     }
-                    .disabled(session.indexing || session.unreadCount == 0)
+                    .disabled(session.indexing || session.inbox.matchedUnread == 0)
                     Divider()
                     Button {
                         sheet = .settings
@@ -358,39 +361,7 @@ private struct TimeSectionHeader: View {
     }
 }
 
-private struct FilterChips: View {
-    @EnvironmentObject private var session: AppSession
-
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                chip(L("All"), filter: .all)
-                chip(L("Unread %d", session.unreadCount), filter: .unread)
-                ForEach(session.groups) { group in
-                    chip(group.name, filter: .beep(group.id))
-                }
-            }
-            .padding(.horizontal, 16)
-        }
-        .selectionDisabled()
-    }
-
-    private func chip(_ label: String, filter: InboxFilter) -> some View {
-        let on = session.filter == filter
-        return Button {
-            session.filter = filter
-        } label: {
-            Text(label)
-                .font(.system(size: 14, weight: .medium))
-                .lineLimit(1)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .foregroundStyle(on ? BeepTheme.inkForeground : BeepTheme.gray)
-                .background(on ? BeepTheme.ink : BeepTheme.card, in: Capsule())
-        }
-        .buttonStyle(.plain)
-    }
-}
+// Source and Beep controls live in FilterChips.swift.
 
 private struct WarningBar: View {
     let text: String

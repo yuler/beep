@@ -99,4 +99,27 @@ final class InboxTests: XCTestCase {
             store.query = ""
         }
     }
+
+    @MainActor
+    func testSourceScopeIncludesDifferentBeepsAcrossPages() {
+        let store = InboxStore()
+        let items = (0..<123).map { index -> DeliveryItem in
+            var item = makeDelivery(id: String(index), title: "Alert", body: nil,
+                                    beepId: String(index), createdAt: Date())
+            item.sourceType = "Beeper"
+            item.sourceId = index < 120 ? "a" : "b"
+            item.sourceName = "Same name"
+            return item
+        }
+        var state = LocalInboxState(pairedAt: .distantPast)
+        store.rebuild(items, state: state)
+        store.filter = .beep("Beeper:a")
+        store.query = "Alert"
+        XCTAssertEqual(store.page.count, 50)
+        XCTAssertEqual(store.matchedUnread, 120)
+        state.markRead(Set(store.matches.map(\.id)))
+        store.rebuild(items, state: state)
+        XCTAssertEqual(store.unreadCount, 3)
+        XCTAssertEqual(store.matchedUnread, 0)
+    }
 }

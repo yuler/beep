@@ -46,6 +46,7 @@ struct DetailSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Button {
+                        session.inbox.query = ""
                         session.filter = .beep(entry.groupID)
                         dismiss()
                     } label: {
@@ -57,6 +58,7 @@ struct DetailSheet: View {
                             .background(BeepTheme.ink.opacity(0.07), in: Capsule())
                     }
                     .buttonStyle(.plain)
+                    .disabled(session.group(id: entry.groupID) == nil)
 
                     Text(entry.displayTitle)
                         .font(.system(size: 22, weight: .medium))
@@ -65,6 +67,9 @@ struct DetailSheet: View {
 
                     HStack(spacing: 6) {
                         if let date = entry.item.createdDate { Text(BeepTime.full(date)) }
+                        if entry.item.status == "unknown" {
+                            Text(L("Delivery unknown"))
+                        }
                         if entry.item.isFailed {
                             Text("·")
                             Text(L("Delivery failed")).foregroundStyle(BeepTheme.danger)

@@ -11,6 +11,9 @@ final class StoredDelivery {
     var title: String?
     var body: String?
     var bodyMarkdown: String?
+    var sourceType: String?
+    var sourceId: String?
+    var sourceName: String?
     var beepId: String?
     var url: String?
 
@@ -23,6 +26,9 @@ final class StoredDelivery {
         self.title = item.title
         self.body = item.body
         self.bodyMarkdown = item.bodyMarkdown
+        sourceType = item.sourceType
+        sourceId = item.sourceId
+        sourceName = item.sourceName
         self.beepId = item.beepId
         self.url = item.url
     }
@@ -35,12 +41,15 @@ final class StoredDelivery {
         title = item.title
         body = item.body
         bodyMarkdown = item.bodyMarkdown
+        sourceType = item.sourceType
+        sourceId = item.sourceId
+        sourceName = item.sourceName
         beepId = item.beepId
         url = item.url
     }
 
     var asDeliveryItem: DeliveryItem {
-        DeliveryItem(
+        var item = DeliveryItem(
             id: id,
             status: status,
             createdAt: createdAt,
@@ -52,6 +61,10 @@ final class StoredDelivery {
             beepId: beepId,
             url: url
         )
+        item.sourceType = sourceType
+        item.sourceId = sourceId
+        item.sourceName = sourceName
+        return item
     }
 }
 

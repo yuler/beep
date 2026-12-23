@@ -133,7 +133,7 @@ enum InboxFilter: Hashable, Sendable {
 }
 
 enum Inbox {
-    /// Group for deliveries without a beep (e.g. `channel.test`).
+    /// Reserved for explicit test events.
     static let testGroupID = "_test"
 
     static func entries(_ deliveries: [DeliveryItem], state: LocalInboxState?) -> [InboxEntry] {
@@ -147,7 +147,7 @@ enum Inbox {
             .map { item in
                 InboxEntry(
                     item: item,
-                    groupID: item.beepId ?? testGroupID,
+                    groupID: item.groupID,
                     isUnread: state?.isUnread(item) ?? false
                 )
             }
@@ -163,7 +163,8 @@ enum Inbox {
         }
         return order.map { id in
             let members = buckets[id] ?? []
-            let name = id == testGroupID ? testGroupName : (members.first?.displayTitle ?? "Beep")
+            let source = members.first?.item.sourceName ?? members.first?.displayTitle ?? "Beep"
+            let name = id == testGroupID ? testGroupName : source
             return BeepGroup(id: id, name: name, entries: members)
         }
     }
