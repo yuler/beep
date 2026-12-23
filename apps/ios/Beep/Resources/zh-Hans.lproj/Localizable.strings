@@ -123,3 +123,11 @@
 "This removes the channel and its history from this device and server. Update reminders targeting its ID after pairing again." = "通道及其在本机和服务器上的通知历史将被删除。重新配对后，请更新指定发送给旧通道 ID 的提醒。";
 "Unpair to change the server." = "解除配对后可更换服务器。";
 "One device binds one workspace. Unpair to switch." = "一台设备绑定一个工作区。解除配对后可切换。";
+"Local history" = "本地历史";
+"Keep messages" = "保留通知";
+"Forever" = "永久";
+"30 days" = "30 天";
+"90 days" = "90 天";
+"1 year" = "1 年";
+"Clear local history" = "清除本地历史";
+"Permanently clear local history?" = "永久清除本地历史？";

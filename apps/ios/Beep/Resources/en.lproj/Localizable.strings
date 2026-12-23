@@ -123,3 +123,11 @@
 "This removes the channel and its history from this device and server. Update reminders targeting its ID after pairing again." = "This removes the channel and its history from this device and server. Update reminders targeting its ID after pairing again.";
 "Unpair to change the server." = "Unpair to change the server.";
 "One device binds one workspace. Unpair to switch." = "One device binds one workspace. Unpair to switch.";
+"Local history" = "Local history";
+"Keep messages" = "Keep messages";
+"Forever" = "Forever";
+"30 days" = "30 days";
+"90 days" = "90 days";
+"1 year" = "1 year";
+"Clear local history" = "Clear local history";
+"Permanently clear local history?" = "Permanently clear local history?";

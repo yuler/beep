@@ -21,6 +21,9 @@ struct SettingsSheet: View {
 
 /// Shared Settings body used both when pushed from MeSheet and when presented as SettingsSheet.
 struct SettingsContent: View {
+    @EnvironmentObject private var session: AppSession
+    @AppStorage("beep.retention") private var days = 0
+    @State private var confirmClear = false
     @EnvironmentObject private var appearance: AppearanceManager
     @EnvironmentObject private var language: LanguageManager
 
@@ -72,6 +75,27 @@ struct SettingsContent: View {
                         }
                     }
                     .buttonStyle(.plain)
+                }
+
+                SectionLabel(text: L("Local history"))
+                CardGroup {
+                    GroupRow(title: L("Keep messages")) {
+                        Picker(L("Keep messages"), selection: $days) {
+                            Text(L("Forever")).tag(0)
+                            Text(L("30 days")).tag(30)
+                            Text(L("90 days")).tag(90)
+                            Text(L("1 year")).tag(365)
+                        }
+                        .labelsHidden()
+                        .onChange(of: days) { session.applyRetention() }
+                    }
+                    Button(role: .destructive) { confirmClear = true } label: {
+                        GroupRow(title: L("Clear local history"), titleColor: BeepTheme.danger) { EmptyView() }
+                    }
+                    .alert(L("Permanently clear local history?"), isPresented: $confirmClear) {
+                        Button(L("Cancel"), role: .cancel) {}
+                        Button(L("Delete"), role: .destructive) { session.applyRetention(clearAll: true) }
+                    }
                 }
 
                 SectionLabel(text: L("Server"))
