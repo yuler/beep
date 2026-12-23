@@ -67,4 +67,36 @@ final class InboxTests: XCTestCase {
         XCTAssertEqual(decoded.deletedIDs, ["d1"])
         XCTAssertTrue(decoded.unreadIDs.isEmpty)
     }
+
+    @MainActor
+    func testPageDoesNotLimitSearchOrCounts() {
+        let inbox = InboxStore()
+        let items = (0..<1000).map { i in
+            makeDelivery(id: String(i), title: "Item #\(i)", body: nil, createdAt: Date(timeIntervalSince1970: Double(i)))
+        }
+        inbox.rebuild(items, state: LocalInboxState(pairedAt: .distantPast))
+        XCTAssertEqual(inbox.page.count, 50)
+        XCTAssertEqual(inbox.unreadCount, 1000)
+        inbox.more()
+        XCTAssertEqual(inbox.page.count, 100)
+        inbox.query = "Item #0"
+        XCTAssertEqual(inbox.page.map(\.id), ["0"])
+        XCTAssertEqual(inbox.limit, 50)
+    }
+
+    @MainActor
+    func testIndexTenThousandDeliveries() {
+        let store = InboxStore()
+        let state = LocalInboxState(pairedAt: .distantPast)
+        let items = (0..<10_000).map { index in
+            makeDelivery(id: String(index), title: "Alert \(index)", body: "System report",
+                         createdAt: Date(timeIntervalSince1970: Double(index))).indexed()
+        }
+        measure {
+            store.rebuild(items, state: state)
+            store.query = "Alert 1234"
+            XCTAssertEqual(store.matches.count, 1)
+            store.query = ""
+        }
+    }
 }

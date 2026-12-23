@@ -8,7 +8,7 @@ struct DetailSheet: View {
     @State private var safariURL: IdentifiableURL?
 
     private var entry: InboxEntry? {
-        session.entries.first { $0.id == target.id } ?? target.fallbackEntry
+        session.inbox.entriesByID[target.id] ?? target.fallbackEntry
     }
 
     var body: some View {

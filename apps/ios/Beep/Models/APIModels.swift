@@ -123,7 +123,14 @@ struct DeliveryItem: Decodable, Identifiable, Hashable, Sendable {
         case beepId = "beep_id"
     }
 
-    var createdDate: Date? { BeepDate.parse(createdAt) }
+    private var parsedDate: Date?
+    var createdDate: Date? { parsedDate ?? BeepDate.parse(createdAt) }
+
+    func indexed() -> Self {
+        var copy = self
+        copy.parsedDate = createdDate
+        return copy
+    }
     var isFailed: Bool { status == "failed" || status == "expired" }
 
     func openURL(apiBase: URL) -> URL? {

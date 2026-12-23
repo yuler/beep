@@ -47,35 +47,40 @@ struct HealthCheck: Identifiable {
 final class AppSession: ObservableObject {
     static let shared = AppSession()
 
-    @Published private(set) var channelToken: String?
+    @Published var channelToken: String?
     @Published private(set) var channel: ChannelInfo?
     @Published private(set) var deliveries: [DeliveryItem] = []
-    @Published private(set) var inboxLoadState: InboxLoadState = .loading
+    @Published var inboxLoadState: InboxLoadState = .loading
     @Published private(set) var local: LocalInboxState?
     @Published var notificationStatus: UNAuthorizationStatus = .notDetermined
     @Published var timeSensitiveSetting: UNNotificationSetting = .notSupported
     @Published private(set) var profileReachable = true
     @Published private(set) var inboxReachable = true
-    @Published private(set) var pairing: DeviceAuthorizationResponse?
-    @Published private(set) var pairingExpiresAt: Date?
-    @Published private(set) var isBusy = false
+    @Published var pairing: DeviceAuthorizationResponse?
+    @Published var pairingExpiresAt: Date?
+    @Published var isBusy = false
     @Published private(set) var isSendingTest = false
-    @Published var filter: InboxFilter = .all
+    let inbox = InboxStore()
+    var filter: InboxFilter {
+        get { inbox.filter }
+        set { inbox.filter = newValue }
+    }
+    @Published private(set) var indexing = false
     @Published var activeDetail: DetailTarget?
     @Published var toast: Toast? { didSet { if toast?.undoIDs == nil { undoItems = [] } } }
     @Published var errorMessage: String?
     @Published var lastPushError: String?
     @Published var signOutReason: SignOutReason?
 
-    private let store: TokenStore
+    let store: TokenStore
     private let dataStore: LocalDataStore
     var api: BeepAPIClient
-    private var polling = PairingService()
-    private var pollingCode: String?
-    private var pollTask: Task<Void, Never>?
+    var polling = PairingService()
+    var pollingCode: String?
+    var pollTask: Task<Void, Never>?
     private let sync = InboxSync()
-    private var webAuthSession: ASWebAuthenticationSession?
-    private let webAuthContextProvider = WebAuthPresentationContextProvider()
+    var webAuthSession: ASWebAuthenticationSession?
+    let webAuthContextProvider = WebAuthPresentationContextProvider()
 
     var isPaired: Bool { channelToken != nil }
 
@@ -93,26 +98,32 @@ final class AppSession: ObservableObject {
                 if let state = try dataStore.openArchive(token: channelToken) {
                     local = state
                     channel = dataStore.loadChannel()
-                    deliveries = try dataStore.readArchive()
-                    applyRetention()
+                    deliveries = try dataStore.firstPage().map { $0.indexed() }
+                    indexing = deliveries.count == InboxStore.pageSize
+                    inbox.rebuild(deliveries, state: state)
+                    if !indexing { applyRetention() }
                     inboxLoadState = deliveries.isEmpty ? .loading : .loaded
                 }
             } catch { inboxLoadState = .failed }
         }
     }
 
-    private var pairedAt: Date?
+    var pairedAt: Date?
     private var undoItems: [DeliveryItem] = []
 
     // MARK: - Inbox
 
-    var entries: [InboxEntry] { Inbox.entries(deliveries, state: local) }
+    var entries: [InboxEntry] { inbox.entries }
+    var unreadCount: Int { inbox.unreadCount }
+    var groups: [BeepGroup] { inbox.groups }
+    func group(id: String) -> BeepGroup? { inbox.groupsByID[id] }
 
-    var unreadCount: Int { entries.filter(\.isUnread).count }
-
-    var groups: [BeepGroup] { Inbox.groups(entries, testGroupName: L("Test notifications")) }
-
-    func group(id: String) -> BeepGroup? { groups.first { $0.id == id } }
+    private func incorporate(_ items: [DeliveryItem]) {
+        let ids = Set(items.map(\.id))
+        deliveries.removeAll { ids.contains($0.id) }
+        deliveries.append(contentsOf: items.map { $0.indexed() })
+        inbox.rebuild(deliveries, state: local)
+    }
 
     func markRead(_ ids: Set<String>) {
         guard !ids.isEmpty else { return }
@@ -150,7 +161,7 @@ final class AppSession: ObservableObject {
         do {
             try dataStore.merge(undoItems)
             if updateLocal(ids, { $0.deletedIDs.subtract(ids) }) {
-                deliveries = try dataStore.readArchive()
+                incorporate(undoItems)
                 syncBadge()
                 toast = nil
             }
@@ -179,6 +190,7 @@ final class AppSession: ObservableObject {
             try dataStore.persist(state, ids: ids, purge: purge)
             if purge { deliveries.removeAll { ids.contains($0.id) } }
             local = state
+            inbox.rebuild(deliveries, state: state)
             syncBadge()
             return true
         } catch {
@@ -235,7 +247,7 @@ final class AppSession: ObservableObject {
             guard isCurrentSession(channelToken) else { return }
             if local == nil {
                 local = try dataStore.verify(info, token: channelToken, pairedAt: pairedAt)
-                deliveries = try dataStore.readArchive()
+                incorporate(try dataStore.readArchive())
                 applyRetention()
             }
             try dataStore.verifyOwner(info.id)
@@ -269,14 +281,23 @@ final class AppSession: ObservableObject {
             inboxLoadState = .loading
         }
         do {
+            if indexing {
+                let cached = try await dataStore.remainingArchive()
+                guard isCurrentSession(channelToken) else { return }
+                incorporate(cached.filter { local?.deletedIDs.contains($0.id) != true })
+                indexing = false
+                applyRetention()
+                syncBadge()
+            }
             var cursor = try dataStore.loadCursor()
             while isCurrentSession(channelToken) {
                 let page = try await api.fetchInbox(channelToken: channelToken, cursor: cursor)
                 guard isCurrentSession(channelToken) else { return }
                 let more = try cursor.advance(page)
-                try dataStore.commit(page.deliveries.filter { local?.deletedIDs.contains($0.id) != true }, cursor: cursor)
-                if !page.deliveries.isEmpty {
-                    deliveries = try dataStore.readArchive()
+                let incoming = page.deliveries.filter { local?.deletedIDs.contains($0.id) != true }
+                try dataStore.commit(incoming, cursor: cursor)
+                if !incoming.isEmpty {
+                    incorporate(incoming)
                     applyRetention()
                 }
                 inboxReachable = true
@@ -288,9 +309,7 @@ final class AppSession: ObservableObject {
             guard isCurrentSession(channelToken) else { return }
             if !handleUnauthorized(error) {
                 inboxReachable = false
-                if local == nil { await refreshMe() }
-        guard local != nil, isCurrentSession(channelToken) else { return }
-        if deliveries.isEmpty && inboxLoadState != .loaded {
+                if deliveries.isEmpty && inboxLoadState != .loaded {
                     inboxLoadState = .failed
                 }
             }
@@ -349,7 +368,10 @@ final class AppSession: ObservableObject {
         dataStore.forgetArchive()
         channelToken = nil
         channel = nil
+        indexing = false
         deliveries = []
+        inbox.query = ""
+        inbox.rebuild([], state: nil)
         inboxLoadState = .loading
         local = nil
         filter = .all
@@ -363,108 +385,7 @@ final class AppSession: ObservableObject {
         syncBadge()
     }
 
-    // MARK: - Pairing
-
-    func startPairing() async {
-        errorMessage = nil
-        signOutReason = nil
-        isBusy = true
-        defer { isBusy = false }
-        refreshAPIBase()
-        do {
-            let auth = try await api.createAuthorization(channelName: UIDevice.current.name)
-            pairing = auth
-            pairingExpiresAt = Date().addingTimeInterval(TimeInterval(auth.expiresIn))
-            startPolling(deviceCode: auth.deviceCode, interval: auth.interval)
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    /// Opens the verification page in an in-app Safari sheet sharing Safari cookies.
-    /// Background polling auto-dismisses the sheet as soon as approval completes.
-    func openVerification() {
-        guard let raw = pairing?.verificationUriComplete, let url = URL(string: raw) else { return }
-        webAuthSession?.cancel()
-        let authSession = ASWebAuthenticationSession(
-            url: url,
-            callback: .customScheme("beep")
-        ) { [weak self] _, _ in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                self.webAuthSession = nil
-                if let code = self.pairing?.deviceCode {
-                    await self.pollOnce(deviceCode: code)
-                }
-            }
-        }
-        authSession.presentationContextProvider = webAuthContextProvider
-        authSession.prefersEphemeralWebBrowserSession = false
-        webAuthSession = authSession
-        authSession.start()
-    }
-
-    /// Link for a desktop browser that is already signed in.
-    func copyVerificationLink() {
-        UIPasteboard.general.string = pairing?.verificationUriComplete
-    }
-
-    func cancelPairing() {
-        pollTask?.cancel()
-        pollTask = nil
-        webAuthSession?.cancel()
-        webAuthSession = nil
-        pairing = nil
-        pairingExpiresAt = nil
-    }
-
-    private func startPolling(deviceCode: String, interval: Int) {
-        pollTask?.cancel()
-        pollTask = Task { [weak self] in
-            self?.polling.start(interval: interval)
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(self?.polling.delay ?? 5))
-                guard let self, !Task.isCancelled, self.pairing != nil else { return }
-                await self.pollOnce(deviceCode: deviceCode)
-            }
-        }
-    }
-
-    private func pollOnce(deviceCode: String) async {
-        guard pairing?.deviceCode == deviceCode, pollingCode == nil else { return }
-        pollingCode = deviceCode
-        defer { pollingCode = nil }
-        if let expires = pairingExpiresAt, Date() >= expires {
-            cancelPairing()
-            errorMessage = L("The code expired. Please try again.")
-            return
-        }
-        do {
-            let response = try await api.pollToken(deviceCode: deviceCode)
-            guard pairing?.deviceCode == deviceCode else { return }
-            if let err = response.error {
-                if err == "authorization_pending" { return }
-                if err == "slow_down" { polling.slowDown(); return }
-                cancelPairing()
-                errorMessage = response.errorDescription ?? err
-                return
-            }
-            if let token = response.accessToken {
-                cancelPairing()
-                guard store.saveToken(token) else {
-                    errorMessage = L("Could not save the pairing. Please try again.")
-                    return
-                }
-                pairedAt = Date()
-                inboxLoadState = .loading
-                channelToken = token
-                Task { await bootstrap() }
-            }
-        } catch {
-            if pairing?.deviceCode == deviceCode { polling.slowDown() }
-        }
-    }
-
+    // Pairing flow lives in AppSession+Pairing.swift.
     // Device authorization and registration live in PushRegistration.swift.
 
     /// Notification tap: mark read, open DetailSheet in-app (using APNs payload as immediate
@@ -513,19 +434,4 @@ final class AppSession: ObservableObject {
     }
 
     // Health checks live in DeliveryHealth.swift.
-}
-
-@MainActor
-private final class WebAuthPresentationContextProvider: NSObject, ASWebAuthenticationPresentationContextProviding {
-    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .flatMap(\.windows)
-            .first(where: \.isKeyWindow)
-            ?? UIApplication.shared.connectedScenes
-                .compactMap { $0 as? UIWindowScene }
-                .first
-                .map { ASPresentationAnchor(windowScene: $0) }
-            ?? ASPresentationAnchor()
-    }
 }
