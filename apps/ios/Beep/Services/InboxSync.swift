@@ -48,8 +48,8 @@ final class InboxSync {
             let online = path.status == .satisfied
             Task { @MainActor in
                 guard let self else { return }
-                let recovered = offline && online
-                offline = !online
+                let recovered = self.offline && online
+                self.offline = !online
                 if recovered { await reconnect() }
             }
         }
