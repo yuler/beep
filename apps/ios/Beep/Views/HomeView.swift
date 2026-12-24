@@ -6,7 +6,7 @@ struct HomeView: View {
     @EnvironmentObject private var session: AppSession
     @EnvironmentObject private var language: LanguageManager
 
-    @State private var query = ""
+    private var query: String { session.inbox.query }
     @State private var selecting = false
     @State private var selection = Set<String>()
     @State private var sheet: HomeSheet?
@@ -27,6 +27,7 @@ struct HomeView: View {
     }
 
     var body: some View {
+        @Bindable var inbox = session.inbox
         NavigationStack {
             list
                 .id(language.language)
@@ -34,7 +35,7 @@ struct HomeView: View {
                 .navigationSubtitle(subtitle)
                 .navigationBarTitleDisplayMode(.large)
                 .toolbar { toolbar }
-                .searchable(text: $query, prompt: L("Search notifications"))
+                .searchable(text: $inbox.query, prompt: L("Search notifications"))
                 .environment(\.editMode, .constant(selecting ? .active : .inactive))
                 .overlay(alignment: .top) { toast }
                 .overlay { emptyState }
@@ -77,13 +78,18 @@ struct HomeView: View {
                         .plainRow(top: 10, bottom: 4, horizontal: 0)
                 }
                 content
+                if session.inbox.hasMore {
+                    ProgressView()
+                        .id(session.inbox.limit)
+                        .onAppear { session.inbox.more() }
+                }
             }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(BeepTheme.ground)
         .refreshable { await session.refreshAll() }
-        .animation(.snappy, value: session.entries)
+        .animation(.snappy, value: session.inbox.page.first?.id)
         .animation(.snappy, value: session.filter)
         .animation(.snappy, value: session.inboxLoadState)
     }
@@ -104,24 +110,19 @@ struct HomeView: View {
     @ViewBuilder
     private var content: some View {
         if isSearching {
-            let results = Inbox.search(session.entries, query: query)
+            let results = session.inbox.matches
             if !results.isEmpty {
                 Text(L("%d results · titles and bodies", results.count))
                     .font(.system(size: 13))
                     .foregroundStyle(BeepTheme.graySubtle)
                     .plainRow(top: 8, bottom: 6)
-                rows(results, showsBeep: true, highlight: query)
+                rows(session.inbox.page, showsBeep: true, highlight: query)
             }
         } else {
-            switch session.filter {
-            case .beep(let id):
-                if let group = session.group(id: id) {
-                    rows(group.entries, showsBeep: false)
-                }
-            case .unread:
-                timeSectionCards(Inbox.timeSections(session.entries.filter(\.isUnread)))
-            case .all:
-                timeSectionCards(Inbox.timeSections(session.entries))
+            if case .beep = session.filter {
+                rows(session.inbox.page, showsBeep: false)
+            } else {
+                timeSectionCards(Inbox.timeSections(session.inbox.page))
             }
         }
     }
@@ -174,14 +175,7 @@ struct HomeView: View {
 
     // MARK: - Chrome
 
-    private var visibleIDs: [String] {
-        if isSearching { return Inbox.search(session.entries, query: query).map(\.id) }
-        switch session.filter {
-        case .beep(let id): return session.group(id: id)?.entries.map(\.id) ?? []
-        case .unread: return session.entries.filter(\.isUnread).map(\.id)
-        case .all: return session.entries.map(\.id)
-        }
-    }
+    private var visibleIDs: [String] { session.inbox.matches.map(\.id) }
 
     private var title: String {
         if selecting { return L("%d selected", selection.count) }
@@ -206,7 +200,7 @@ struct HomeView: View {
                 Button(L("Cancel")) { endSelecting() }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button(L("Select All")) { selection = Set(visibleIDs) }
+                Button(L("Select All")) { selection = Set(visibleIDs) }.disabled(session.indexing)
             }
             ToolbarItem(placement: .bottomBar) {
                 Button {
@@ -261,7 +255,7 @@ struct HomeView: View {
                     } label: {
                         Label(L("Mark all as read"), systemImage: "checkmark.message")
                     }
-                    .disabled(session.unreadCount == 0)
+                    .disabled(session.indexing || session.unreadCount == 0)
                     Divider()
                     Button {
                         sheet = .settings
@@ -305,7 +299,7 @@ struct HomeView: View {
     @ViewBuilder
     private var emptyState: some View {
         if isSearching {
-            if Inbox.search(session.entries, query: query).isEmpty {
+            if session.inbox.matches.isEmpty {
                 ContentUnavailableView.search(text: query)
             }
         } else if isInitialFailure {

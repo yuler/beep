@@ -139,7 +139,11 @@ enum Inbox {
     static func entries(_ deliveries: [DeliveryItem], state: LocalInboxState?) -> [InboxEntry] {
         deliveries
             .filter { !(state?.deletedIDs.contains($0.id) ?? false) }
-            .sorted { ($0.createdDate ?? .distantPast) > ($1.createdDate ?? .distantPast) }
+            .sorted {
+                let left = $0.createdDate ?? .distantPast
+                let right = $1.createdDate ?? .distantPast
+                return left == right ? $0.id > $1.id : left > right
+            }
             .map { item in
                 InboxEntry(
                     item: item,
