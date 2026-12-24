@@ -5,7 +5,7 @@ class Channel::Delivery < ApplicationRecord
   belongs_to :channel
   belongs_to :beep_run, class_name: "Beep::Run", optional: true
 
-  enum :status, %w[ pending claimed succeeded failed expired ].index_by(&:itself), default: "pending"
+  enum :status, %w[ pending claimed succeeded failed expired muted ].index_by(&:itself), default: "pending"
 
   before_validation :assign_default_expires_at, on: :create
 

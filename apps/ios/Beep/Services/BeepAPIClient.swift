@@ -75,6 +75,23 @@ struct BeepAPIClient: Sendable {
         return try await send(request)
     }
 
+    func fetchMutes(channelToken: String) async throws -> [String: String] {
+        struct Response: Decodable { let mutes: [String: String] }
+        let request = try makeRequest(path: "channels/ios/mutes", method: "GET", authToken: channelToken)
+        let result: Response = try await send(request)
+        return result.mutes
+    }
+
+    func setMute(channelToken: String, source: String, expiry: String?) async throws {
+        guard source.allSatisfy({ $0.isLetter || $0.isNumber || $0 == ":" }) else {
+            throw BeepAPIError.invalidURL
+        }
+        var request = try makeRequest(path: "channels/ios/mutes/" + source,
+                                      method: expiry == nil ? "DELETE" : "PATCH", authToken: channelToken)
+        if let expiry { request.httpBody = try JSONEncoder().encode(["expires_at": expiry]) }
+        try await sendRaw(request)
+    }
+
     func sendTest(channelToken: String) async throws {
         let request = try makeRequest(path: "channels/ios/test", method: "POST", authToken: channelToken)
         try await sendRaw(request)

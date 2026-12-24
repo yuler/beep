@@ -77,6 +77,17 @@ struct SettingsContent: View {
                     .buttonStyle(.plain)
                 }
 
+                if !session.mutes.isEmpty {
+                    SectionLabel(text: L("Muted sources"))
+                    CardGroup {
+                        ForEach(session.mutes.keys.sorted(), id: \.self) { id in
+                            GroupRow(title: session.group(id: id)?.name ?? id) {
+                                MuteMenu(source: id)
+                            }
+                        }
+                    }
+                }
+
                 SectionLabel(text: L("Local history"))
                 CardGroup {
                     GroupRow(title: L("Keep messages")) {
@@ -92,6 +103,7 @@ struct SettingsContent: View {
                     Button(role: .destructive) { confirmClear = true } label: {
                         GroupRow(title: L("Clear local history"), titleColor: BeepTheme.danger) { EmptyView() }
                     }
+                    .disabled(session.indexing || session.local == nil)
                     .alert(L("Permanently clear local history?"), isPresented: $confirmClear) {
                         Button(L("Cancel"), role: .cancel) {}
                         Button(L("Delete"), role: .destructive) { session.applyRetention(clearAll: true) }

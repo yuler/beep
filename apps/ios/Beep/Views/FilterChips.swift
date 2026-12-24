@@ -11,6 +11,7 @@ struct FilterChips: View {
                 chip(L("All"), filter: .all)
                 chip(L("Unread %d", session.unreadCount), filter: .unread)
                 if case .beep(let id) = session.filter, let group = session.group(id: id) {
+                    if !id.hasPrefix("_") { MuteMenu(source: id) }
                     BeepPicker(group: group)
                 }
                 ForEach(session.groups.prefix(5)) { group in
