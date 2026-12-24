@@ -80,7 +80,7 @@ final class LocalDataStoreTests: XCTestCase {
         XCTAssertNil(store.loadChannel())
     }
 
-    func testSessionHydratesFromSwiftDataWhenPaired() {
+    func testLegacyArchiveRequiresMatchingIdentity() throws {
         final class MemoryTokenStore: TokenStore {
             var token: String?
             init(_ token: String?) { self.token = token }
@@ -97,10 +97,21 @@ final class LocalDataStoreTests: XCTestCase {
         dataStore.saveChannel(makeChannel(id: "ch-1", email: "alice@example.com"))
         dataStore.upsertDeliveries([makeDelivery(id: "d1", title: "Cached")])
 
-        let hydrated = AppSession(store: MemoryTokenStore("tok-1"), dataStore: dataStore)
-        XCTAssertEqual(hydrated.deliveries.map(\.id), ["d1"])
-        XCTAssertEqual(hydrated.channel?.email, "alice@example.com")
-        XCTAssertEqual(hydrated.inboxLoadState, .loaded)
+        XCTAssertNil(try dataStore.openArchive(token: "tok-1"))
+        XCTAssertTrue(dataStore.loadDeliveries().isEmpty)
+        let info = makeChannel(id: "ch-1", email: "alice@example.com")
+        let state = try dataStore.verify(info, token: "tok-1", pairedAt: nil)
+        XCTAssertEqual(dataStore.loadDeliveries().map(\.id), ["d1"])
+        var removed = state
+        removed.deletedIDs.insert("d1")
+        try dataStore.persist(removed, ids: ["d1"], purge: true)
+        XCTAssertTrue(dataStore.loadDeliveries().isEmpty)
+
+        let other = LocalDataStore(inMemory: true)
+        other.saveChannel(info)
+        other.upsertDeliveries([makeDelivery(id: "hidden")])
+        _ = try other.verify(makeChannel(id: "ch-2"), token: "tok-2", pairedAt: nil)
+        XCTAssertTrue(other.loadDeliveries().isEmpty)
 
         let emptyStore = LocalDataStore(inMemory: true)
         let cold = AppSession(store: MemoryTokenStore("tok-2"), dataStore: emptyStore)

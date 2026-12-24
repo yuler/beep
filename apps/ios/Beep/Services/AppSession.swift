@@ -52,8 +52,8 @@ final class AppSession: ObservableObject {
     @Published private(set) var deliveries: [DeliveryItem] = []
     @Published private(set) var inboxLoadState: InboxLoadState = .loading
     @Published private(set) var local: LocalInboxState?
-    @Published private(set) var notificationStatus: UNAuthorizationStatus = .notDetermined
-    @Published private(set) var timeSensitiveSetting: UNNotificationSetting = .notSupported
+    @Published var notificationStatus: UNAuthorizationStatus = .notDetermined
+    @Published var timeSensitiveSetting: UNNotificationSetting = .notSupported
     @Published private(set) var profileReachable = true
     @Published private(set) var inboxReachable = true
     @Published private(set) var pairing: DeviceAuthorizationResponse?
@@ -62,14 +62,14 @@ final class AppSession: ObservableObject {
     @Published private(set) var isSendingTest = false
     @Published var filter: InboxFilter = .all
     @Published var activeDetail: DetailTarget?
-    @Published var toast: Toast?
+    @Published var toast: Toast? { didSet { if toast?.undoIDs == nil { undoItems = [] } } }
     @Published var errorMessage: String?
     @Published var lastPushError: String?
     @Published var signOutReason: SignOutReason?
 
     private let store: TokenStore
     private let dataStore: LocalDataStore
-    private var api: BeepAPIClient
+    var api: BeepAPIClient
     private var polling = PairingService()
     private var pollingCode: String?
     private var pollTask: Task<Void, Never>?
@@ -88,16 +88,21 @@ final class AppSession: ObservableObject {
             guard let self, isPaired, !inboxReachable || !profileReachable else { return }
             await refreshAll()
         }
-        if channelToken != nil {
-            // Installs paired before local state existed start with everything read.
-            let state = LocalInboxStore.load() ?? LocalInboxState(pairedAt: Date())
-            LocalInboxStore.save(state)
-            local = state
-            channel = dataStore.loadChannel()
-            deliveries = dataStore.loadDeliveries()
-            inboxLoadState = deliveries.isEmpty ? .loading : .loaded
+        if let channelToken {
+            do {
+                if let state = try dataStore.openArchive(token: channelToken) {
+                    local = state
+                    channel = dataStore.loadChannel()
+                    deliveries = try dataStore.readArchive()
+                    applyRetention()
+                    inboxLoadState = deliveries.isEmpty ? .loading : .loaded
+                }
+            } catch { inboxLoadState = .failed }
         }
     }
+
+    private var pairedAt: Date?
+    private var undoItems: [DeliveryItem] = []
 
     // MARK: - Inbox
 
@@ -111,12 +116,12 @@ final class AppSession: ObservableObject {
 
     func markRead(_ ids: Set<String>) {
         guard !ids.isEmpty else { return }
-        updateLocal { $0.markRead(ids) }
+        updateLocal(ids) { $0.markRead(ids) }
     }
 
     func markUnread(_ ids: Set<String>) {
         guard !ids.isEmpty else { return }
-        updateLocal { $0.markUnread(ids) }
+        updateLocal(ids) { $0.markUnread(ids) }
     }
 
     func toggleRead(_ entry: InboxEntry) {
@@ -134,25 +139,52 @@ final class AppSession: ObservableObject {
     /// Hides deliveries from this device's inbox; the toast offers Undo.
     func delete(_ ids: Set<String>) {
         guard !ids.isEmpty else { return }
-        updateLocal { $0.deletedIDs.formUnion(ids) }
+        let removed = deliveries.filter { ids.contains($0.id) }
+        guard updateLocal(ids, purge: true, { $0.deletedIDs.formUnion(ids) }) else { return }
+        undoItems = removed
         toast = Toast(message: L("Deleted %d", ids.count), undoIDs: ids)
     }
 
     func undoDelete(_ ids: Set<String>) {
-        updateLocal { $0.deletedIDs.subtract(ids) }
-        toast = nil
+        guard toast?.undoIDs == ids else { return }
+        do {
+            try dataStore.merge(undoItems)
+            if updateLocal(ids, { $0.deletedIDs.subtract(ids) }) {
+                deliveries = try dataStore.readArchive()
+                syncBadge()
+                toast = nil
+            }
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    func applyRetention(clearAll: Bool = false) {
+        let days = UserDefaults.standard.integer(forKey: "beep.retention")
+        let cutoff = Date().addingTimeInterval(-Double(days) * 86400)
+        var ids = Set(deliveries.filter {
+            clearAll || (days > 0 && ($0.createdDate ?? .distantFuture) < cutoff)
+        }.map(\.id))
+        ids.formUnion(local?.deletedIDs.intersection(deliveries.map(\.id)) ?? [])
+        if !ids.isEmpty { updateLocal(ids, purge: true) { $0.deletedIDs.formUnion(ids) } }
     }
 
     func showToast(_ message: String) {
         toast = Toast(message: message)
     }
 
-    private func updateLocal(_ change: (inout LocalInboxState) -> Void) {
-        guard var state = local else { return }
+    @discardableResult
+    private func updateLocal(_ ids: Set<String>, purge: Bool = false, _ change: (inout LocalInboxState) -> Void) -> Bool {
+        guard var state = local else { return false }
         change(&state)
-        local = state
-        LocalInboxStore.save(state)
-        syncBadge()
+        do {
+            try dataStore.persist(state, ids: ids, purge: purge)
+            if purge { deliveries.removeAll { ids.contains($0.id) } }
+            local = state
+            syncBadge()
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
     }
 
     private func syncBadge() {
@@ -186,6 +218,11 @@ final class AppSession: ObservableObject {
     }
 
     func refreshAll() async {
+        if local == nil {
+            await refreshMe()
+            if local != nil { await refreshInbox() }
+            return
+        }
         async let me: Void = refreshMe()
         async let inbox: Void = refreshInbox()
         _ = await (me, inbox)
@@ -196,18 +233,27 @@ final class AppSession: ObservableObject {
         do {
             let info = try await api.fetchMe(channelToken: channelToken)
             guard isCurrentSession(channelToken) else { return }
+            if local == nil {
+                local = try dataStore.verify(info, token: channelToken, pairedAt: pairedAt)
+                deliveries = try dataStore.readArchive()
+                applyRetention()
+            }
+            try dataStore.verifyOwner(info.id)
             channel = info
             dataStore.saveChannel(info)
             profileReachable = true
         } catch {
             guard isCurrentSession(channelToken) else { return }
-            if !handleUnauthorized(error) { profileReachable = false }
+            if !handleUnauthorized(error) {
+                profileReachable = false
+                if local == nil { inboxLoadState = .failed }
+            }
         }
     }
 
     /// False when the session was cleared or replaced while a request was in flight,
     /// so a response started for a previous account must be discarded.
-    private func isCurrentSession(_ token: String) -> Bool {
+    func isCurrentSession(_ token: String) -> Bool {
         !Task.isCancelled && channelToken == token
     }
 
@@ -217,6 +263,8 @@ final class AppSession: ObservableObject {
 
     private func performRefreshInbox() async {
         guard let channelToken else { return }
+        if local == nil { await refreshMe() }
+        guard local != nil, isCurrentSession(channelToken) else { return }
         if deliveries.isEmpty && inboxLoadState == .failed {
             inboxLoadState = .loading
         }
@@ -226,8 +274,11 @@ final class AppSession: ObservableObject {
                 let page = try await api.fetchInbox(channelToken: channelToken, cursor: cursor)
                 guard isCurrentSession(channelToken) else { return }
                 let more = try cursor.advance(page)
-                try dataStore.commit(page.deliveries, cursor: cursor)
-                if !page.deliveries.isEmpty { deliveries = dataStore.loadDeliveries() }
+                try dataStore.commit(page.deliveries.filter { local?.deletedIDs.contains($0.id) != true }, cursor: cursor)
+                if !page.deliveries.isEmpty {
+                    deliveries = try dataStore.readArchive()
+                    applyRetention()
+                }
                 inboxReachable = true
                 inboxLoadState = .loaded
                 syncBadge()
@@ -237,7 +288,9 @@ final class AppSession: ObservableObject {
             guard isCurrentSession(channelToken) else { return }
             if !handleUnauthorized(error) {
                 inboxReachable = false
-                if deliveries.isEmpty && inboxLoadState != .loaded {
+                if local == nil { await refreshMe() }
+        guard local != nil, isCurrentSession(channelToken) else { return }
+        if deliveries.isEmpty && inboxLoadState != .loaded {
                     inboxLoadState = .failed
                 }
             }
@@ -279,7 +332,7 @@ final class AppSession: ObservableObject {
     }
 
     /// Returns true when the error was a 401 and the session was cleared.
-    private func handleUnauthorized(_ error: Error) -> Bool {
+    func handleUnauthorized(_ error: Error) -> Bool {
         guard let apiError = error as? BeepAPIError, apiError.isUnauthorized else { return false }
         clearSession(reason: .removed)
         return true
@@ -292,8 +345,8 @@ final class AppSession: ObservableObject {
         center.removeAllPendingNotificationRequests()
         errorMessage = nil
         store.deleteToken()
-        LocalInboxStore.clear()
-        dataStore.clear()
+        pairedAt = nil
+        dataStore.forgetArchive()
         channelToken = nil
         channel = nil
         deliveries = []
@@ -402,9 +455,7 @@ final class AppSession: ObservableObject {
                     errorMessage = L("Could not save the pairing. Please try again.")
                     return
                 }
-                let state = LocalInboxState(pairedAt: Date())
-                LocalInboxStore.save(state)
-                local = state
+                pairedAt = Date()
                 inboxLoadState = .loading
                 channelToken = token
                 Task { await bootstrap() }
@@ -414,52 +465,7 @@ final class AppSession: ObservableObject {
         }
     }
 
-    // MARK: - Notifications
-
-    func refreshNotificationStatus() async {
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
-        notificationStatus = settings.authorizationStatus
-        timeSensitiveSetting = settings.timeSensitiveSetting
-    }
-
-    func requestNotificationPermissionAndRegister() async {
-        do {
-            let granted = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
-            if granted {
-                UIApplication.shared.registerForRemoteNotifications()
-            }
-        } catch {
-            lastPushError = error.localizedDescription
-        }
-        await refreshNotificationStatus()
-    }
-
-    func handleAPNsToken(_ hex: String) async {
-        guard let channelToken else { return }
-        #if DEBUG
-        let environment = "sandbox"
-        #else
-        let environment = "production"
-        #endif
-        let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
-        do {
-            let info = try await api.registerDeviceToken(
-                channelToken: channelToken,
-                deviceToken: hex,
-                environment: environment,
-                appVersion: appVersion,
-                systemVersion: UIDevice.current.systemVersion
-            )
-            guard isCurrentSession(channelToken) else { return }
-            channel = info
-            dataStore.saveChannel(info)
-            lastPushError = nil
-            await refreshMe()
-        } catch {
-            guard isCurrentSession(channelToken) else { return }
-            if !handleUnauthorized(error) { lastPushError = error.localizedDescription }
-        }
-    }
+    // Device authorization and registration live in PushRegistration.swift.
 
     /// Notification tap: mark read, open DetailSheet in-app (using APNs payload as immediate
     /// fallback if not yet cached), and refresh inbox in the background to hydrate full details.
