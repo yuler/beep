@@ -69,10 +69,10 @@ struct BeepAPIClient: Sendable {
         return envelope.channel
     }
 
-    func fetchInbox(channelToken: String, limit: Int = 100) async throws -> [DeliveryItem] {
-        let request = try makeRequest(path: "channels/ios/inbox?limit=\(limit)", method: "GET", authToken: channelToken)
-        let response: InboxResponse = try await send(request)
-        return response.deliveries
+    func fetchInbox(channelToken: String, cursor: InboxCursor) async throws -> InboxResponse {
+        let path = "channels/ios/inbox?limit=100" + cursor.query
+        let request = try makeRequest(path: path, method: "GET", authToken: channelToken)
+        return try await send(request)
     }
 
     func sendTest(channelToken: String) async throws {

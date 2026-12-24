@@ -29,4 +29,32 @@ class Api::V1::Channels::Ios::InboxesControllerTest < ActionDispatch::Integratio
     assert_equal "Check docs", deliveries.first["body"]
     assert_equal "Check [docs](https://example.com)", deliveries.first["body_markdown"]
   end
+
+  test "backfills tied timestamps and still observes edits and arrivals during paging" do
+    first = @channel.deliveries.sole
+    stamp = Time.current
+    249.times { @channel.deliveries.create!(status: "pending", created_at: stamp, updated_at: stamp) }
+    page = inbox
+    after = page["after"]
+    ids = page["deliveries"].pluck("id")
+    first.update!(status: :failed)
+    arriving = @channel.deliveries.create!(status: "pending")
+    2.times do
+      page = inbox(before: page.fetch("before"))
+      ids.concat(page["deliveries"].pluck("id"))
+    end
+    assert_equal 250, ids.uniq.size
+    assert_not page["has_more"]
+    delta = inbox(after: after)
+    assert_equal [ first.id, arriving.id ], delta["deliveries"].pluck("id")
+    assert_empty inbox(after: delta["after"])["deliveries"]
+  end
+
+  private
+    def inbox(**query)
+      get "/api/v1/channels/ios/inbox", params: query.merge(limit: 100),
+        headers: { "Authorization" => "Bearer #{@channel.token}" }, as: :json
+      assert_response :success
+      response.parsed_body
+    end
 end

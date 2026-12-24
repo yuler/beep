@@ -117,7 +117,7 @@ final class LocalDataStore {
     private let container: ModelContainer
 
     init(inMemory: Bool = false) {
-        let schema = Schema([StoredDelivery.self, StoredChannel.self])
+        let schema = Schema([StoredDelivery.self, StoredChannel.self, StoredCursor.self])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
         if let container = try? ModelContainer(for: schema, configurations: [config]) {
             self.container = container
@@ -138,7 +138,35 @@ final class LocalDataStore {
     /// and returns the full archived list.
     @discardableResult
     func upsertDeliveries(_ items: [DeliveryItem]) -> [DeliveryItem] {
-        let existing = (try? context.fetch(FetchDescriptor<StoredDelivery>())) ?? []
+        try? commit(items, cursor: nil)
+        return loadDeliveries()
+    }
+
+    func loadCursor() throws -> InboxCursor {
+        let saved = try context.fetch(FetchDescriptor<StoredCursor>()).first
+        return InboxCursor(before: saved?.before, after: saved?.after)
+    }
+
+    func commit(_ items: [DeliveryItem], cursor: InboxCursor?) throws {
+        do {
+            try merge(items)
+            if let cursor {
+                let saved = try context.fetch(FetchDescriptor<StoredCursor>()).first ?? StoredCursor()
+                if saved.modelContext == nil { context.insert(saved) }
+                saved.before = cursor.before
+                saved.after = cursor.after
+            }
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    private func merge(_ items: [DeliveryItem]) throws {
+        let ids = items.map(\.id)
+        guard !ids.isEmpty else { return }
+        let existing = try context.fetch(FetchDescriptor<StoredDelivery>(predicate: #Predicate { ids.contains($0.id) }))
         var byID = Dictionary(uniqueKeysWithValues: existing.map { ($0.id, $0) })
 
         for item in items {
@@ -150,8 +178,6 @@ final class LocalDataStore {
                 byID[item.id] = record
             }
         }
-        try? context.save()
-        return loadDeliveries()
     }
 
     func loadChannel() -> ChannelInfo? {
@@ -177,6 +203,7 @@ final class LocalDataStore {
     }
 
     func clear() {
+        try? context.delete(model: StoredCursor.self)
         try? context.delete(model: StoredDelivery.self)
         try? context.delete(model: StoredChannel.self)
         try? context.save()
