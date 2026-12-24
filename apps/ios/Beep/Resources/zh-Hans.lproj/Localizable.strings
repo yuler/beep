@@ -137,3 +137,12 @@
 "Mark %d as read" = "将 %d 条标为已读";
 "Delivery unknown" = "投递结果未知";
 "Done" = "完成";
+"Read" = "已读";
+"Unread" = "未读";
+"Remind me later" = "稍后提醒";
+"Open link" = "打开链接";
+"In 5 minutes" = "5 分钟后";
+"In 15 minutes" = "15 分钟后";
+"In 1 hour" = "1 小时后";
+"Tomorrow at 9 AM" = "明天上午 9 点";
+"Reminder scheduled" = "已设置提醒";

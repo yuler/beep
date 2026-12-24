@@ -137,3 +137,12 @@
 "Mark %d as read" = "Mark %d as read";
 "Delivery unknown" = "Delivery unknown";
 "Done" = "Done";
+"Read" = "Read";
+"Unread" = "Unread";
+"Remind me later" = "Remind me later";
+"Open link" = "Open link";
+"In 5 minutes" = "In 5 minutes";
+"In 15 minutes" = "In 15 minutes";
+"In 1 hour" = "In 1 hour";
+"Tomorrow at 9 AM" = "Tomorrow at 9 AM";
+"Reminder scheduled" = "Reminder scheduled";

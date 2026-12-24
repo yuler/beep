@@ -49,6 +49,12 @@ struct HomeView: View {
             case .settings: SettingsSheet()
             }
         }
+        .confirmationDialog(L("Remind me later"), isPresented: Binding(
+            get: { session.reminderTarget != nil },
+            set: { if !$0 { session.reminderTarget = nil } }
+        ), presenting: session.reminderTarget) { item in
+            ReminderOptions(item: item)
+        }
         .onChange(of: session.activeDetail) { _, target in
             if target != nil {
                 if sheet != nil { sheet = nil }
@@ -172,6 +178,10 @@ struct HomeView: View {
                     Label(L("Delete"), systemImage: "trash")
                 }
             }
+            .accessibilityAction(named: Text(entry.isUnread ? L("Mark as read") : L("Mark as unread"))) {
+                session.toggleRead(entry)
+            }
+            .accessibilityAction(named: Text(L("Remind me later"))) { session.reminderTarget = entry.item }
             .tag(entry.id)
         }
     }

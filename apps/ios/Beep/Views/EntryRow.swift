@@ -3,6 +3,7 @@ import SwiftUI
 /// Compact notification row: unread dot, line 1 (title + optional beep pill + time),
 /// and line 2 (single-line truncated body).
 struct EntryRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let entry: InboxEntry
     /// Shown as a capsule pill on line 1 when distinct from the row title.
     var groupName: String? = nil
@@ -24,17 +25,20 @@ struct EntryRow: View {
                 .padding(.top, 7)
             }
             VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .center, spacing: 6) {
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                    : AnyLayout(HStackLayout(spacing: 6))
+                layout {
                     Text(highlighted(entry.displayTitle, query: highlight))
-                        .font(.system(size: 16, weight: entry.isUnread ? .medium : .regular))
+                        .font(.body.weight(entry.isUnread ? .medium : .regular))
                         .foregroundStyle(entry.isUnread ? BeepTheme.ink : BeepTheme.gray)
-                        .lineLimit(1)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
                     HStack(spacing: 6) {
                         if entry.item.isFailed {
                             Text(L("Failed"))
-                                .font(.system(size: 11, weight: .medium))
+                                .font(.caption2.weight(.medium))
                                 .foregroundStyle(BeepTheme.danger)
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 2)
@@ -42,16 +46,16 @@ struct EntryRow: View {
                         }
                         if let pill = beepPillName {
                             Text(pill)
-                                .font(.system(size: 11, weight: .medium))
+                                .font(.caption2.weight(.medium))
                                 .foregroundStyle(BeepTheme.gray)
-                                .lineLimit(1)
+                                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 2)
                                 .background(BeepTheme.ink.opacity(0.06), in: Capsule())
                         }
                         if let date = entry.item.createdDate {
                             Text(BeepTime.short(date))
-                                .font(.system(size: 12))
+                                .font(.caption)
                                 .foregroundStyle(BeepTheme.graySubtle)
                                 .fixedSize()
                         }
@@ -60,12 +64,13 @@ struct EntryRow: View {
 
                 if let body = entry.displayBody {
                     Text(highlighted(body, query: highlight))
-                        .font(.system(size: 14))
+                        .font(.subheadline)
                         .foregroundStyle(BeepTheme.gray)
-                        .lineLimit(1)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 }
             }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityValue(Text(entry.isUnread ? L("Unread") : L("Read")))
     }
 }

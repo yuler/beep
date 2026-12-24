@@ -108,4 +108,14 @@ final class NotificationPayloadTests: XCTestCase {
 
         wait(for: [done], timeout: 2.0)
     }
+
+    func testRemindersUseLocalMorningAndReplaceByDelivery() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 8 * 3600)!
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 23)))
+        XCTAssertEqual(ReminderDelay.morning.interval(from: now, calendar: calendar), 36000)
+        XCTAssertEqual(ReminderDelay.fifteen.interval(from: now), 900)
+        XCTAssertEqual(ReminderDelay.identifier("a"), "beep.reminder.a")
+        XCTAssertNotEqual(ReminderDelay.identifier("a"), ReminderDelay.identifier("b"))
+    }
 }

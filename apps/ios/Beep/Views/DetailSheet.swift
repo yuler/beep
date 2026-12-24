@@ -61,7 +61,7 @@ struct DetailSheet: View {
                     .disabled(session.group(id: entry.groupID) == nil)
 
                     Text(entry.displayTitle)
-                        .font(.system(size: 22, weight: .medium))
+                        .font(.title2.weight(.medium))
                         .foregroundStyle(BeepTheme.ink)
                         .padding(.top, 10)
 
@@ -119,6 +119,12 @@ struct DetailSheet: View {
                         Text(L("Open %@", link.host() ?? L("link")))
                     }
                     .buttonStyle(CapsuleButtonStyle())
+                }
+                Menu {
+                    ReminderOptions(item: entry.item)
+                } label: {
+                    Label(L("Remind me later"), systemImage: "clock")
+                        .frame(minHeight: 44)
                 }
                 HStack(spacing: 8) {
                     Button {
