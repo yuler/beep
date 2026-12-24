@@ -144,7 +144,7 @@ final class AppSession: ObservableObject {
     }
 
     func markAllRead() {
-        markRead(Set(entries.map(\.id)))
+        markRead(Set(inbox.matches.filter(\.isUnread).map(\.id)))
     }
 
     /// Hides deliveries from this device's inbox; the toast offers Undo.
@@ -406,7 +406,7 @@ final class AppSession: ObservableObject {
         let fallbackEntry = fallbackItem.map {
             InboxEntry(
                 item: $0,
-                groupID: $0.beepId ?? Inbox.testGroupID,
+                groupID: $0.groupID,
                 isUnread: false
             )
         }

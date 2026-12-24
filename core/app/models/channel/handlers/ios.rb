@@ -10,6 +10,7 @@ class Channel::Handlers::Ios < Channel::Handlers::Base
         "source" => beep.source_slug,
         "source_type" => beep.source_type,
         "source_id" => beep.source_id,
+        "source_name" => beep.source_type == "Beeper" ? beep.source&.title : beep.source&.name,
         "intent" => beep.intent,
         "beep_id" => beep.id,
         "title" => beep.title,

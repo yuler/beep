@@ -10,6 +10,9 @@ json.deliveries @deliveries do |delivery|
   json.title delivery.payload["title"]
   json.body delivery.payload["body"]
   json.body_markdown delivery.payload["body_markdown"]
+  json.source_type delivery.payload["source_type"]
+  json.source_id delivery.payload["source_id"]
+  json.source_name delivery.payload["source_name"]
   json.beep_id delivery.payload["beep_id"]
   json.url delivery.payload["url"]
   json.payload delivery.payload

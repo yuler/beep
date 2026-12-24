@@ -88,6 +88,9 @@ struct DeliveryItem: Decodable, Identifiable, Hashable, Sendable {
     let title: String?
     let body: String?
     let bodyMarkdown: String?
+    var sourceType: String?
+    var sourceId: String?
+    var sourceName: String?
     let beepId: String?
     let url: String?
 
@@ -120,6 +123,9 @@ struct DeliveryItem: Decodable, Identifiable, Hashable, Sendable {
         case bodyMarkdown = "body_markdown"
         case createdAt = "created_at"
         case expiresAt = "expires_at"
+        case sourceType = "source_type"
+        case sourceId = "source_id"
+        case sourceName = "source_name"
         case beepId = "beep_id"
     }
 
@@ -131,6 +137,12 @@ struct DeliveryItem: Decodable, Identifiable, Hashable, Sendable {
         copy.parsedDate = createdDate
         return copy
     }
+    var groupID: String {
+        if event == "channel.test" { return Inbox.testGroupID }
+        if let sourceType, let sourceId { return sourceType + ":" + sourceId }
+        return beepId ?? "_other"
+    }
+
     var isFailed: Bool { status == "failed" || status == "expired" }
 
     func openURL(apiBase: URL) -> URL? {
