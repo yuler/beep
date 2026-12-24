@@ -109,3 +109,9 @@
 "System notification settings" = "系统通知设置";
 "Address" = "地址";
 "Log out to change the server." = "退出登录后才能更换服务器。";
+"Test accepted by APNs" = "APNs 已接受测试推送";
+"Checking…" = "检查中…";
+"Inbox sync" = "收件箱同步";
+"Connected" = "已连接";
+"Refresh failed" = "刷新失败";
+"Could not save the pairing. Please try again." = "无法保存配对信息，请重试。";

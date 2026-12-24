@@ -54,7 +54,8 @@ final class AppSession: ObservableObject {
     @Published private(set) var local: LocalInboxState?
     @Published private(set) var notificationStatus: UNAuthorizationStatus = .notDetermined
     @Published private(set) var timeSensitiveSetting: UNNotificationSetting = .notSupported
-    @Published private(set) var serverReachable = true
+    @Published private(set) var profileReachable = true
+    @Published private(set) var inboxReachable = true
     @Published private(set) var pairing: DeviceAuthorizationResponse?
     @Published private(set) var pairingExpiresAt: Date?
     @Published private(set) var isBusy = false
@@ -69,6 +70,8 @@ final class AppSession: ObservableObject {
     private let store: TokenStore
     private let dataStore: LocalDataStore
     private var api: BeepAPIClient
+    private var polling = PairingService()
+    private var pollingCode: String?
     private var pollTask: Task<Void, Never>?
     private var inboxRefreshTask: Task<Void, Never>?
     /// Bumped whenever a new inbox refresh starts or the session is cleared, so a
@@ -194,10 +197,10 @@ final class AppSession: ObservableObject {
             guard isCurrentSession(channelToken) else { return }
             channel = info
             dataStore.saveChannel(info)
-            serverReachable = true
+            profileReachable = true
         } catch {
             guard isCurrentSession(channelToken) else { return }
-            if !handleUnauthorized(error) { serverReachable = false }
+            if !handleUnauthorized(error) { profileReachable = false }
         }
     }
 
@@ -234,13 +237,13 @@ final class AppSession: ObservableObject {
             guard isCurrentSession(channelToken) else { return }
             let merged = dataStore.upsertDeliveries(items)
             deliveries = merged
-            serverReachable = true
+            inboxReachable = true
             inboxLoadState = .loaded
             updateLocal { $0.prune(keeping: Set(merged.map(\.id))) }
         } catch {
             guard isCurrentSession(channelToken) else { return }
             if !handleUnauthorized(error) {
-                serverReachable = false
+                inboxReachable = false
                 if deliveries.isEmpty && inboxLoadState != .loaded {
                     inboxLoadState = .failed
                 }
@@ -254,9 +257,11 @@ final class AppSession: ObservableObject {
         defer { isSendingTest = false }
         do {
             try await api.sendTest(channelToken: channelToken)
-            showToast(L("Test notification sent"))
+            guard isCurrentSession(channelToken) else { return }
+            showToast(L("Test accepted by APNs"))
             await refreshInbox()
         } catch {
+            guard isCurrentSession(channelToken) else { return }
             if !handleUnauthorized(error) { errorMessage = error.localizedDescription }
         }
     }
@@ -294,7 +299,8 @@ final class AppSession: ObservableObject {
         activeDetail = nil
         toast = nil
         lastPushError = nil
-        serverReachable = true
+        inboxReachable = true
+        profileReachable = true
         signOutReason = reason
         cancelPairing()
         syncBadge()
@@ -358,9 +364,9 @@ final class AppSession: ObservableObject {
     private func startPolling(deviceCode: String, interval: Int) {
         pollTask?.cancel()
         pollTask = Task { [weak self] in
-            let delay = max(interval, 5)
+            self?.polling.start(interval: interval)
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(delay))
+                try? await Task.sleep(for: .seconds(self?.polling.delay ?? 5))
                 guard let self, !Task.isCancelled, self.pairing != nil else { return }
                 await self.pollOnce(deviceCode: deviceCode)
             }
@@ -368,7 +374,9 @@ final class AppSession: ObservableObject {
     }
 
     private func pollOnce(deviceCode: String) async {
-        guard pairing?.deviceCode == deviceCode else { return }
+        guard pairing?.deviceCode == deviceCode, pollingCode == nil else { return }
+        pollingCode = deviceCode
+        defer { pollingCode = nil }
         if let expires = pairingExpiresAt, Date() >= expires {
             cancelPairing()
             errorMessage = L("The code expired. Please try again.")
@@ -378,23 +386,27 @@ final class AppSession: ObservableObject {
             let response = try await api.pollToken(deviceCode: deviceCode)
             guard pairing?.deviceCode == deviceCode else { return }
             if let err = response.error {
-                if err == "authorization_pending" || err == "slow_down" { return }
+                if err == "authorization_pending" { return }
+                if err == "slow_down" { polling.slowDown(); return }
                 cancelPairing()
                 errorMessage = response.errorDescription ?? err
                 return
             }
             if let token = response.accessToken {
                 cancelPairing()
-                store.saveToken(token)
+                guard store.saveToken(token) else {
+                    errorMessage = L("Could not save the pairing. Please try again.")
+                    return
+                }
                 let state = LocalInboxState(pairedAt: Date())
                 LocalInboxStore.save(state)
                 local = state
                 inboxLoadState = .loading
                 channelToken = token
-                await bootstrap()
+                Task { await bootstrap() }
             }
         } catch {
-            // Network hiccup: keep polling until the code expires.
+            if pairing?.deviceCode == deviceCode { polling.slowDown() }
         }
     }
 
@@ -432,8 +444,7 @@ final class AppSession: ObservableObject {
                 deviceToken: hex,
                 environment: environment,
                 appVersion: appVersion,
-                systemVersion: UIDevice.current.systemVersion,
-                channelName: UIDevice.current.name
+                systemVersion: UIDevice.current.systemVersion
             )
             guard isCurrentSession(channelToken) else { return }
             channel = info
@@ -481,68 +492,7 @@ final class AppSession: ObservableObject {
         }
     }
 
-    // MARK: - Delivery health
-
-    var healthChecks: [HealthCheck] {
-        [notificationCheck, apnsCheck, channelCheck, timeSensitiveCheck]
-    }
-
-    var healthIssues: [HealthCheck] { healthChecks.filter { $0.level == .warn || $0.level == .bad } }
-
-    private var notificationCheck: HealthCheck {
-        let title = L("Notification permission")
-        switch notificationStatus {
-        case .authorized, .provisional, .ephemeral:
-            return HealthCheck(id: "notifications", title: title, level: .ok, detail: L("Allowed"), problem: "", fix: nil)
-        case .denied:
-            return HealthCheck(id: "notifications", title: title, level: .bad, detail: L("Off"),
-                               problem: L("Notifications are off; you may miss beeps"), fix: .openSettings)
-        default:
-            return HealthCheck(id: "notifications", title: title, level: .warn, detail: L("Not asked yet"),
-                               problem: L("Notifications are not enabled yet"), fix: .requestPermission)
-        }
-    }
-
-    private var apnsCheck: HealthCheck {
-        let title = L("APNs token")
-        if channel == nil || channel?.deviceTokenRegistered == true {
-            let env = channel?.apnsEnvironment.map { " · \($0)" } ?? ""
-            return HealthCheck(id: "apns", title: title, level: .ok, detail: L("Registered") + env, problem: "", fix: nil)
-        }
-        let canRetry = notificationStatus == .authorized || notificationStatus == .provisional
-        return HealthCheck(id: "apns", title: title, level: .bad, detail: lastPushError ?? L("Not registered"),
-                           problem: L("This iPhone has no push token yet"), fix: canRetry ? .registerAgain : nil)
-    }
-
-    private var channelCheck: HealthCheck {
-        let title = L("Channel")
-        if !serverReachable {
-            return HealthCheck(id: "channel", title: title, level: .warn, detail: L("Can't reach server"),
-                               problem: L("Can't reach the Beep server"), fix: .reload)
-        }
-        guard let channel else {
-            return HealthCheck(id: "channel", title: title, level: .ok, detail: "…", problem: "", fix: nil)
-        }
-        if channel.isActive {
-            let seen = channel.lastSeenDate.map { BeepTime.short($0) } ?? L("Never")
-            return HealthCheck(id: "channel", title: title, level: .ok, detail: L("Online · %@", seen), problem: "", fix: nil)
-        }
-        return HealthCheck(id: "channel", title: title, level: .bad, detail: channel.status,
-                           problem: L("This channel is not active"), fix: .reload)
-    }
-
-    private var timeSensitiveCheck: HealthCheck {
-        let title = L("Time Sensitive")
-        switch timeSensitiveSetting {
-        case .enabled:
-            return HealthCheck(id: "timeSensitive", title: title, level: .ok, detail: L("On"), problem: "", fix: nil)
-        case .disabled:
-            return HealthCheck(id: "timeSensitive", title: title, level: .warn, detail: L("Off"),
-                               problem: L("Time Sensitive notifications are off"), fix: .openSettings)
-        default:
-            return HealthCheck(id: "timeSensitive", title: title, level: .neutral, detail: L("Not supported"), problem: "", fix: nil)
-        }
-    }
+    // Health checks live in DeliveryHealth.swift.
 }
 
 @MainActor

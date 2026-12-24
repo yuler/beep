@@ -109,3 +109,9 @@
 "System notification settings" = "System notification settings";
 "Address" = "Address";
 "Log out to change the server." = "Log out to change the server.";
+"Test accepted by APNs" = "Test accepted by APNs";
+"Checking…" = "Checking…";
+"Inbox sync" = "Inbox sync";
+"Connected" = "Connected";
+"Refresh failed" = "Refresh failed";
+"Could not save the pairing. Please try again." = "Could not save the pairing. Please try again.";
