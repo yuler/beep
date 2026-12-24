@@ -115,3 +115,11 @@
 "Connected" = "Connected";
 "Refresh failed" = "Refresh failed";
 "Could not save the pairing. Please try again." = "Could not save the pairing. Please try again.";
+"Unpair" = "Unpair";
+"Unpair?" = "Unpair?";
+"Could not unpair" = "Could not unpair";
+"Clear this device only" = "Clear this device only";
+"If you clear only this device, the server may continue sending notifications." = "If you clear only this device, the server may continue sending notifications.";
+"This removes the channel and its history from this device and server. Update reminders targeting its ID after pairing again." = "This removes the channel and its history from this device and server. Update reminders targeting its ID after pairing again.";
+"Unpair to change the server." = "Unpair to change the server.";
+"One device binds one workspace. Unpair to switch." = "One device binds one workspace. Unpair to switch.";

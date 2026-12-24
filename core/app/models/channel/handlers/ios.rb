@@ -54,7 +54,7 @@ class Channel::Handlers::Ios < Channel::Handlers::Base
       payload = delivery.payload
       result = send_apns!(
         channel, title: payload["title"], body: payload["body"].presence || payload["title"],
-        data: payload.slice("event", "beep_id", "url").merge("delivery_id" => delivery.id)
+        data: payload.slice("event", "beep_id", "url").merge("delivery_id" => delivery.id, "channel_id" => channel.id)
       )
       unless result.ok?
         status = result.status.to_i

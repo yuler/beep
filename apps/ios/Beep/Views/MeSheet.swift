@@ -5,6 +5,14 @@ struct MeSheet: View {
     @EnvironmentObject private var session: AppSession
     @Environment(\.dismiss) private var dismiss
     @State private var confirmLogout = false
+    @State private var disconnectFailed = false
+
+    private func disconnect() {
+        Task {
+            if await session.disconnect() { dismiss() }
+            else { disconnectFailed = true }
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -47,9 +55,10 @@ struct MeSheet: View {
                         Button {
                             confirmLogout = true
                         } label: {
-                            GroupRow(title: L("Log out"), titleColor: BeepTheme.danger) { EmptyView() }
+                            GroupRow(title: L("Unpair"), titleColor: BeepTheme.danger) { EmptyView() }
                         }
                         .buttonStyle(.plain)
+                        .disabled(session.isBusy)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -64,16 +73,23 @@ struct MeSheet: View {
                 }
             }
             .refreshable { await session.refreshAll() }
-            .alert(L("Log out?"), isPresented: $confirmLogout) {
+            .alert(L("Could not unpair"), isPresented: $disconnectFailed) {
+                Button(L("Retry")) { disconnect() }
+                Button(L("Clear this device only"), role: .destructive) {
+                    session.forgetDevice()
+                    dismiss()
+                }
                 Button(L("Cancel"), role: .cancel) {}
-                Button(L("Log out"), role: .destructive) {
-                    Task {
-                        await session.logOut()
-                        dismiss()
-                    }
+            } message: {
+                Text(L("If you clear only this device, the server may continue sending notifications."))
+            }
+            .alert(L("Unpair?"), isPresented: $confirmLogout) {
+                Button(L("Cancel"), role: .cancel) {}
+                Button(L("Unpair"), role: .destructive) {
+                    disconnect()
                 }
             } message: {
-                Text(L("This iPhone will stop receiving notifications and be removed from your channels."))
+                Text(L("This removes the channel and its history from this device and server. Update reminders targeting its ID after pairing again."))
             }
         }
         .presentationDragIndicator(.visible)
@@ -95,7 +111,7 @@ struct MeSheet: View {
                         .font(.system(size: 13))
                         .foregroundStyle(BeepTheme.gray)
                 }
-                Text(L("One device binds one workspace. Log out to switch."))
+                Text(L("One device binds one workspace. Unpair to switch."))
                     .font(.system(size: 12))
                     .foregroundStyle(BeepTheme.graySubtle)
                     .padding(.top, 1)
@@ -154,6 +170,7 @@ struct MeSheet: View {
                             .padding(.vertical, 5)
                             .background(BeepTheme.ink.opacity(0.08), in: Capsule())
                             .buttonStyle(.plain)
+                        .disabled(session.isBusy)
                     }
                 }
                 .padding(.horizontal, 16)

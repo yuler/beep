@@ -45,7 +45,7 @@ final class NotificationPayloadTests: XCTestCase {
     }
 
     @MainActor
-    func testNotificationOpenSetsActiveDetailWithFallbackEntry() {
+    func testUnpairedAndMismatchedNotificationsAreIgnored() {
         final class InMemoryTokenStore: TokenStore {
             var token: String?
             func loadToken() -> String? { token }
@@ -79,10 +79,18 @@ final class NotificationPayloadTests: XCTestCase {
         XCTAssertEqual(fallback?.body, "Check https://beep.yuler.cc/releases")
         XCTAssertEqual(fallback?.url, "/john/beeps/456")
 
-        session.handleNotificationOpen(deliveryID: "del_123", fallbackItem: fallback)
-        XCTAssertEqual(session.activeDetail?.id, "del_123")
-        XCTAssertEqual(session.activeDetail?.fallbackEntry?.displayTitle, "Deploy finished")
-        XCTAssertEqual(session.activeDetail?.fallbackEntry?.groupID, "beep_456")
+        session.handleNotificationOpen(deliveryID: "del_123", channelID: "a", fallbackItem: fallback)
+        XCTAssertNil(session.activeDetail)
+
+        store.token = "test"
+        dataStore.saveChannel(ChannelInfo(id: "b", name: "B", kind: "ios", status: "active",
+            lastSeenAt: nil, createdAt: nil, deviceTokenRegistered: true, apnsEnvironment: nil,
+            accountSlug: nil, email: nil))
+        let paired = AppSession(store: store, dataStore: dataStore)
+        paired.handleNotificationOpen(deliveryID: "del_123", channelID: "a", fallbackItem: fallback)
+        XCTAssertNil(paired.activeDetail)
+        paired.forgetDevice()
+        XCTAssertNil(store.token)
     }
 
     @MainActor
