@@ -94,6 +94,37 @@ class Channel::IosTest < ActiveSupport::TestCase
     assert_equal "See **notes** at [changelog](https://example.com/releases)", delivery.payload["body_markdown"]
   end
 
+  test "rejections never pass the test endpoint as successes" do
+    channel = Channel.upsert_ios_for!(@user, device_token: "f" * 64)
+    [ 413, 429, 503 ].each do |code|
+      stub_apns_push!(->(**_) { ApnsClient::Response.new(ok?: false, status: code) }) do
+        assert_raises(ApnsClient::Rejected) { channel.deliver_test! }
+      end
+    end
+    assert_equal 3, channel.deliveries.failed.count
+  end
+
+  test "each device retries only its own transient failure on the original delivery" do
+    beep = Beep.create!(account: @account, kind: :once, title: "Alarm", run_at: 1.hour.from_now)
+    run = beep.runs.create!(scheduled_for: Time.current, status: :pending)
+    channels = %w[a b c].map { |letter| Channel.upsert_ios_for!(@user, device_token: letter * 64) }
+    calls = []
+    stub_apns_push!(lambda { |**options|
+      calls << options[:device_token].first
+      raise ApnsClient::Unknown if calls.last == "c"
+      status = calls == %w[a b] ? 503 : 200
+      ApnsClient::Response.new(ok?: status == 200, status: status)
+    }) do
+      2.times { channels.each { |channel| channel.deliver_beep(beep, run: run) } }
+      retry_id = channels[1].deliveries.pending.sole.id
+      2.times { RetryIosDeliveryJob.perform_now(retry_id, 1) }
+    end
+    assert_equal %w[a b c b], calls
+    assert_equal 3, run.channel_deliveries.count
+    assert_equal 2, run.channel_deliveries.succeeded.count
+    assert_equal "result_unknown", channels.last.deliveries.sole.payload["error"]
+  end
+
   private
     def stub_apns_push!(callable)
       singleton = ApnsClient.singleton_class

@@ -21,33 +21,15 @@ class Channel::Handlers::Ios < Channel::Handlers::Base
         "url" => beep.web_url
       }
 
-      delivery = channel.deliveries.create!(
-        beep_run: run,
-        payload: payload,
-        expires_at: expires,
-        status: "pending"
-      )
-
-      send_apns!(
-        channel,
-        title: beep.title,
-        body: beep.body_text.presence || beep.title,
-        data: {
-          "event" => "beep.fired",
-          "beep_id" => beep.id,
-          "delivery_id" => delivery.id,
-          "url" => beep.web_url
-        }
-      )
-
-      delivery.succeed!
-      { "channel_id" => channel.id, "channel_name" => channel.name, "delivery_id" => delivery.id, "status" => "sent" }
-    rescue ApnsClient::BadDeviceToken
-      delivery&.fail!("bad_device_token")
-      channel.update!(status: :disabled)
-      { "channel_id" => channel.id, "channel_name" => channel.name, "status" => "expired", "error" => "BadDeviceToken" }
+      delivery = channel.with_lock do
+        (run && channel.deliveries.find_by(beep_run: run)) ||
+          channel.deliveries.create!(beep_run: run, payload: payload, expires_at: expires)
+      end
+      status = delivery.previously_new_record? ? dispatch(delivery) : delivery.status
+      status = "unknown" if delivery.payload["error"] == "result_unknown"
+      status = { "succeeded" => "sent", "pending" => "queued", "claimed" => "queued", "failed" => "error" }.fetch(status, status)
+      { "channel_id" => channel.id, "channel_name" => channel.name, "delivery_id" => delivery.id, "status" => status }
     rescue StandardError => error
-      delivery&.fail!(error.class.name)
       { "channel_id" => channel.id, "channel_name" => channel.name, "status" => "error", "error" => error.class.name }
     end
 
@@ -62,25 +44,49 @@ class Channel::Handlers::Ios < Channel::Handlers::Base
       }
       delivery = channel.deliveries.create!(payload: payload, expires_at: expires, status: "pending")
 
-      send_apns!(
-        channel,
-        title: payload["title"],
-        body: payload["body"],
-        data: {
-          "event" => "channel.test",
-          "delivery_id" => delivery.id,
-          "url" => payload["url"]
-        }
-      )
-      delivery.succeed!
+      dispatch(delivery, test: true)
       true
+    end
+
+    def dispatch(delivery, attempt: 0, test: false)
+      channel = delivery.channel
+      return "expired" unless channel.active? && delivery.claim!
+      payload = delivery.payload
+      result = send_apns!(
+        channel, title: payload["title"], body: payload["body"].presence || payload["title"],
+        data: payload.slice("event", "beep_id", "url").merge("delivery_id" => delivery.id)
+      )
+      unless result.ok?
+        status = result.status.to_i
+        exception = status == 429 || status >= 500 ? ApnsClient::Transient : ApnsClient::Rejected
+        raise exception, "APNs rejected request (#{status})"
+      end
+      delivery.succeed!
+      "sent"
     rescue ApnsClient::BadDeviceToken
-      delivery&.fail!("bad_device_token")
+      delivery.fail!("bad_device_token")
       channel.update!(status: :disabled)
-      raise
-    rescue StandardError
-      delivery&.fail!($!.class.name)
-      raise
+      raise if test
+      "expired"
+    rescue ApnsClient::Transient => error
+      delay = [ 15.seconds, 1.minute, 5.minutes ][attempt]
+      if !test && delay && delay.from_now < delivery.expires_at
+        delivery.reload.update!(status: :pending, claimed_at: nil)
+        RetryIosDeliveryJob.set(wait: delay).perform_later(delivery.id, attempt + 1)
+        "queued"
+      else
+        delivery.fail!(error.message)
+        raise if test
+        "error"
+      end
+    rescue ApnsClient::Unknown
+      delivery.fail!("result_unknown")
+      raise if test
+      "unknown"
+    rescue StandardError => error
+      delivery.fail!(error.is_a?(ApnsClient::Rejected) ? error.message : error.class.name)
+      raise if test
+      "error"
     end
 
     def validate_config(channel)
