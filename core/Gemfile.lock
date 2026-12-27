@@ -527,7 +527,7 @@ DEPENDENCIES
   web-push
 
 RUBY VERSION
-   ruby 3.4.7p51
+   ruby 4.0.10
 
 BUNDLED WITH
    2.6.9
