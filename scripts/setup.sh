@@ -1,56 +1,46 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Colorized logging helpers that use gum when available, otherwise plain echo.
-log()   { gum style --foreground 212 "✦ $*"; }
-ok()    { gum style --foreground 78  "✔ $*"; }
-warn()  { gum style --foreground 227 "⚠ $*"; }
-step()  { gum style --foreground 99  "▶ $*"; }
-
-if ! command -v gum >/dev/null 2>&1; then
-  warn "gum not found; falling back to plain output"
-  log()  { echo "✦ $*"; }
-  ok()   { echo "✔ $*"; }
-  warn() { echo "⚠ $*"; }
-  step() { echo "▶ $*"; }
-fi
-
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/lib/ui.sh
+source "$ROOT_DIR/scripts/lib/ui.sh"
+
 cd "$ROOT_DIR"
 
-gum spin --title "Installing toolchain (mise)…" -- mise install || true
+ui_spin "Installing toolchain (mise)..." mise install || true
 
-step "Installing Ruby gems"
-cd core
+ui_step "Installing Ruby gems (core)"
+cd "$ROOT_DIR/core"
 if command -v bundle >/dev/null 2>&1; then
-  gum spin --title "bundle install…" -- bundle install
+  ui_spin "bundle install..." bundle install
 else
-  warn "bundler missing, run 'mise install' first"
+  ui_warn "bundler missing, run 'mise install' first"
 fi
 
-cd "$ROOT_DIR"
-step "Installing Node packages"
+ui_step "Installing Node packages (website)"
+cd "$ROOT_DIR/website"
 if command -v pnpm >/dev/null 2>&1; then
-  gum spin --title "pnpm install…" -- pnpm install
+  ui_spin "pnpm install..." pnpm install
 else
-  warn "pnpm missing, skipping"
-fi
-
-if [ ! -f .env ]; then
-  step "Creating .env from .env.example"
-  cp .env.example .env
-  ok "Created .env"
-else
-  ok ".env already exists"
-fi
-
-cd core
-step "Preparing database"
-gum spin --title "rails db:prepare…" -- ./bin/rails db:prepare
-
-if gum confirm "Reset database (rails db:reset)?"; then
-  gum spin --title "rails db:reset…" -- ./bin/rails db:reset
+  ui_warn "pnpm missing, skipping"
 fi
 
 cd "$ROOT_DIR"
-ok "Setup complete! Run 'mise run dev' to start."
+if [ ! -f .env ]; then
+  ui_step "Creating .env from .env.example"
+  cp .env.example .env
+  ui_ok "Created .env"
+else
+  ui_ok ".env already exists"
+fi
+
+cd "$ROOT_DIR/core"
+ui_step "Preparing database"
+ui_spin "rails db:prepare..." ./bin/rails db:prepare
+
+if is_interactive && gum confirm "Reset database (rails db:reset)?"; then
+  ui_spin "rails db:reset..." ./bin/rails db:reset
+fi
+
+cd "$ROOT_DIR"
+ui_ok "Setup complete! Run 'mise run dev' to start."

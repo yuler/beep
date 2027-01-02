@@ -5,7 +5,7 @@ on:
   workflow_run:
     workflows:
       - Core Publish Docker image
-      - Web Publish Docker image
+      - Website Publish Docker image
     types:
       - completed
     branches: [main]

@@ -1,4 +1,4 @@
-name: Web Publish Docker image
+name: Website Publish Docker image
 
 on:
   workflow_dispatch:
@@ -14,17 +14,14 @@ on:
     branches:
       - main
     paths:
-      - 'apps/web/**'
+      - 'website/**'
       - 'project.inlang/**'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
-      - 'VERSION'
+      - 'scripts/resolve-version.sh'
       - '.dockerignore'
-      - '.github/workflows/web-push-image.yml'
+      - '.github/workflows/website-push-image.yml'
 
 concurrency:
-  group: publish-web-${{ github.workflow }}-${{ github.ref }}
+  group: publish-website-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -34,7 +31,7 @@ permissions:
   attestations: write
 
 env:
-  IMAGE_DESCRIPTION: beep web — TanStack Start (Node SSR) for the beep monorepo
+  IMAGE_DESCRIPTION: beep website — TanStack Start (Node SSR) for the beep monorepo
   SOURCE_URL: https://github.com/${{ github.repository }}
 
 jobs:
@@ -54,10 +51,12 @@ jobs:
             arch: arm64
     env:
       REGISTRY: ghcr.io
-      IMAGE_NAME: ${{ github.repository }}-web
+      IMAGE_NAME: ${{ github.repository }}-website
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
+        with:
+          fetch-tags: true
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4.3.0
@@ -74,7 +73,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          IMAGE_REF="${IMAGE_NAME:-$GITHUB_REPOSITORY-web}"
+          IMAGE_REF="${IMAGE_NAME:-$GITHUB_REPOSITORY-website}"
           CANONICAL_IMAGE="${REGISTRY}/${IMAGE_REF,,}"
           echo "canonical=${CANONICAL_IMAGE}" >> "$GITHUB_OUTPUT"
 
@@ -98,14 +97,14 @@ jobs:
 
       - name: Extract package version
         id: pkg
-        run: echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(./scripts/resolve-version.sh)" >> "$GITHUB_OUTPUT"
 
       - name: Build and push (${{ matrix.platform }})
         id: build
         uses: docker/build-push-action@v7.3.0
         with:
           context: .
-          file: apps/web/Dockerfile
+          file: website/Dockerfile
           build-args: |
             OCI_SOURCE=${{ env.SOURCE_URL }}
             OCI_DESCRIPTION=${{ env.IMAGE_DESCRIPTION }}
@@ -117,8 +116,8 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=web-${{ matrix.platform }}
-          cache-to: type=gha,scope=web-${{ matrix.platform }},mode=max
+          cache-from: type=gha,scope=website-${{ matrix.platform }}
+          cache-to: type=gha,scope=website-${{ matrix.platform }},mode=max
           sbom: false
           provenance: false
 
@@ -138,7 +137,7 @@ jobs:
     timeout-minutes: 20
     env:
       REGISTRY: ghcr.io
-      IMAGE_NAME: ${{ github.repository }}-web
+      IMAGE_NAME: ${{ github.repository }}-website
     steps:
       - name: Set up Docker Buildx (for imagetools)
         uses: docker/setup-buildx-action@v4.3.0
@@ -155,7 +154,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          IMAGE_REF="${IMAGE_NAME:-$GITHUB_REPOSITORY-web}"
+          IMAGE_REF="${IMAGE_NAME:-$GITHUB_REPOSITORY-website}"
           CANONICAL_IMAGE="${REGISTRY}/${IMAGE_REF,,}"
           echo "canonical=${CANONICAL_IMAGE}" >> "$GITHUB_OUTPUT"
 

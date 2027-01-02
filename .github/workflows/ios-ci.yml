@@ -3,21 +3,19 @@ name: iOS CI
 on:
   pull_request:
     paths:
-      - "apps/ios/**"
+      - "ios/**"
       - "scripts/ios-*.sh"
       - "scripts/resolve-ios-version.sh"
       - "scripts/resolve-version.sh"
       - ".github/workflows/ios-ci.yml"
-      - "VERSION"
   push:
     branches: [main]
     paths:
-      - "apps/ios/**"
+      - "ios/**"
       - "scripts/ios-*.sh"
       - "scripts/resolve-ios-version.sh"
       - "scripts/resolve-version.sh"
       - ".github/workflows/ios-ci.yml"
-      - "VERSION"
 
 permissions:
   contents: read
@@ -52,7 +50,7 @@ jobs:
           echo "$CACHE_DIR/xcodegen/bin" >> "$GITHUB_PATH"
 
       - name: Prepare unsigned signing config
-        run: cp apps/ios/Signing.xcconfig.example apps/ios/Signing.xcconfig
+        run: cp ios/Signing.xcconfig.example ios/Signing.xcconfig
 
       - name: Generate Xcode project
         run: ./scripts/ios-xcodegen.sh
@@ -93,7 +91,7 @@ jobs:
           echo "Using iOS Simulator: $SIM_NAME ($SIM_ID, $SIM_RUNTIME)"
           xcrun simctl boot "$SIM_ID" >/dev/null 2>&1 || true
           xcodebuild test \
-            -project apps/ios/Beep.xcodeproj \
+            -project ios/Beep.xcodeproj \
             -scheme Beep \
             -configuration Debug \
             -destination "platform=iOS Simulator,id=$SIM_ID" \

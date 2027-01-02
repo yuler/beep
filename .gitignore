@@ -8,6 +8,9 @@
 node_modules/
 pnpm-debug.log*
 
+# Local mise overrides
+mise.toml.local
+
 # Environment files (repo-root only; do not keep core/.env)
 .env*
 !.env.example
@@ -41,19 +44,19 @@ core/app/assets/builds/*
 # Bundler path installs (CI / local)
 core/vendor/bundle
 
-# apps/web (TanStack Start / Vite)
-apps/web/dist
-apps/web/dist-ssr
-apps/web/*.local
-apps/web/.nitro
-apps/web/.tanstack
-apps/web/.wrangler
-apps/web/.output
-apps/web/.vinxi
-apps/web/__unconfig*
-apps/web/todos.json
-apps/web/public/version.json
-apps/web/src/locale/paraglide
+# website (TanStack Start / Vite)
+website/dist
+website/dist-ssr
+website/*.local
+website/.nitro
+website/.tanstack
+website/.wrangler
+website/.output
+website/.vinxi
+website/__unconfig*
+website/todos.json
+website/public/version.json
+website/src/locale/paraglide
 
 # Gemini / Antigravity (shared configs)
 !.gemini/
@@ -67,8 +70,8 @@ TODO.md
 # Docker Compose (local copy from compose.example.yml)
 compose.yml
 
-# Binaries
-bin/beep
+# CLI build outputs
+cli/.build/
 !bin/beep-local
 
 # Runner
@@ -80,8 +83,9 @@ docs/superpowers
 docs/todos
 docs/reviews
 
-# iOS local signing
-apps/ios/Signing.xcconfig
-apps/ios/*.xcodeproj
-apps/ios/*.xcworkspace
-apps/ios/DerivedData/
+# iOS local signing & generated project
+ios/Signing.xcconfig
+ios/*.xcodeproj
+ios/*.xcworkspace
+ios/DerivedData/
+ios/.build/

@@ -2,8 +2,22 @@ name: Core CI
 
 on:
   pull_request:
+    paths:
+      - "core/**"
+      - "project.inlang/**"
+      - "beeper_apps/**"
+      - ".rubocop.yml"
+      - ".ruby-version"
+      - ".github/workflows/core-ci.yml"
   push:
     branches: [main]
+    paths:
+      - "core/**"
+      - "project.inlang/**"
+      - "beeper_apps/**"
+      - ".rubocop.yml"
+      - ".ruby-version"
+      - ".github/workflows/core-ci.yml"
 
 # ubuntu-latest is 26.04; ruby/setup-ruby only ships the latest 3.4.x patch there, not 3.4.7.
 jobs:

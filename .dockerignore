@@ -1,6 +1,6 @@
 # Docker build context is the monorepo root (`docker build -f core/Dockerfile .`
-# or `docker build -f apps/web/Dockerfile .`).
-# Keep context small while sending necessary files for both core and web.
+# or `docker build -f website/Dockerfile .`).
+# Keep context small while sending necessary files for both core and website.
 
 .git
 .github
@@ -11,23 +11,25 @@
 .vscode
 .kamal
 .mimocode
+.worktrees
 docs
-materials
+design
+ios
+plugins
+prototypes
 scripts
-packages
-apps/www
-apps/admin
-apps/mobile
-apps/desktop
 
-# Web build artifacts & dependencies
-apps/web/dist
-apps/web/dist-ssr
-apps/web/.output
-apps/web/.nitro
-apps/web/.tanstack
-apps/web/node_modules
+# Website build artifacts & dependencies
+website/dist
+website/dist-ssr
+website/.output
+website/.nitro
+website/.tanstack
+website/node_modules
 node_modules
+
+# CLI build artifacts
+cli/.build
 
 # Core build artifacts & secrets
 core/.bundle

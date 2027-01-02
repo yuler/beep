@@ -2,7 +2,7 @@
 # check=error=true
 #
 # Build from monorepo root:
-#   docker build -f apps/web/Dockerfile -t beep-web .
+#   docker build -f website/Dockerfile -t beep-website .
 #
 # Mode B (Compose): VITE_CORE_URL= empty; CORE_INTERNAL_URL=http://core:80
 # Mode A (split):   --build-arg VITE_CORE_URL=https://core.example.com
@@ -10,21 +10,19 @@
 ARG NODE_VERSION=24.17.0
 FROM docker.io/library/node:${NODE_VERSION}-alpine AS build
 
-WORKDIR /app
+WORKDIR /app/website
 
 RUN corepack enable && corepack prepare pnpm@10.14.0 --activate
 
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY apps/web/package.json ./apps/web/
+COPY website/package.json website/pnpm-lock.yaml ./
 
-RUN pnpm install --filter web... --frozen-lockfile
+RUN pnpm install --frozen-lockfile
 
 # Tailwind v4 uses .gitignore to decide what not to scan. Without it, the SSR
 # Vite environment picks up extra candidates and the hashed CSS URL 404s.
-COPY .gitignore ./
-COPY VERSION ./
-COPY project.inlang ./project.inlang
-COPY apps/web ./apps/web
+COPY .gitignore /app/.gitignore
+COPY project.inlang /app/project.inlang
+COPY website ./
 
 # Empty string → same-origin `/api/v1` (Mode B). Do not omit the ARG or Vite
 # falls back to the local Mode A default in src/config.ts.
@@ -41,7 +39,7 @@ ARG GIT_REVISION
 ENV APP_VERSION=$APP_VERSION
 ENV GIT_REVISION=$GIT_REVISION
 
-RUN pnpm --filter web build
+RUN pnpm run build
 
 FROM docker.io/library/node:${NODE_VERSION}-alpine AS runner
 
@@ -52,7 +50,7 @@ ENV PORT=3000
 # Runtime SSR / proxy target (override in Compose if needed).
 ENV CORE_INTERNAL_URL=http://core:80
 
-COPY --from=build /app/apps/web/.output ./.output
+COPY --from=build /app/website/.output ./.output
 
 ARG APP_VERSION
 ARG GIT_REVISION

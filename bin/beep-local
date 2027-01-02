@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Development launcher for the Beep CLI (runs `apps/cli` on the fly via `go run`).
+# Development launcher for the Beep CLI (runs `cli/` on the fly via `go run`).
 # Retains the caller's working directory and injects local development defaults.
 
 set -euo pipefail
@@ -7,7 +7,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ORIG_PWD="$PWD"
 
-VERSION="$(cat "$ROOT_DIR/VERSION" 2>/dev/null || echo "dev")"
+VERSION="$("$ROOT_DIR/scripts/resolve-version.sh" 2>/dev/null || echo "dev")"
 GIT_COMMIT="$(git -C "$ROOT_DIR" rev-parse --short HEAD 2>/dev/null || echo "unknown")"
 BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
@@ -17,7 +17,7 @@ DEFAULT_SERVER_URL="http://core.${APP_HOST}:${CORE_PORT}"
 
 export ORIG_PWD
 export BEEP_BIN_NAME="beep-local"
-exec go -C "$ROOT_DIR/apps/cli" run \
+exec go -C "$ROOT_DIR/cli" run \
   -exec "sh -c 'cd \"\$ORIG_PWD\" && exec \"\$@\"' --" \
   -ldflags="-s -w \
     -X beep/internal/version.Version=${VERSION} \

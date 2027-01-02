@@ -1,30 +1,29 @@
-name: Web CI
+name: Website CI
 
 on:
   pull_request:
     paths:
-      - "apps/web/**"
+      - "website/**"
       - "project.inlang/**"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "package.json"
-      - "VERSION"
-      - ".github/workflows/web-ci.yml"
+      - "scripts/locale-check-keys.ts"
+      - "scripts/assert-website-version-json.sh"
+      - ".github/workflows/website-ci.yml"
   push:
     branches: [main]
     paths:
-      - "apps/web/**"
+      - "website/**"
       - "project.inlang/**"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "package.json"
-      - "VERSION"
-      - ".github/workflows/web-ci.yml"
+      - "scripts/locale-check-keys.ts"
+      - "scripts/assert-website-version-json.sh"
+      - ".github/workflows/website-ci.yml"
 
 jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
     steps:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
@@ -39,19 +38,27 @@ jobs:
         with:
           node-version: 24.17.0
           cache: pnpm
+          cache-dependency-path: website/pnpm-lock.yaml
+
+      - name: Check locale keys
+        working-directory: .
+        run: node scripts/locale-check-keys.ts
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Compile locale
-        run: pnpm locale:compile
+        run: pnpm run locale:compile
 
       - name: Biome check
-        run: pnpm --filter web check
+        run: pnpm run check
 
   typecheck:
     name: Typecheck
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
     steps:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
@@ -66,22 +73,28 @@ jobs:
         with:
           node-version: 24.17.0
           cache: pnpm
+          cache-dependency-path: website/pnpm-lock.yaml
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Compile locale
-        run: pnpm locale:compile
+        run: pnpm run locale:compile
 
       - name: TypeScript
-        run: pnpm --filter web exec tsc --noEmit
+        run: pnpm exec tsc --noEmit
 
   build:
     name: Build
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
     steps:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
+        with:
+          fetch-tags: true
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6.1.0
@@ -93,6 +106,7 @@ jobs:
         with:
           node-version: 24.17.0
           cache: pnpm
+          cache-dependency-path: website/pnpm-lock.yaml
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -100,7 +114,8 @@ jobs:
       - name: Production build
         env:
           CORE_INTERNAL_URL: http://core:80
-        run: pnpm --filter web build
+        run: pnpm run build
 
       - name: Assert version.json shipped
-        run: bash scripts/assert-web-version-json.sh
+        working-directory: .
+        run: bash scripts/assert-website-version-json.sh

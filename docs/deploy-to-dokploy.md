@@ -3,16 +3,16 @@
 Production is **Mode B**: one public hostname, host-only session cookies, Nitro proxies `/api` to Rails. Do not deploy this monorepo as a single Dokploy **Application** (one container). Use **Compose**.
 
 ```
-Browser  →  Traefik (Dokploy)  →  web:3000
+Browser  →  Traefik (Dokploy)  →  website:3000
                                       └── /api  →  http://core:80
 Solid Queue  →  worker (`bin/jobs`) on the same SQLite volume as core
 ```
 
-| Piece    | Image                    | Public? | Role                               |
-| -------- | ------------------------ | ------- | ---------------------------------- |
-| `web`    | `ghcr.io/yuler/beep-web` | Yes     | TanStack Start SSR; Traefik target |
-| `core`   | `ghcr.io/yuler/beep`     | No      | Rails API (Thruster on port 80)    |
-| `worker` | `ghcr.io/yuler/beep`     | No      | `bin/jobs` (Solid Queue)           |
+| Piece     | Image                        | Public? | Role                               |
+| --------- | ---------------------------- | ------- | ---------------------------------- |
+| `website` | `ghcr.io/yuler/beep-website` | Yes     | TanStack Start SSR; Traefik target |
+| `core`    | `ghcr.io/yuler/beep`         | No      | Rails API (Thruster on port 80)    |
+| `worker`  | `ghcr.io/yuler/beep`         | No      | `bin/jobs` (Solid Queue)           |
 
 Local `mise dev` stays **Mode A** (`web.*` / `core.*`). That setup is [docs/core/DEVELOP.md](core/DEVELOP.md). Do not paste a Mode A `.env` into Dokploy.
 
@@ -29,16 +29,16 @@ Dokploy writes the Environment tab to a `.env` **next to the compose file on the
 
 - `SESSION_COOKIE_DOMAIN` empty
 - `SOLID_QUEUE_IN_PUMA=false`
-- `CORE_INTERNAL_URL=http://core:80` on `web`
+- `CORE_INTERNAL_URL=http://core:80` on `website`
 
-`VITE_CORE_URL` is baked empty into the published web image ([`.github/workflows/web-push-image.yml`](../.github/workflows/web-push-image.yml)). Do not rebuild web on the VPS unless you pass the same build args.
+`VITE_CORE_URL` is baked empty into the published website image ([`.github/workflows/website-push-image.yml`](../.github/workflows/website-push-image.yml)). Do not rebuild website on the VPS unless you pass the same build args.
 
 ## 1. Images
 
 On push to `main` (and on `v*` tags), GitHub Actions publish:
 
 - `ghcr.io/yuler/beep:<tag>`
-- `ghcr.io/yuler/beep-web:<tag>`
+- `ghcr.io/yuler/beep-website:<tag>`
 
 Default tag in compose is `main` (`BEEP_IMAGE_TAG`). Pin a git tag (for example `v1.2.3`) for production if you do not want floating `main`.
 
@@ -56,7 +56,7 @@ In the Dokploy project / production environment:
 2. **Source:** GitHub → this repo → branch you want to track.
 3. **Compose path:** `compose.dokploy.yml`.
 4. **Environment:** paste `.env.dokploy` (or fill from `.env.dokploy.example`).
-5. **Domains:** service `web`, container port `3000`, HTTPS / Let's Encrypt.
+5. **Domains:** service `website`, container port `3000`, HTTPS / Let's Encrypt.
 6. Deploy.
 
 The public hostname must equal `SITE_DOMAIN` (no scheme), for example `beep.yuler.cc`.
@@ -96,9 +96,9 @@ Do **not** set:
 
 ## 4. Domain and TLS
 
-- Attach the domain only to **`web`**, port **3000**.
+- Attach the domain only to **`website`**, port **3000**.
 - Do not publish core (`:80`) or worker.
-- `web` is on `dokploy-network` so Traefik can reach it; `core` and `worker` stay on the compose network.
+- `website` is on `dokploy-network` so Traefik can reach it; `core` and `worker` stay on the compose network.
 - If Cloudflare sits in front, SSL/TLS mode **Full (strict)** — not Flexible.
 
 ## 5. Data and backups
@@ -111,7 +111,7 @@ Use Dokploy **Volume Backups** on `core-storage` (named volumes only; bind mount
 
 ## 6. GitHub Actions redeploy
 
-After a successful image publish on `main` (`Core Publish Docker image` or `Web Publish Docker image`), [`.github/workflows/deploy-to-dokploy.yml`](../.github/workflows/deploy-to-dokploy.yml) calls Dokploy to redeploy the Compose service. You can also run that workflow manually (`workflow_dispatch`).
+After a successful image publish on `main` (`Core Publish Docker image` or `Website Publish Docker image`), [`.github/workflows/deploy-to-dokploy.yml`](../.github/workflows/deploy-to-dokploy.yml) calls Dokploy to redeploy the Compose service. You can also run that workflow manually (`workflow_dispatch`).
 
 Required repository secrets (same names as typo for URL and API key):
 

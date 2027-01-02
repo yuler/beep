@@ -1,11 +1,16 @@
+# Toolchain & daily tasks managed by mise (https://mise.jdx.dev)
+# Run `mise install` once, then `mise run menu` (or `mise tasks`).
+# Note: Xcode / Swift on macOS are provided by the host OS rather than mise.
+
 [tools]
-ruby = "4.0.10"
-node = "24.18.0"
-pnpm = "10.14.0"
-go = "1.27.4"
-gum = "2.0.2"
-overmind = "2.5.1"
+ruby = "4.0"
+node = "24"
+pnpm = "10.14"
+go = "1.27"
+gum = "2.0"
+overmind = "2.5"
 tmux = "3.7b"
+xcodegen = { version = "2.48", os = ["macos"] }
 
 [env]
 # `.env` then `.env.local` (later file wins).
@@ -14,21 +19,59 @@ _.file = [".env", ".env.local"]
 OVERMIND_SKIP_ENV = "1"
 _.path = ["./bin"]
 
+# ── Workspace ─────────────────────────────────────────────────────────────────
+
+[tasks.menu]
+description = "Interactive task launcher (gum)"
+run = "./scripts/menu.sh"
+
 [tasks.setup]
 description = "Set up the development environment (gems, deps, db)"
 run = "bash scripts/setup.sh"
 
-[tasks.clean]
-description = "Clean logs, caches and local env files (interactive)"
-run = "bash scripts/clean.sh"
+[tasks.dev]
+description = "Start core and website development servers"
+run = "bash scripts/dev.sh"
 
-[tasks.bump]
-description = "Legacy VERSION bump + tag (prefer merge-to-main auto-release; use [minor]/[major] in PR body)"
-run = "bash scripts/bump.sh"
+[tasks.build]
+description = "Build website and CLI targets"
+depends = ["website:build", "cli:build"]
+
+[tasks.test]
+description = "Run unit tests across core, CLI, locales, and release scripts"
+depends = ["core:test", "cli:test", "locale:check"]
+run = "node --test .github/scripts/resolve-release.test.mjs"
+
+[tasks.lint]
+description = "Run linters across core, website, and CLI"
+depends = ["core:lint", "website:lint", "cli:lint"]
+
+[tasks.fmt]
+description = "Format source files across core, website, and CLI"
+depends = ["core:fmt", "website:fmt", "cli:fmt"]
+
+[tasks.check]
+description = "Run lint, typecheck, and test across all targets"
+depends = ["lint", "website:typecheck", "test"]
+
+[tasks.clean]
+description = "Remove build artifacts across all targets"
+depends = ["core:clean", "website:clean", "cli:clean", "ios:clean"]
+
+[tasks."clean:interactive"]
+description = "Interactively clean logs, DB storage, node_modules, and local .env"
+run = "bash scripts/clean.sh"
 
 [tasks.prototypes]
 description = "Select a prototype under prototypes/ and open it in the browser (accepts optional name)"
 run = "./scripts/prototypes.sh"
+
+# ── Core (Rails) ──────────────────────────────────────────────────────────────
+
+[tasks.core]
+description = "Run common core rails maintenance commands (interactive)"
+env = { RAILS_ENV = "development" }
+run = "bash scripts/core.sh"
 
 [tasks."core:dev"]
 description = "Start the Rails development server"
@@ -50,37 +93,123 @@ description = "Export SQLite SQL from production and import into local developme
 alias = ["core:db:pull"]
 run = "bash scripts/db-pull-production.sh"
 
-[tasks."web:dev"]
+[tasks."core:test"]
+description = "Run Rails unit and integration tests"
+dir = "core"
+env = { RAILS_ENV = "test" }
+run = "bin/rails db:test:prepare test"
+
+[tasks."core:lint"]
+description = "Run RuboCop on core"
+dir = "core"
+run = "bin/rubocop"
+
+[tasks."core:fmt"]
+description = "Auto-format core Ruby code with RuboCop"
+dir = "core"
+run = "bin/rubocop -A"
+
+[tasks."core:check"]
+description = "Run core lint and test"
+depends = ["core:lint", "core:test"]
+
+[tasks."core:clean"]
+description = "Remove Rails frontend asset build caches"
+dir = "core"
+run = "rm -rf app/assets/builds/application.css app/assets/builds/.manifest.json public/assets tmp/cache/assets"
+
+# ── Website (TanStack Start / Vite) ───────────────────────────────────────────
+
+[tasks."website:dev"]
 description = "Start the Vite development server"
-dir = "apps/web"
+dir = "website"
 run = "pnpm run dev -- --port ${WEB_PORT}"
 
-[tasks."web:build"]
-description = "Build the web app for production"
-dir = "apps/web"
-run = "pnpm run build"
+[tasks."website:build"]
+description = "Build website for production"
+dir = "website"
+run = 'CORE_INTERNAL_URL="${CORE_INTERNAL_URL:-http://core:80}" pnpm run build'
+
+[tasks."website:lint"]
+description = "Compile locales and run Biome check on website"
+dir = "website"
+run = "pnpm run locale:compile && pnpm run check"
+
+[tasks."website:fmt"]
+description = "Format and fix website files with Biome"
+dir = "website"
+run = "pnpm run format:fix"
+
+[tasks."website:typecheck"]
+description = "Compile locales and run TypeScript typecheck on website"
+dir = "website"
+run = "pnpm run locale:compile && pnpm exec tsc --noEmit"
+
+[tasks."website:check"]
+description = "Run website lint and typecheck"
+depends = ["website:lint", "website:typecheck"]
+
+[tasks."website:clean"]
+description = "Remove website build artifacts and generated locale files"
+dir = "website"
+run = "rm -rf dist dist-ssr .output .nitro .tanstack public/version.json src/locale/paraglide"
+
+# ── CLI (Go) ──────────────────────────────────────────────────────────────────
+
+[tasks."cli:dev"]
+description = "Run local Go CLI on the fly (beep-local)"
+run = "./bin/beep-local"
 
 [tasks."cli:build"]
-description = "Build the Go beep CLI binary for production"
-dir = "apps/cli"
+description = "Build the Go beep CLI binary into cli/.build/beep"
+dir = "cli"
 run = """
+mkdir -p .build
 go build -ldflags="-s -w \
-  -X beep/internal/version.Version=$(../../scripts/resolve-version.sh) \
+  -X beep/internal/version.Version=$(../scripts/resolve-version.sh) \
   -X beep/internal/version.GitCommit=$(git rev-parse --short HEAD) \
   -X beep/internal/version.BuildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  -o ../../bin/beep .
+  -o .build/beep .
 """
-
-[tasks."cli:install"]
-description = "Build current CLI and install it for local dogfooding (no GitHub release)"
-depends = ["cli:build"]
-run = "bash scripts/cli-install.sh"
-
 
 [tasks."cli:test"]
 description = "Run Go CLI unit tests"
-dir = "apps/cli"
-run = "go test -v ./..."
+dir = "cli"
+run = "go test -race ./..."
+
+[tasks."cli:lint"]
+description = "Check gofmt and run go vet on CLI"
+dir = "cli"
+run = '''
+test -z "$(gofmt -l . | tee /dev/stderr)"
+go vet ./...
+'''
+
+[tasks."cli:fmt"]
+description = "Format Go CLI source files"
+dir = "cli"
+run = "gofmt -w ."
+
+[tasks."cli:check"]
+description = "Run CLI lint and test"
+depends = ["cli:lint", "cli:test"]
+
+[tasks."cli:clean"]
+description = "Remove CLI build output"
+dir = "cli"
+run = "rm -rf .build"
+
+[tasks."cli:install"]
+description = "Build local CLI and symlink ~/.local/bin/beep to cli/.build/beep"
+run = "bash scripts/cli-install.sh local"
+
+[tasks."cli:install:prod"]
+description = "Download production CLI from GitHub Release and symlink ~/.local/bin/beep"
+run = "bash scripts/cli-install.sh prod"
+
+[tasks."cli:status"]
+description = "Show whether ~/.local/bin/beep points to local or prod"
+run = "bash scripts/cli-install.sh status"
 
 [tasks."cli:workspace:link"]
 description = "Symlink a beep workspace to .beep in the current repo"
@@ -98,9 +227,41 @@ run = "bash scripts/cli-workspace-unlink.sh .beep"
 description = "Unlink .beep.local workspace symlink from the current repo"
 run = "bash scripts/cli-workspace-unlink.sh .beep.local"
 
-[tasks."omarchy-plugin:link"]
-description = "Symlink apps/omarchy-plugin to ~/.config/omarchy/plugins/beep"
-run = "bash scripts/omarchy-plugin-link.sh"
+# ── iOS (SwiftUI / XcodeGen) ──────────────────────────────────────────────────
+
+[tasks."ios:gen"]
+description = "Generate ios/Beep.xcodeproj via XcodeGen"
+run = "bash scripts/ios-xcodegen.sh"
+
+[tasks."ios:open"]
+description = "Generate ios/Beep.xcodeproj and open it in Xcode"
+depends = ["ios:gen"]
+run = "open ios/Beep.xcodeproj"
+
+[tasks."ios:test"]
+description = "Run iOS unit tests on an available iPhone Simulator"
+run = "bash scripts/ios-test.sh"
+
+[tasks."ios:clean"]
+description = "Remove iOS build artifacts and generated Xcode project"
+dir = "ios"
+run = "rm -rf .build DerivedData Beep.xcodeproj"
+
+# ── Omarchy Plugin ────────────────────────────────────────────────────────────
+
+[tasks."omarchy:install"]
+description = "Symlink plugins/omarchy to ~/.config/omarchy/plugins/beep"
+run = "bash scripts/omarchy-plugin.sh"
+
+[tasks."omarchy:install:prod"]
+description = "Install production Omarchy plugin from latest GitHub tag and symlink it"
+run = "bash scripts/omarchy-install-prod.sh"
+
+[tasks."omarchy:status"]
+description = "Show whether ~/.config/omarchy/plugins/beep points to dev checkout or prod"
+run = "bash scripts/omarchy-plugin.sh --status"
+
+# ── Locales (Inlang / Paraglide) ──────────────────────────────────────────────
 
 [tasks."locale:sort"]
 description = "Sort message keys alphabetically in all locale JSON files"
@@ -111,17 +272,11 @@ description = "Verify en/zh key parity and message values"
 run = "node scripts/locale-check-keys.ts"
 
 [tasks."locale:compile"]
-description = "Compile Paraglide runtime for web"
-run = "pnpm --filter web locale:compile"
+description = "Compile Paraglide runtime for website"
+dir = "website"
+run = "pnpm run locale:compile"
 
-[tasks.dev]
-description = "Start core and web development servers"
-run = "bash scripts/dev.sh"
-
-[tasks.core]
-description = "Run common core rails commands (interactive)"
-env = { RAILS_ENV = "development" }
-run = "bash scripts/core.sh"
+# ── CI Runner Routing ─────────────────────────────────────────────────────────
 
 [tasks."ci:mac:local"]
 description = "Route GitHub Actions macOS jobs to local Mac mini runner (updates repo var + .env)"

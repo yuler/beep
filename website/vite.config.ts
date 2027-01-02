@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
@@ -67,16 +67,20 @@ interface BuildInfoPayload {
 
 // Build metadata inlined into the client/SSR bundles (see build-info.ts).
 // Docker/CI builds pass APP_VERSION + GIT_REVISION build args; local dev falls
-// back to the repo-root VERSION file and the live git HEAD.
+// back to the highest vX.Y.Z Git tag and the live git HEAD.
 function getBuildInfo(): BuildInfoPayload {
 	return {
 		version: (() => {
 			if (process.env.APP_VERSION) return process.env.APP_VERSION;
 			try {
-				return readFileSync(
-					fileURLToPath(new URL("../../VERSION", import.meta.url)),
-					"utf8",
-				).trim();
+				const tags = execSync("git tag --list 'v*' --sort=-v:refname", {
+					stdio: ["ignore", "pipe", "ignore"],
+				})
+					.toString()
+					.split(/\r?\n/)
+					.map((tag) => tag.trim())
+					.find((tag) => /^v\d+\.\d+\.\d+$/.test(tag));
+				return tags ? tags.slice(1) : "dev";
 			} catch {
 				return "dev";
 			}
@@ -130,7 +134,7 @@ export default defineConfig(({ command }) => {
 	// into process.env). Builds (Docker/CI) run without mise, so skip them.
 	if (command === "serve" && !process.env.MISE_TASK_NAME) {
 		throw new Error(
-			"web must be started via `mise dev` (or `mise run web:dev`). Direct `pnpm run dev` does not load .env/.env.local.",
+			"website must be started via `mise dev` (or `mise run website:dev`). Direct `pnpm run dev` does not load .env/.env.local.",
 		);
 	}
 
@@ -170,7 +174,7 @@ export default defineConfig(({ command }) => {
 			versionJsonPlugin(buildInfo),
 			tailwindcss(),
 			paraglideVitePlugin({
-				project: "../../project.inlang",
+				project: "../project.inlang",
 				outdir: "./src/locale/paraglide",
 				strategy: ["url", "cookie", "baseLocale"],
 				routeStrategies: [

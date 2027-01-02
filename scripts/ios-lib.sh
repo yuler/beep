@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-IOS_DIR="$ROOT/apps/ios"
+IOS_DIR="$ROOT/ios"
 IOS_PROJECT="$IOS_DIR/Beep.xcodeproj"
 IOS_SCHEME="Beep"
 export ROOT IOS_DIR IOS_PROJECT IOS_SCHEME

@@ -9,7 +9,7 @@ Domain vocabulary for beep scheduling, delivery, tenancy, and Beepers.
 | Run              | One delivery attempt of a Beep (`BeepRun`).                                                                                                          |
 | Channel          | One user-owned delivery destination (`channels` row). Adapter `kind`: `cli`, `email`, `web_push`, `ios` (planned: `webhook`, `android`, `desktop`).     |
 | CLI Channel      | Channel with `kind=cli`. Pulled by `beep channel start` / `beep service start` via `GET /cli/inbox`.                                                 |
-| Beep CLI         | The `beep` binary (`apps/cli`). More than inbox pull (jobs / Beepers).                                                                               |
+| Beep CLI         | The `beep` binary (`cli`). More than inbox pull (jobs / Beepers).                                                                                    |
 | Email Channel    | Channel with `kind=email`. Each user gets one default row for the account email.                                                                     |
 | Web Push Channel | Channel with `kind=web_push`. One browser subscription is one row.                                                                                   |
 | iOS Channel      | Channel with `kind=ios`. Native APNs push via the Beep iOS app.                                                                                       |

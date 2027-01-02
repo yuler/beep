@@ -5,43 +5,55 @@ Guidelines for coding agents in this beep monorepo.
 ## Layout
 
 - [`core/`](core/) — Rails 8.1 backend → [`docs/core/DEVELOP.md`](docs/core/DEVELOP.md), [`docs/core/STYLE.md`](docs/core/STYLE.md), [`docs/core/ACCOUNT.md`](docs/core/ACCOUNT.md)
-- [`apps/cli/`](apps/cli/) — Go CLI and runner binary (`beep`)
-- [`apps/web/`](apps/web/) — TanStack Router → [`.agents/web.md`](.agents/web.md)
-- [`apps/ios/`](apps/ios/) — SwiftUI iOS client (“Beep Up”, APNs channel)
+- [`website/`](website/) — TanStack Start / Router web app (self-contained pnpm) → [`.agents/website.md`](.agents/website.md)
+- [`cli/`](cli/) — Go CLI and runner binary (`beep`)
+- [`ios/`](ios/) — SwiftUI iOS client (“Beep Up”, APNs channel)
+- [`plugins/omarchy/`](plugins/omarchy/) — Omarchy status bar plugin
+- [`beeper_apps/`](beeper_apps/) — runtime probe mini-apps / manifest templates
+- [`project.inlang/`](project.inlang/) — shared UI message JSON (`core` + `website`)
+- [`design/`](design/) — brand & icon source assets
 - [`DESIGN.md`](DESIGN.md) — Unified minimal monochrome design system specification
-- `apps/` — client apps (cli, web, ios, admin, mobile, desktop)
-- `beeper_apps/` — runtime probe mini-apps / manifest templates
-- `packages/` — shared TypeScript packages
-- `scripts/` — monorepo setup / automation
+- [`prototypes/`](prototypes/) — throwaway UI/interaction prototypes
+- [`scripts/`](scripts/) — monorepo setup, install, and automation scripts
 
 ## Development
 
 ```bash
-mise setup
-mise dev
+mise run setup
+mise run dev
+mise run menu   # interactive gum task launcher
 ```
 
-`mise dev` → `scripts/dev.sh` prints subdomain URLs, then starts [`Procfile.dev`](Procfile.dev) via overmind:
+`mise run dev` → `scripts/dev.sh` prints subdomain URLs, then starts [`Procfile.dev`](Procfile.dev) via overmind:
 
 - Core: http://core.${APP_HOST}:${CORE_PORT}
-- Web: http://web.${APP_HOST}:${WEB_PORT}
+- Website: http://web.${APP_HOST}:${WEB_PORT}
 
 `*.localhost` resolves to `127.0.0.1` (no hosts file). Login: `john@example.com`. Development is host-locked to `web.${APP_HOST}` / `core.${APP_HOST}`; `localhost` and any wrong `*.localhost` fail fast with a page showing the canonical URL.
 
-Local CORS for web → core `/api/v1` is development-only: [`core/config/initializers/development_cors.rb`](core/config/initializers/development_cors.rb). Details: [`docs/core/DEVELOP.md`](docs/core/DEVELOP.md#local-cors-development-only).
+Local CORS for website → core `/api/v1` is development-only: [`core/config/initializers/development_cors.rb`](core/config/initializers/development_cors.rb). Details: [`docs/core/DEVELOP.md`](docs/core/DEVELOP.md#local-cors-development-only).
+
+### Common `mise` Tasks
+
+| Task                            | Purpose                                                          |
+| ------------------------------- | ---------------------------------------------------------------- |
+| `mise run check`                | Local CI gate: lint + typecheck + test across core, website, CLI |
+| `mise run build`                | Build `website/` and `cli/.build/beep`                           |
+| `mise run fmt`                  | Auto-format core, website, and CLI                               |
+| `mise run clean`                | Remove build artifacts across all targets                        |
+| `mise run cli:install`          | Build local CLI and symlink `~/.local/bin/beep` to `cli/.build/` |
+| `mise run cli:install:prod`     | Cache GitHub Release CLI and symlink `~/.local/bin/beep` to prod |
+| `mise run cli:status`           | Show whether `~/.local/bin/beep` points to local or prod         |
+| `mise run omarchy:install`      | Symlink `plugins/omarchy` to `~/.config/omarchy/plugins/beep`    |
+| `mise run omarchy:install:prod` | Cache Omarchy plugin from latest GitHub tag and symlink it       |
+| `mise run ios:gen`              | Generate `ios/Beep.xcodeproj` via XcodeGen                       |
 
 ### CLI (`beep-local`)
 
-`beep-local` 是本地开发使用的，通过 mise 配置加载，直接运行当前 Go 代码：
+`beep-local` 是本地开发使用的，通过 mise 配置加载，直接运行当前 Go 代码（默认连接本地 `core` 并使用 `.beep.local`）：
 
 ```bash
 beep-local --help
-```
-
-Dogfood the compiled CLI (overwrites an existing user install such as `~/.local/bin/beep`, not a GitHub release):
-
-```bash
-mise cli:install
 ```
 
 ## Rules
@@ -53,10 +65,10 @@ mise cli:install
 - **Commit & PR title format**: `emoji [scope] The main change` — example: `✨ [core] Adopt shared account slug tenancy for personal and team`. PR title follows the exact same format.
 - **No agent trailers**: Do not add agent trailers to commits (`Made-with:`, `Co-Authored-By: Claude`, Cursor, etc.). Message body only when it adds real context.
 - **Auto-PR on completion**: Once a feature or bugfix is implemented and verified (checks/tests pass), commit, push the branch, create a PR, and remove the worktree automatically unless the user explicitly says not to.
-- **Automated trunk release & versioning**: Merge/push to `main` triggers CI to compute the next semver, create the `v*` git tag, and open the GitHub Release. Local package manifests keep a placeholder version (e.g. `0.0.0`); CI injects the real release version at package time.
-  - Version source of truth is the highest `vX.Y.Z` Git tag. Merges to `main` that touch CLI/iOS (or related release scripts) auto bump **patch**, create the tag + GitHub Release, and upload TestFlight when iOS paths changed.
+- **Automated trunk release & versioning**: Merge/push to `main` triggers CI to compute the next semver, create the `v*` git tag, and open the GitHub Release.
+  - Version source of truth is the highest `vX.Y.Z` Git tag. Merges to `main` that touch `cli/`, `ios/`, or `plugins/omarchy/` (or related release scripts) auto bump **patch**, create the tag + GitHub Release, build CLI binaries when `cli/` changed, and upload TestFlight when `ios/` changed.
   - Use `[minor]` / `[major]` in the PR/commit body to bump higher, or `[skip release]` on the HEAD subject to skip. Manual: Actions → **Release**.
-  - Local/CI resolve via [`scripts/resolve-version.sh`](scripts/resolve-version.sh) (`BEEP_VERSION` → latest tag → legacy [`VERSION`](VERSION) → `0.0.0`). Docker still accepts `APP_VERSION` build arg.
+  - Local/CI resolve via [`scripts/resolve-version.sh`](scripts/resolve-version.sh) (`BEEP_VERSION` → latest `vX.Y.Z` tag → `0.0.0`). Docker accepts `APP_VERSION` build arg.
 
 ### Code & Architecture
 

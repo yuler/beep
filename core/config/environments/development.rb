@@ -60,7 +60,7 @@ Rails.application.configure do
   # Highlight code that enqueued background job in logs.
   config.active_job.verbose_enqueue_logs = true
 
-  # Solid Queue (same as production) so /admin jobs + apps/web Jobs page work locally.
+  # Solid Queue (same as production) so /admin jobs + website Jobs page work locally.
   config.active_job.queue_adapter = :solid_queue
   config.solid_queue.connects_to = { database: { writing: :queue } }
 

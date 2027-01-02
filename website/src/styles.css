@@ -1,5 +1,5 @@
 /* Scan `src/` only. This file lives in `src/` (not `src/styles/`), so `../`
- * would scan `apps/web/` — including `.output` after the client build.
+ * would scan `website/` — including `.output` after the client build.
  * Locally `.gitignore` hides that; Docker never copies `.gitignore`, so SSR
  * emits a different hash than Nitro serves → 404. */
 @import "tailwindcss" source("./");

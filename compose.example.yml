@@ -8,21 +8,21 @@
 #   docker compose pull   # or: docker compose build
 #   docker compose up -d
 #
-# Web (TanStack Start SSR + /api → core): http://localhost:${WEB_PORT:-3000}
-# Core (direct, optional):                http://localhost:${CORE_PORT:-3001}
+# Website (TanStack Start SSR + /api → core): http://localhost:${WEB_PORT:-3000}
+# Core (direct, optional):                    http://localhost:${CORE_PORT:-3001}
 #
 # Images:
-#   ghcr.io/yuler/beep:${BEEP_IMAGE_TAG:-main}      (Rails core)
-#   ghcr.io/yuler/beep-web:${BEEP_IMAGE_TAG:-main}  (apps/web Node SSR)
+#   ghcr.io/yuler/beep:${BEEP_IMAGE_TAG:-main}          (Rails core)
+#   ghcr.io/yuler/beep-website:${BEEP_IMAGE_TAG:-main}  (website Node SSR)
 #
-# To build web locally instead of pulling:
-#   docker compose build web
+# To build website locally instead of pulling:
+#   docker compose build website
 # ===========================================================================
 
 x-core-env:
   &core_env
   # `cd core && bin/rails secret` or `openssl rand -hex 64`
-  SECRET_KEY_BASE: ${SECRET_KEY_BASE:-e84aa0d3f501eaeb64b6c4ddbb6ba2d27f25bf980b3f855e9b525dc80fd65fbdfdf46bdee5c0de6cf51642f332e030ef1afc17f0788af447a16cacb789b6e868}
+  SECRET_KEY_BASE: ${SECRET_KEY_BASE:-e84aa0d3f501eaeb64b6c4ddbb6ba2d27f25bf980b3f855e9b525dc0fd65fbdfdf46bdee5c0de6cf51642f332e030ef1afc17f0788af447a16cacb789b6e868}
   # Force Mode B for Compose even if root `.env` is set up for `mise dev` (Mode A).
   SESSION_COOKIE_DOMAIN: ""
   SOLID_QUEUE_IN_PUMA: "false"
@@ -58,12 +58,12 @@ services:
     networks:
       - beep
 
-  # apps/web — TanStack Start (Node SSR); Nitro proxies /api → core (Mode B)
-  web:
-    image: ghcr.io/yuler/beep-web:${BEEP_IMAGE_TAG:-main}
+  # website — TanStack Start (Node SSR); Nitro proxies /api → core (Mode B)
+  website:
+    image: ghcr.io/yuler/beep-website:${BEEP_IMAGE_TAG:-main}
     build:
       context: .
-      dockerfile: apps/web/Dockerfile
+      dockerfile: website/Dockerfile
       args:
         VITE_CORE_URL: ""
         CORE_INTERNAL_URL: http://core:80

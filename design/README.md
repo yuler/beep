@@ -7,7 +7,7 @@ Tagline: **Write less, do more.**
 ## Structure
 
 ```
-materials/
+design/
 ├── svg/                         # Source vectors (edit these, then regenerate PNGs)
 │   ├── icon-light.svg           # Symbol on transparent background (dark ink)
 │   ├── icon-dark.svg            # Symbol on transparent background (light ink)
@@ -47,7 +47,7 @@ materials/
 From the repo root (requires `rsvg-convert`):
 
 ```bash
-MAT=materials
+MAT=design
 rsvg-convert -w 1600 "$MAT/svg/logo-light.svg" -o "$MAT/png/logo-horizontal-light.png"
 rsvg-convert -w 1600 "$MAT/svg/logo-dark.svg" -o "$MAT/png/logo-horizontal-dark.png"
 rsvg-convert -w 64 -h 64 "$MAT/svg/icon-light.svg" -o "$MAT/png/icons/icon-light-64.png"

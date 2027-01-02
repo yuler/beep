@@ -286,7 +286,7 @@ jobs:
           PROFILE_UUID: ${{ steps.signing.outputs.profile_uuid }}
         run: |
           set -euo pipefail
-          cat > apps/ios/Signing.xcconfig <<EOF
+          cat > ios/Signing.xcconfig <<EOF
           CODE_SIGN_STYLE = Manual
           DEVELOPMENT_TEAM = ${IOS_DEVELOPMENT_TEAM}
           CODE_SIGN_IDENTITY = ${SIGN_IDENTITY}
@@ -335,7 +335,7 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild \
-            -project apps/ios/Beep.xcodeproj \
+            -project ios/Beep.xcodeproj \
             -scheme Beep \
             -configuration Release \
             -destination 'generic/platform=iOS' \

@@ -1,5 +1,5 @@
-# apps/web — TanStack Router generated route tree
-apps/web/src/routeTree.gen.ts linguist-generated
+# website — TanStack Router generated route tree
+website/src/routeTree.gen.ts linguist-generated
 
 # core — Rails generated schema
 core/db/schema.rb linguist-generated
