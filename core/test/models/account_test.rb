@@ -46,6 +46,17 @@ class AccountTest < ActiveSupport::TestCase
     assert_not_equal first.slug, second.slug
   end
 
+  test "public site pages cannot be claimed as slugs" do
+    account = accounts(:john_account)
+
+    %w[ changelog download privacy support terms ].each do |slug|
+      account.slug = slug
+
+      assert_not account.valid?, "#{slug} should be reserved"
+      assert_includes account.errors[:slug], "is reserved"
+    end
+  end
+
   test "renaming holds the previous slug so others cannot claim it" do
     account = accounts(:john_account)
     old_slug = account.slug

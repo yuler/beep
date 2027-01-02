@@ -14,8 +14,8 @@ module AccountSlug
     subscription up users webhooks
   ].freeze
   RESERVED_EXTRA = %w[
-    assets billing dev device help jobs landings login logout magic_link setup static
-    support test web_push
+    assets billing changelog dev device download help jobs landings login logout magic_link
+    privacy setup static support terms test web_push
   ].freeze
   RESERVED_SLUGS = (RESERVED_FROM_ROUTES + RESERVED_EXTRA).freeze
 
