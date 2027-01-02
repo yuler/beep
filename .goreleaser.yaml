@@ -6,11 +6,11 @@ project_name: beep
 before:
   hooks:
     # Download (not tidy) — never mutate go.mod/go.sum during a release.
-    - go mod download -C apps/cli
+    - go mod download -C cli
 
 builds:
   - id: beep
-    dir: apps/cli
+    dir: cli
     main: .
     binary: beep
     env:

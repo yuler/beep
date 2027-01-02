@@ -8,10 +8,10 @@
 #      or paste this file as Raw
 #   3. Environment tab: paste `.env.dokploy.example` (fill secrets)
 #   4. Registry: ghcr.io + a PAT with `read:packages` if images are private
-#   5. Domains: service `web`, container port 3000, HTTPS / Let's Encrypt
+#   5. Domains: service `website`, container port 3000, HTTPS / Let's Encrypt
 #   6. Deploy. Volume Backups: named volume `core-storage` (SQLite)
 #
-# Public traffic → Traefik → web:3000 → Nitro /api → http://core:80
+# Public traffic → Traefik → website:3000 → Nitro /api → http://core:80
 # Core and worker stay off the public internet.
 # ===========================================================================
 
@@ -50,8 +50,8 @@ services:
     networks:
       - default
 
-  web:
-    image: ghcr.io/yuler/beep-web:${BEEP_IMAGE_TAG:-main}
+  website:
+    image: ghcr.io/yuler/beep-website:${BEEP_IMAGE_TAG:-main}
     pull_policy: always
     environment:
       PORT: "3000"

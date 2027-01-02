@@ -3,14 +3,14 @@ name: CLI CI
 on:
   pull_request:
     paths:
-      - "apps/cli/**"
-      - "VERSION"
+      - "cli/**"
+      - "scripts/resolve-version.sh"
       - ".github/workflows/cli-ci.yml"
   push:
     branches: [main]
     paths:
-      - "apps/cli/**"
-      - "VERSION"
+      - "cli/**"
+      - "scripts/resolve-version.sh"
       - ".github/workflows/cli-ci.yml"
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: apps/cli
+        working-directory: cli
     steps:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
@@ -27,8 +27,8 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version-file: apps/cli/go.mod
-          cache-dependency-path: apps/cli/go.sum
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
 
       - name: Verify formatting (gofmt)
         run: |
@@ -48,7 +48,7 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: apps/cli
+        working-directory: cli
     steps:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
@@ -56,8 +56,8 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version-file: apps/cli/go.mod
-          cache-dependency-path: apps/cli/go.sum
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
 
       - name: Run tests
         run: go test -v -race ./...
@@ -74,19 +74,19 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version-file: apps/cli/go.mod
-          cache-dependency-path: apps/cli/go.sum
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
 
       - name: Build CLI binary
         run: |
-          mkdir -p bin
-          cd apps/cli
+          mkdir -p cli/.build
+          cd cli
           go build -ldflags="-s -w \
-            -X beep/internal/version.Version=$(../../scripts/resolve-version.sh) \
+            -X beep/internal/version.Version=$(../scripts/resolve-version.sh) \
             -X beep/internal/version.GitCommit=${{ github.sha }} \
             -X beep/internal/version.BuildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            -o ../../bin/beep .
+            -o .build/beep .
 
       - name: Verify CLI executable
         run: |
-          ./bin/beep version
+          ./cli/.build/beep version

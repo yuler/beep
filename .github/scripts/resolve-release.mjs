@@ -41,7 +41,7 @@ export function bumpSemver([maj, min, pat], kind) {
 
 export function isCliPath(file) {
   return (
-    file.startsWith("apps/cli/") ||
+    file.startsWith("cli/") ||
     file === ".goreleaser.yaml" ||
     file === ".github/workflows/cli-release.yml" ||
     file === "scripts/resolve-version.sh"
@@ -50,7 +50,7 @@ export function isCliPath(file) {
 
 export function isIosPath(file) {
   return (
-    file.startsWith("apps/ios/") ||
+    file.startsWith("ios/") ||
     file === "scripts/ios-lib.sh" ||
     file === "scripts/ios-xcodegen.sh" ||
     file === "scripts/resolve-ios-version.sh" ||
@@ -59,8 +59,12 @@ export function isIosPath(file) {
   );
 }
 
+export function isOmarchyPath(file) {
+  return file.startsWith("plugins/omarchy/");
+}
+
 export function isReleasePath(file) {
-  return isCliPath(file) || isIosPath(file);
+  return isCliPath(file) || isIosPath(file) || isOmarchyPath(file);
 }
 
 export function hasSkipRelease(subject) {
@@ -353,6 +357,7 @@ export function resolveReleasePlan({
 
   const cliChanged = changes.changedFiles.some(isCliPath);
   const iosChanged = changes.changedFiles.some(isIosPath);
+  const omarchyChanged = changes.changedFiles.some(isOmarchyPath);
   const stale = Boolean(resolvedMainTip && sha !== resolvedMainTip);
 
   const headTags = git(["tag", "--points-at", sha], cwd)
@@ -361,7 +366,7 @@ export function resolveReleasePlan({
     .filter((t) => parseSemver(t) !== null)
     .sort((a, b) => cmpSemver(parseSemver(b), parseSemver(a)));
 
-  if (!cliChanged && !iosChanged) {
+  if (!cliChanged && !iosChanged && !omarchyChanged) {
     return makeSkipPlan({
       sha,
       bump: changes.bump,
@@ -445,7 +450,7 @@ export function resolveReleasePlan({
     stale: false,
     sha,
     bump: changes.bump,
-    reason: `matched ${matchedFiles.slice(0, 5).join(", ")} (bump=${changes.bump}, cli=${cliChanged}, ios=${iosChanged}, latest=${cliChanged})`,
+    reason: `matched ${matchedFiles.slice(0, 5).join(", ")} (bump=${changes.bump}, cli=${cliChanged}, ios=${iosChanged}, omarchy=${omarchyChanged}, latest=${cliChanged})`,
   };
 }
 

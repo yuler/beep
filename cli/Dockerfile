@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 #
 # Build from monorepo root:
-#   docker build -f apps/cli/Dockerfile -t beep .
+#   docker build -f cli/Dockerfile -t beep .
 #
 
 ARG GO_VERSION=1.27
@@ -9,10 +9,10 @@ FROM docker.io/library/golang:${GO_VERSION}-alpine AS build
 
 WORKDIR /app
 
-COPY apps/cli/go.mod ./
+COPY cli/go.mod cli/go.sum ./
 RUN go mod download
 
-COPY apps/cli/ ./
+COPY cli/ ./
 
 ARG APP_VERSION=0.0.0
 ARG GIT_REVISION=unknown

@@ -33,9 +33,10 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+          cache-dependency-path: website/pnpm-lock.yaml
 
       - name: Install JS dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm --dir website install --frozen-lockfile
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -49,7 +50,7 @@ jobs:
           RUBOCOP_CACHE_ROOT: tmp/rubocop
         run: |
           set -euo pipefail
-          pnpm --filter web format:fix
+          pnpm --dir website format:fix
           (
             cd core
             bin/rubocop -A

@@ -47,9 +47,9 @@ function createRepo() {
 test("pure CLI push bumps patch, runs CLI only, and marks release latest", () => {
   const repo = createRepo();
   try {
-    const c0 = repo.commitFile("apps/cli/main.go", "package main\n", "init");
+    const c0 = repo.commitFile("cli/main.go", "package main\n", "init");
     repo.run("tag", "v0.3.4");
-    const c1 = repo.commitFile("apps/cli/main.go", "package main // fix\n", "🐛 [cli] Fix bug");
+    const c1 = repo.commitFile("cli/main.go", "package main // fix\n", "🐛 [cli] Fix bug");
 
     const plan = resolveReleasePlan({
       cwd: repo.dir,
@@ -77,9 +77,9 @@ test("pure CLI push bumps patch, runs CLI only, and marks release latest", () =>
 test("pure iOS push runs iOS only, skips CLI, and does not mark release latest", () => {
   const repo = createRepo();
   try {
-    const c0 = repo.commitFile("apps/ios/Beep/BeepApp.swift", "// v1\n", "init");
+    const c0 = repo.commitFile("ios/Beep/BeepApp.swift", "// v1\n", "init");
     repo.run("tag", "v0.3.4");
-    const c1 = repo.commitFile("apps/ios/Beep/BeepApp.swift", "// v2\n", "✨ [ios] Improve home");
+    const c1 = repo.commitFile("ios/Beep/BeepApp.swift", "// v2\n", "✨ [ios] Improve home");
 
     const plan = resolveReleasePlan({
       cwd: repo.dir,
@@ -94,6 +94,35 @@ test("pure iOS push runs iOS only, skips CLI, and does not mark release latest",
     assert.equal(plan.version, "0.3.5");
     assert.equal(plan.runCli, false);
     assert.equal(plan.runIos, true);
+    assert.equal(plan.makeLatest, false);
+    assert.equal(plan.stale, false);
+  } finally {
+    repo.cleanup();
+  }
+});
+
+test("pure Omarchy plugin push bumps patch, tags release, skips CLI/iOS, and does not mark latest", () => {
+  const repo = createRepo();
+  try {
+    const c0 = repo.commitFile("plugins/omarchy/manifest.json", '{"version":"0.3.4"}\n', "init");
+    repo.run("tag", "v0.3.4");
+    const c1 = repo.commitFile("plugins/omarchy/Panel.qml", "// updated\n", "✨ [omarchy] Update panel");
+
+    const plan = resolveReleasePlan({
+      cwd: repo.dir,
+      eventName: "push",
+      refType: "branch",
+      refName: "main",
+      beforeSha: c0,
+      targetSha: c1,
+      mainTip: c1,
+    });
+    assert.equal(plan.skip, false);
+    assert.equal(plan.version, "0.3.5");
+    assert.equal(plan.tag, "v0.3.5");
+    assert.equal(plan.createTag, true);
+    assert.equal(plan.runCli, false);
+    assert.equal(plan.runIos, false);
     assert.equal(plan.makeLatest, false);
     assert.equal(plan.stale, false);
   } finally {
@@ -129,7 +158,7 @@ test("shared resolve-version.sh change triggers both CLI and iOS and marks lates
 test("docs, core, and release plumbing edits skip auto release", () => {
   const repo = createRepo();
   try {
-    const c0 = repo.commitFile("apps/cli/main.go", "package main\n", "init");
+    const c0 = repo.commitFile("cli/main.go", "package main\n", "init");
     repo.run("tag", "v0.3.4");
     repo.commitFile("README.md", "# Beep\n", "📝 Update README");
     repo.commitFile("docs/notes.md", "# notes\n", "📝 Add docs note");
@@ -155,8 +184,8 @@ test("docs, core, and release plumbing edits skip auto release", () => {
 test("push fails closed when before SHA is empty, all zeros, or unknown commit", () => {
   const repo = createRepo();
   try {
-    const c0 = repo.commitFile("apps/cli/main.go", "v1\n", "init");
-    const c1 = repo.commitFile("apps/cli/main.go", "v2\n", "fix");
+    const c0 = repo.commitFile("cli/main.go", "v1\n", "init");
+    const c1 = repo.commitFile("cli/main.go", "v2\n", "fix");
 
     for (const badBefore of ["", ZERO_SHA, "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"]) {
       assert.throws(
@@ -193,10 +222,10 @@ test("push fails closed when before SHA is empty, all zeros, or unknown commit",
 test("auto release honors [major] > [minor] > patch across before..sha and [skip release] on HEAD", () => {
   const repo = createRepo();
   try {
-    const c0 = repo.commitFile("apps/cli/main.go", "v1\n", "init");
+    const c0 = repo.commitFile("cli/main.go", "v1\n", "init");
     repo.run("tag", "v0.3.4");
-    repo.commitFile("apps/cli/main.go", "v2\n", "✨ [cli] New feature [minor]");
-    repo.commitFile("apps/ios/Beep/BeepApp.swift", "v2\n", "💥 [ios] Breaking change [major]");
+    repo.commitFile("cli/main.go", "v2\n", "✨ [cli] New feature [minor]");
+    repo.commitFile("ios/Beep/BeepApp.swift", "v2\n", "💥 [ios] Breaking change [major]");
     const c3 = repo.commitFile("README.md", "docs\n", "📝 Update docs");
 
     const plan = resolveReleasePlan({
@@ -215,7 +244,7 @@ test("auto release honors [major] > [minor] > patch across before..sha and [skip
     assert.equal(plan.runIos, true);
     assert.equal(plan.makeLatest, true);
 
-    const c4 = repo.commitFile("apps/cli/main.go", "v3\n", "🔧 Chore [skip release]");
+    const c4 = repo.commitFile("cli/main.go", "v3\n", "🔧 Chore [skip release]");
     const skipped = resolveReleasePlan({
       cwd: repo.dir,
       eventName: "push",
@@ -234,9 +263,9 @@ test("auto release honors [major] > [minor] > patch across before..sha and [skip
 test("stale push without iOS scope is skipped and never updates latest", () => {
   const repo = createRepo();
   try {
-    const c0 = repo.commitFile("apps/cli/main.go", "v1\n", "init");
+    const c0 = repo.commitFile("cli/main.go", "v1\n", "init");
     repo.run("tag", "v0.3.4");
-    const c1 = repo.commitFile("apps/cli/main.go", "v2\n", "🐛 [cli] Old CLI fix");
+    const c1 = repo.commitFile("cli/main.go", "v2\n", "🐛 [cli] Old CLI fix");
     const c2 = repo.commitFile("README.md", "docs\n", "📝 Newer commit on main");
 
     const plan = resolveReleasePlan({
@@ -261,11 +290,11 @@ test("stale push without iOS scope is skipped and never updates latest", () => {
 test("stale push with iOS scope disables CLI and latest, allowing iOS-only upload", () => {
   const repo = createRepo();
   try {
-    const c0 = repo.commitFile("apps/cli/main.go", "v1\n", "init");
+    const c0 = repo.commitFile("cli/main.go", "v1\n", "init");
     repo.run("tag", "v0.3.4");
-    repo.commitFile("apps/cli/main.go", "v2\n", "✨ [cli] Feature");
-    const c1 = repo.commitFile("apps/ios/Beep/BeepApp.swift", "v2\n", "✨ [ios] Feature");
-    const c2 = repo.commitFile("apps/cli/main.go", "v3\n", "✨ [cli] Newer main commit");
+    repo.commitFile("cli/main.go", "v2\n", "✨ [cli] Feature");
+    const c1 = repo.commitFile("ios/Beep/BeepApp.swift", "v2\n", "✨ [ios] Feature");
+    const c2 = repo.commitFile("cli/main.go", "v3\n", "✨ [cli] Newer main commit");
     repo.run("tag", "v0.3.6", c2);
 
     // Case A: stale untagged commit with iOS scope
@@ -318,7 +347,7 @@ test("reserveReleaseTag handles parallel race by bumping patch and retrying", ()
     repoA.run("remote", "add", "origin", bareDir);
     repoB.run("remote", "add", "origin", bareDir);
 
-    const c0 = repoA.commitFile("apps/cli/main.go", "v1\n", "init");
+    const c0 = repoA.commitFile("cli/main.go", "v1\n", "init");
     repoA.run("push", "-u", "origin", "main");
     repoA.run("tag", "v0.3.4", c0);
     repoA.run("push", "origin", "refs/tags/v0.3.4");
@@ -328,13 +357,13 @@ test("reserveReleaseTag handles parallel race by bumping patch and retrying", ()
     repoB.run("checkout", "-B", "main", "origin/main");
     repoB.run("fetch", "origin", "--tags");
 
-    const cA = repoA.commitFile("apps/cli/main.go", "v2\n", "commit A");
+    const cA = repoA.commitFile("cli/main.go", "v2\n", "commit A");
     repoA.run("push", "origin", "main");
     const resA = reserveReleaseTag({ cwd: repoA.dir, tag: "v0.3.5", sha: cA });
     assert.deepEqual(resA, { tag: "v0.3.5", version: "0.3.5", created: true });
 
     // repoB still thinks v0.3.5 is free and tries to reserve it for a different commit
-    const cB = repoB.commitFile("apps/ios/Beep/BeepApp.swift", "v2\n", "commit B");
+    const cB = repoB.commitFile("ios/Beep/BeepApp.swift", "v2\n", "commit B");
     const resB = reserveReleaseTag({ cwd: repoB.dir, tag: "v0.3.5", sha: cB });
     assert.deepEqual(resB, { tag: "v0.3.6", version: "0.3.6", created: true });
 
@@ -351,9 +380,9 @@ test("reserveReleaseTag handles parallel race by bumping patch and retrying", ()
 test("manual workflow_dispatch protects releases/latest on stale refs and lower explicit versions", () => {
   const repo = createRepo();
   try {
-    const c0 = repo.commitFile("apps/cli/main.go", "v1\n", "init");
+    const c0 = repo.commitFile("cli/main.go", "v1\n", "init");
     repo.run("tag", "v0.3.4");
-    const c1 = repo.commitFile("apps/cli/main.go", "v2\n", "newer");
+    const c1 = repo.commitFile("cli/main.go", "v2\n", "newer");
 
     const minorPlan = resolveReleasePlan({
       cwd: repo.dir,
@@ -401,7 +430,7 @@ test("manual workflow_dispatch protects releases/latest on stale refs and lower 
 test("manual tag push sets makeLatest only when tag >= highest semver tag", () => {
   const repo = createRepo();
   try {
-    repo.commitFile("apps/cli/main.go", "v1\n", "init");
+    repo.commitFile("cli/main.go", "v1\n", "init");
     repo.run("tag", "v0.5.0");
     repo.run("tag", "v0.4.0");
 
