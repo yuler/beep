@@ -1,5 +1,5 @@
 {
-  "name": "web",
+  "name": "website",
   "private": true,
   "type": "module",
   "imports": {
@@ -10,7 +10,7 @@
     "build": "vite build",
     "start": "node .output/server/index.mjs",
     "preview": "vite preview",
-    "locale:compile": "paraglide-js compile --project ../../project.inlang --outdir ./src/locale/paraglide --strategy url cookie baseLocale --emit-ts-declarations --is-server 'import.meta.env?.SSR === true'",
+    "locale:compile": "paraglide-js compile --project ../project.inlang --outdir ./src/locale/paraglide --strategy url cookie baseLocale --emit-ts-declarations --is-server 'import.meta.env?.SSR === true'",
     "format": "biome format",
     "format:fix": "biome check --write",
     "lint": "biome lint",
@@ -50,5 +50,12 @@
     "shadcn": "^4.24.1",
     "typescript": "^6.0.2",
     "vite": "^8.4.2"
+  },
+  "packageManager": "pnpm@10.14.0",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "lightningcss"
+    ]
   }
 }
