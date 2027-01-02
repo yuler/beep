@@ -1,26 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Colorized logging helpers that use gum when available, otherwise plain echo.
-log()   { gum style --foreground 212 "✦ $*"; }
-ok()    { gum style --foreground 78  "✔ $*"; }
-warn()  { gum style --foreground 227 "⚠ $*"; }
-step()  { gum style --foreground 99  "▶ $*"; }
-
-if ! command -v gum >/dev/null 2>&1; then
-  warn "gum not found; falling back to plain output"
-  log()  { echo "✦ $*"; }
-  ok()   { echo "✔ $*"; }
-  warn() { echo "⚠ $*"; }
-  step() { echo "▶ $*"; }
-fi
-
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/lib/ui.sh
+source "$ROOT_DIR/scripts/lib/ui.sh"
+
 cd "$ROOT_DIR"
 
 LOG_LABEL="core: logs & tmp (rails log:clear tmp:clear)"
 DB_LABEL="core: storage (rm core/storage/*.sqlite3)"
-NODE_LABEL="core: node_modules (rm node_modules)"
+NODE_LABEL="website: node_modules (rm website/node_modules)"
 ENV_LABEL="root: .env (rm .env)"
 FE_LABEL="core: frontend build (propshaft assets)"
 ALL_LABEL="All of the above"
@@ -36,46 +25,46 @@ choices=$(gum choose --no-limit \
   "$FE_LABEL")
 
 if [ -z "$choices" ]; then
-  ok "Nothing selected. Aborted."
+  ui_ok "Nothing selected. Aborted."
   exit 0
 fi
 
 if ! gum confirm "This will remove the selected items. Continue?"; then
-  ok "Aborted."
+  ui_ok "Aborted."
   exit 0
 fi
 
 clean_logs() {
-  step "Clearing Rails logs and tmp"
+  ui_step "Clearing Rails logs and tmp"
   (cd core && ./bin/rails log:clear tmp:clear 2>/dev/null) || rm -rf core/log/* core/tmp/*
-  ok "Rails logs & tmp cleared"
+  ui_ok "Rails logs & tmp cleared"
 }
 
 clean_storage() {
-  step "Removing SQLite databases"
+  ui_step "Removing SQLite databases"
   rm -f core/storage/*.sqlite3 core/storage/*.sqlite3-shm core/storage/*.sqlite3-wal
-  ok "Storage cleared"
+  ui_ok "Storage cleared"
 }
 
 clean_node() {
-  step "Removing node_modules"
-  rm -rf node_modules core/node_modules apps/*/node_modules packages/*/node_modules
-  ok "node_modules removed"
+  ui_step "Removing website/node_modules"
+  rm -rf website/node_modules node_modules core/node_modules
+  ui_ok "node_modules removed"
 }
 
 clean_env() {
-  step "Removing local .env files"
+  ui_step "Removing local .env files"
   rm -f .env
-  ok ".env removed"
+  ui_ok ".env removed"
 }
 
 clean_frontend() {
-  step "Removing Rails frontend build output"
+  ui_step "Removing Rails frontend build output"
   rm -rf core/app/assets/builds/application.css \
          core/app/assets/builds/.manifest.json \
          core/public/assets \
          core/tmp/cache/assets
-  ok "Rails frontend build output cleared"
+  ui_ok "Rails frontend build output cleared"
 }
 
 while IFS= read -r line; do
@@ -90,4 +79,4 @@ while IFS= read -r line; do
   esac
 done <<< "$choices"
 
-ok "Clean complete!"
+ui_ok "Clean complete!"

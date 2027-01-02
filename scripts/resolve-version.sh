@@ -3,8 +3,7 @@
 # Priority:
 #   1. BEEP_VERSION environment variable (explicit CI/build override)
 #   2. Highest vX.Y.Z Git tag in the repository
-#   3. Repo-root VERSION file (legacy fallback for Docker/local)
-#   4. Fallback "0.0.0"
+#   3. Fallback "0.0.0"
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -35,14 +34,6 @@ if command -v git >/dev/null 2>&1 && git -C "$ROOT" rev-parse --git-dir >/dev/nu
   )"
   if [[ -n "$tag" ]]; then
     printf '%s\n' "${tag#v}"
-    exit 0
-  fi
-fi
-
-if [[ -f "$ROOT/VERSION" ]]; then
-  candidate="$(clean_version "$(cat "$ROOT/VERSION")")"
-  if [[ "$candidate" =~ $SEMVER_REGEX ]]; then
-    printf '%s\n' "$candidate"
     exit 0
   fi
 fi
