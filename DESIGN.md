@@ -1,11 +1,11 @@
 # Theme
 
-> Beep 页面映射：`/`（介绍首页）、`/sign`（邮箱魔法链接与验证码登录）、`/device/*`（CLI / Channel / Runner 设备授权）、`/$account_slug`（控制台概览）、`/$account_slug/beeps`（任务监控）、`/$account_slug/beepers`（探测探针）、`/$account_slug/runners`（执行器）、`/$account_slug/settings`（通用 / 通知渠道），以及 Rails 服务端视图（`/session/*`、`/join/:code`、`/my/accounts` 等）。顶栏左边 SVG 铃铛 Logo（`LogoMark`）+ `Beep`，右边按登录态与当前区域组织。
+> Beep 页面映射：`/`（介绍首页）、`/sign`（邮箱魔法链接与验证码登录）、`/privacy` / `/terms` / `/support`（隐私、条款、支持）、`/device/*`（CLI / Channel / Runner 设备授权）、`/$account_slug`（控制台概览）、`/$account_slug/beeps`（任务监控）、`/$account_slug/beepers`（探测探针）、`/$account_slug/runners`（执行器）、`/$account_slug/settings`（通用 / 通知渠道），以及 Rails 服务端视图（`/session/*`、`/join/:code`、`/my/accounts` 等）。顶栏左边 SVG 铃铛 Logo（`LogoMark`）+ `Beep`，右边按登录态与当前区域组织。
 
 界面采用移动端优先（Mobile First），遵循 **Vercel + Linear 现代克制风格**：微分层表面、低对比细描边、柔和圆角梯度、无直角硬边框、网页端**不使用** iOS Liquid Glass 毛玻璃效果。支持中英双语（保留 `LocaleSwitcher`）。颜色、字号和组件的名字用英文。
 
 **圆角规范**：采用清晰的柔和圆角梯度，不再使用 0px/2px/4px 硬直角：
-- **容器与浮层（`12px` / `rounded-xl`）**：卡片（`Card`）、面板（`Panel`）、数据表格外框（`DataTable`）、弹窗（`Dialog` / `AlertDialog`）、下拉菜单与浮层（`DropdownMenu` / `SelectContent` / `Popover`）、浏览器演示外框（`HeroBrowser`）；手机端底部抽屉（`Drawer`）顶部采用 `16px` 圆角（`rounded-t-2xl`）。
+- **容器与浮层（`12px` / `rounded-xl`）**：卡片（`Card`）、面板（`Panel`）、数据表格外框（`DataTable`）、弹窗（`Dialog` / `AlertDialog`）、下拉菜单与浮层（`DropdownMenu` / `SelectContent` / `Popover`）；手机端底部抽屉（`Drawer`）顶部采用 `16px` 圆角（`rounded-t-2xl`）。
 - **基础控件（`8px` / `rounded-lg`）**：按钮（`Button`）、输入框（`Input` / `TextField`）、选择器触发器（`SelectTrigger`）、OTP 验证码格（`OtpField`）、代码块（`CodeBox`）、提示条（`Notice`）与图标按钮。复选框（`Checkbox`）为 `4px`（`rounded`）。
 - **分段控制器（`Segmented`）**：外槽 `10px`（`rounded-[10px]`），内浮起滑块 `7px`（`rounded-[7px]`）配极轻阴影。
 - **胶囊与正圆（`999px` / `rounded-full`）**：状态胶囊（`StatusPill` / `Badge`）、筛选 Chip、头像（`Avatar`）、开关（`Switch`）、状态指示点（`StatusDot`）与进度条。
@@ -133,11 +133,13 @@ Linear 风格分段控制器：外槽 `wash` 底 + `1px line` 边框 + `10px` �
 - 手机端（`<768px`）：自动折叠为包在 `12px` 圆角 `Card` 内的多行卡片列表，零横向滚动。
 - 桌面端（`≥768px`）：数据表格包在 `12px` 圆角 `Card`（`overflow-hidden`）内，**去掉竖向网格线**，表头采用浅灰底（`wash` 混合 `surface`），行间仅保留 `1px line` 横向分隔。
 
-### `Homepage Story Illustrations`
+### `Homepage`
 
-首页保留真实站点（`https://beep.yuler.cc` 与 `https://yuler.dev`）的「`site-uptime` 探针异常告警与恢复（4 幕）」与「自然语言准时提醒（2 幕）」两组叙事插画：
-- 采用 `1.5px` 单色线稿（`currentColor` 跟随 `ink` / `gray`）+ 柔和圆角卡片构件，自动适配深浅主题。
-- 仅在叙事关键节点点缀 `danger`（宕机/告警）、`warning`（延迟/即将到期）、`success`（恢复/准时送达）。
+首页顺序：Hero → Features → 用户评价 → FAQ → 下载区（`#download`）→ Footer。桌面端以左右两栏为主，手机端收为单栏，Footer 链接保持两列。
+- **CTA**：iPhone 主按钮为 TestFlight，桌面端主按钮为网页版、次按钮弹出二维码，Android 只显示网页版。
+- **Hero 演示**：网页输入一句提醒 → iPhone 锁屏通知 → App 通知列表，用代码绘制，跟随深浅主题与语言；离开视口时暂停，并提供暂停按钮。手机外框（`PhoneFrame`）圆角 `44px`，是圆角规范的例外。
+- **Features 插画**：自然语言解析与探针告警两张 `1.5px` 单色线稿，仅在关键节点点缀 `danger` / `warning` / `success`；App 一栏用通知快捷操作示意。
+- **二维码**：始终白底黑码，不随主题反色。
 
 ## Layout
 

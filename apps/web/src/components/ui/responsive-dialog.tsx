@@ -83,34 +83,58 @@ function ResponsiveDialog({
 	);
 }
 
+/** Vaul has no `render` prop, so pass the element through its `asChild` slot. */
+function renderAsChild(render: unknown, children: React.ReactNode) {
+	if (!React.isValidElement(render)) return children;
+	return children === undefined
+		? render
+		: React.cloneElement(render, undefined, children);
+}
+
 function ResponsiveDialogTrigger({
 	children,
+	render,
 	...props
 }: React.ComponentProps<typeof DialogTrigger>) {
 	const isMobile = useResponsiveDialogIsMobile();
 	if (isMobile) {
 		return (
-			<DrawerTrigger {...(props as React.ComponentProps<typeof DrawerTrigger>)}>
-				{children}
+			<DrawerTrigger
+				asChild={React.isValidElement(render)}
+				{...(props as React.ComponentProps<typeof DrawerTrigger>)}
+			>
+				{renderAsChild(render, children)}
 			</DrawerTrigger>
 		);
 	}
-	return <DialogTrigger {...props}>{children}</DialogTrigger>;
+	return (
+		<DialogTrigger render={render} {...props}>
+			{children}
+		</DialogTrigger>
+	);
 }
 
 function ResponsiveDialogClose({
 	children,
+	render,
 	...props
 }: React.ComponentProps<typeof DialogClose>) {
 	const isMobile = useResponsiveDialogIsMobile();
 	if (isMobile) {
 		return (
-			<DrawerClose {...(props as React.ComponentProps<typeof DrawerClose>)}>
-				{children}
+			<DrawerClose
+				asChild={React.isValidElement(render)}
+				{...(props as React.ComponentProps<typeof DrawerClose>)}
+			>
+				{renderAsChild(render, children)}
 			</DrawerClose>
 		);
 	}
-	return <DialogClose {...props}>{children}</DialogClose>;
+	return (
+		<DialogClose render={render} {...props}>
+			{children}
+		</DialogClose>
+	);
 }
 
 const contentShellClass =

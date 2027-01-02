@@ -15,7 +15,10 @@ import { Route as AccountsRouteImport } from './routes/accounts'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as DevRouteImport } from './routes/dev'
 import { Route as MyRouteImport } from './routes/my'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SignRouteImport } from './routes/sign'
+import { Route as SupportRouteImport } from './routes/support'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as Account_slugIndexRouteImport } from './routes/$account_slug/index'
 import { Route as Account_slugBeepersRouteImport } from './routes/$account_slug/beepers'
 import { Route as Account_slugBeepsRouteImport } from './routes/$account_slug/beeps'
@@ -73,9 +76,24 @@ const MyRoute = MyRouteImport.update({
   path: '/my',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignRoute = SignRouteImport.update({
   id: '/sign',
   path: '/sign',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Account_slugIndexRoute = Account_slugIndexRouteImport.update({
@@ -226,7 +244,10 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/dev': typeof DevRouteWithChildren
   '/my': typeof MyRouteWithChildren
+  '/privacy': typeof PrivacyRoute
   '/sign': typeof SignRouteWithChildren
+  '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
   '/$account_slug/beepers': typeof Account_slugBeepersRoute
   '/$account_slug/beeps': typeof Account_slugBeepsRoute
   '/$account_slug/runners': typeof Account_slugRunnersRoute
@@ -260,6 +281,9 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRouteWithChildren
   '/dev': typeof DevRouteWithChildren
   '/my': typeof MyRouteWithChildren
+  '/privacy': typeof PrivacyRoute
+  '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
   '/$account_slug/beepers': typeof Account_slugBeepersRoute
   '/$account_slug/beeps': typeof Account_slugBeepsRoute
   '/$account_slug/runners': typeof Account_slugRunnersRoute
@@ -294,7 +318,10 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/dev': typeof DevRouteWithChildren
   '/my': typeof MyRouteWithChildren
+  '/privacy': typeof PrivacyRoute
   '/sign': typeof SignRouteWithChildren
+  '/support': typeof SupportRoute
+  '/terms': typeof TermsRoute
   '/$account_slug/beepers': typeof Account_slugBeepersRoute
   '/$account_slug/beeps': typeof Account_slugBeepsRoute
   '/$account_slug/runners': typeof Account_slugRunnersRoute
@@ -331,7 +358,10 @@ export interface FileRouteTypes {
     | '/admin'
     | '/dev'
     | '/my'
+    | '/privacy'
     | '/sign'
+    | '/support'
+    | '/terms'
     | '/$account_slug/beepers'
     | '/$account_slug/beeps'
     | '/$account_slug/runners'
@@ -365,6 +395,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/dev'
     | '/my'
+    | '/privacy'
+    | '/support'
+    | '/terms'
     | '/$account_slug/beepers'
     | '/$account_slug/beeps'
     | '/$account_slug/runners'
@@ -398,7 +431,10 @@ export interface FileRouteTypes {
     | '/admin'
     | '/dev'
     | '/my'
+    | '/privacy'
     | '/sign'
+    | '/support'
+    | '/terms'
     | '/$account_slug/beepers'
     | '/$account_slug/beeps'
     | '/$account_slug/runners'
@@ -434,7 +470,10 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   DevRoute: typeof DevRouteWithChildren
   MyRoute: typeof MyRouteWithChildren
+  PrivacyRoute: typeof PrivacyRoute
   SignRoute: typeof SignRouteWithChildren
+  SupportRoute: typeof SupportRoute
+  TermsRoute: typeof TermsRoute
   DeviceChannelRoute: typeof DeviceChannelRoute
   DeviceCliRoute: typeof DeviceCliRoute
   DeviceRunnerRoute: typeof DeviceRunnerRoute
@@ -484,11 +523,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sign': {
       id: '/sign'
       path: '/sign'
       fullPath: '/sign'
       preLoaderRoute: typeof SignRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$account_slug/': {
@@ -783,7 +843,10 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   DevRoute: DevRouteWithChildren,
   MyRoute: MyRouteWithChildren,
+  PrivacyRoute: PrivacyRoute,
   SignRoute: SignRouteWithChildren,
+  SupportRoute: SupportRoute,
+  TermsRoute: TermsRoute,
   DeviceChannelRoute: DeviceChannelRoute,
   DeviceCliRoute: DeviceCliRoute,
   DeviceRunnerRoute: DeviceRunnerRoute,
