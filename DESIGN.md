@@ -110,7 +110,7 @@
 
 ### `OtpField`
 
-6 个独立等宽 `8px` 圆角方格（高 `44px`），`1px line-strong` 边框，底色 `surface`。已填格微灰底（`wash`）+ `gray` 边框，当前聚焦格 `1px ink` 边框 + `3px` 柔和外光晕。底层为透明真实输入框覆盖，自动填充、粘贴、退格走原生行为，填满 6 位自动提交；出错时边框与光晕变 `danger`。`apps/web` 与 `core` Rails 视图保持 1:1 一致。
+6 个独立等宽 `8px` 圆角方格（高 `44px`），`1px line-strong` 边框，底色 `surface`。已填格微灰底（`wash`）+ `gray` 边框，当前聚焦格 `1px ink` 边框 + `3px` 柔和外光晕。底层为透明真实输入框覆盖，自动填充、粘贴、退格走原生行为，填满 6 位自动提交；出错时边框与光晕变 `danger`。`website` 与 `core` Rails 视图保持 1:1 一致。
 
 ### `Segmented`
 

@@ -157,7 +157,7 @@ esac
 
 ## 7. iOS Channel (`kind=ios`)
 
-Native SwiftUI client in [`apps/ios/`](../../apps/ios/) (“Beep Up”). Delivery uses APNs token authentication (`.p8`), not pull/long-poll.
+Native SwiftUI client in [`ios/`](../../ios/) (“Beep Up”). Delivery uses APNs token authentication (`.p8`), not pull/long-poll.
 
 1. App requests device authorization: `POST /api/v1/channels/ios/authorizations`.
 2. User approves on the existing web device page (`/device/channel?code=…`) — the authorization row stores `kind=ios`, so approval creates an iOS Channel.

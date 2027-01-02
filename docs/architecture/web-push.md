@@ -1,6 +1,6 @@
 # Web Push
 
-Spans `core` (VAPID, subscriptions, send) and `apps/web` (service worker, permission, settings). The service worker **must** live on the **web origin**. Core only stores subscriptions and POSTs to FCM / Mozilla / Apple / WNS.
+Spans `core` (VAPID, subscriptions, send) and `website` (service worker, permission, settings). The service worker **must** live on the **web origin**. Core only stores subscriptions and POSTs to FCM / Mozilla / Apple / WNS.
 
 Send path follows [Campfire](https://github.com/basecamp/once-campfire) / [Fizzy](https://github.com/basecamp/fizzy) (`web-push` + pool). Subscribe path must stay split: do not serve the worker from Rails `GET /service-worker`.
 
@@ -8,7 +8,7 @@ Terms: [`TERMS.md`](../TERMS.md). A browser subscription is one Web Push Channel
 
 ```mermaid
 flowchart TD
-  subgraph web [apps/web origin]
+  subgraph web [website origin]
     Page[Settings / PushManager]
     SW[Service Worker]
     Notify[showNotification]
@@ -40,7 +40,7 @@ Chromium web push (Chrome / Edge / Opera) subscribes through Google's FCM (`fcm.
 
 | Layer      | Does                                                                       | Does not                    |
 | ---------- | -------------------------------------------------------------------------- | --------------------------- |
-| `apps/web` | SW, permission, `subscribe`, settings, open web URL on notification click  | Hold the VAPID private key  |
+| `website`  | SW, permission, `subscribe`, settings, open web URL on notification click  | Hold the VAPID private key  |
 | `core`     | VAPID, CRUD, endpoint checks, send, expire rows, write `beep_runs.result`  | Host the user-facing SW     |
 
 A Beep targets Web Push Channel IDs. One browser subscription is one Channel row. Several browsers for one user are several Channels.
@@ -56,7 +56,7 @@ Subscribe is done. Due `once` beeps push via `BeepPollerJob` (every 10s) → `be
 - Create: HTTPS + host allowlist (FCM / Mozilla / Apple / WNS). No DNS on create (SQLite write lock)
 - `SsrfProtection#resolved_endpoint_ip` exists; send does not pin IP yet
 - API (jbuilder): `GET/POST/DELETE /api/v1/:slug/push_subscriptions`, `POST .../:id/test` (410 deletes that row)
-- `apps/web`: unhashed `/service-worker.js`, settings, UA-based Tips, Web Push Channel list and remove
+- `website`: unhashed `/service-worker.js`, settings, UA-based Tips, Web Push Channel list and remove
 - Due fire payload:
 
 ```json

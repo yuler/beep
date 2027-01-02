@@ -5,12 +5,10 @@ UI copy uses [Paraglide JS](https://inlang.com/m/gerre34r/library-inlang-paragli
 ```mermaid
 flowchart TD
   Inlang["project.inlang/messages"]
-  Web["apps/web"]
-  Admin["apps/admin (future)"]
-  Core["core (optional)"]
+  Website["website"]
+  Core["core"]
 
-  Inlang -->|paraglide compile| Web
-  Inlang -->|paraglide compile| Admin
+  Inlang -->|paraglide compile| Website
   Inlang -->|read JSON| Core
 ```
 
@@ -20,7 +18,7 @@ flowchart TD
 | -------- | -------------------------------------------------------------------- |
 | **Source** | `project.inlang/` — message JSON and locale settings; edit copy here |
 | **Runtime** | Per-app Paraglide output — typed `m.*()` functions; generated, gitignored |
-| **Tooling** | `pnpm locale:sort` / `locale:check` — key order and en/zh parity   |
+| **Tooling** | `mise run locale:sort` / `locale:check` — key order and en/zh parity       |
 
 Paraglide strategy, URL prefixing, SSR middleware, and cookie handling are **app-owned**. Do not share compiled output across apps in `packages/`.
 
@@ -55,12 +53,12 @@ Use `{param}` for interpolation. Some values are JSON-encoded strings (e.g. list
 
 **Switch language** — update locale via Paraglide runtime and navigate to the localized URL; do not maintain a parallel React i18n context.
 
-Dev and production builds compile messages through the Paraglide Vite plugin; manual `pnpm locale:compile` is only for one-off checks outside Vite.
+Dev and production builds compile messages through the Paraglide Vite plugin; manual `mise run locale:compile` is only for one-off checks outside Vite.
 
 ## Workflow
 
 1. Add the key to **both** `en.json` and `zh.json`.
-2. `pnpm locale:sort` then `pnpm locale:check`.
+2. `mise run locale:sort` then `mise run locale:check`.
 3. Use `m.your_key()` in the app (restart dev or compile if needed).
 
 ## New frontend apps

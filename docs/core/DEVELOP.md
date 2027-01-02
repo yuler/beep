@@ -36,7 +36,7 @@ Development is **host-locked**: [`config/environments/development.rb`](../../cor
 
 ### Local CORS (development only)
 
-`apps/web` and Core run on different origins locally (`web.*` vs `core.*`, or `localhost:3000` vs `localhost:3001`). Browser `fetch` to `/api/v1` needs CORS.
+`website` and Core run on different origins locally (`web.*` vs `core.*`, or `localhost:3000` vs `localhost:3001`). Browser `fetch` to `/api/v1` needs CORS.
 
 [`config/initializers/development_cors.rb`](../../core/config/initializers/development_cors.rb) registers `DevelopmentCors` **only when `Rails.env.development?`**. Test and production do not load it.
 
@@ -114,7 +114,7 @@ Passwordless magic-link authentication:
 - Sessions managed via signed `session_id` cookies (browser) and optional Bearer tokens (mobile/CLI)
 - Board-level access control via `Access` records
 
-**Browser apps (`apps/web`)** call `/api/v1` with `credentials: "include"` and rely on the HttpOnly `session_id` cookie (no bearer token in localStorage). After magic-link verify, Core sets the session cookie; the JSON body still includes `session_token` for non-browser clients (mobile/CLI).
+**Browser apps (`website`)** call `/api/v1` with `credentials: "include"` and rely on the HttpOnly `session_id` cookie (no bearer token in localStorage). After magic-link verify, Core sets the session cookie; the JSON body still includes `session_token` for non-browser clients (mobile/CLI).
 
 | Deployment | `VITE_CORE_URL`                  | `SESSION_COOKIE_DOMAIN`  | API access                                         |
 | ---------- | -------------------------------- | ------------------------ | -------------------------------------------------- |
@@ -123,7 +123,7 @@ Passwordless magic-link authentication:
 
 `SESSION_COOKIE_DOMAIN` is shared by Rails `_beep_session`, `session_id`, and pending-auth cookies. `VITE_CORE_URL` can interpolate `${CORE_PORT}`. Session cookies use `SameSite=Lax`. CSRF uses Rails 8.2 `protect_from_forgery using: :header_only` (`Sec-Fetch-Site` from the browser); JSON API clients without that header (curl, native apps) are allowed via [`RequestForgeryProtection`](../../core/app/controllers/concerns/request_forgery_protection.rb). Local CORS for the web ↔ core split is documented under [Local CORS](#local-cors-development-only).
 
-During SSR, apps/web forwards the document request's cookie header server-side (`serverCookieHeader` in `apps/web/src/lib/api/client.ts`), so root `beforeLoad` resolves `me` from `/api/v1/me` with the same session the browser holds — in Mode A the parent-domain cookie also matches `web.*`, in Mode B the host-only cookie is sent to the web host itself. No client-side resume is needed; the header auth button reflects the session from the first paint.
+During SSR, `website` forwards the document request's cookie header server-side (`serverCookieHeader` in `website/src/lib/api/client.ts`), so root `beforeLoad` resolves `me` from `/api/v1/me` with the same session the browser holds — in Mode A the parent-domain cookie also matches `web.*`, in Mode B the host-only cookie is sent to the web host itself. No client-side resume is needed; the header auth button reflects the session from the first paint.
 
 ### Core Domain Models
 
@@ -158,7 +158,7 @@ Database-backed job queue (no Redis):
 - Development and production use `:solid_queue` with a dedicated `queue` DB (`storage/*_queue.sqlite3`)
 - Locally set `SOLID_QUEUE_IN_PUMA=true` (see root `.env.example`) so the supervisor runs inside Puma
 - Jobs automatically capture/restore `Current.account`
-- Mission Control::Jobs for monitoring; apps/web staff pages at `/admin/jobs` and `/admin/stats`
+- Mission Control::Jobs for monitoring; `website` staff pages at `/admin/jobs` and `/admin/stats`
 
 Key recurring tasks (via [`config/recurring.yml`](../../core/config/recurring.yml)):
 
