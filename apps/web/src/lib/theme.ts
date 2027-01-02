@@ -16,7 +16,7 @@ export function getStoredTheme(): ThemePreference {
 	if (value === "light" || value === "dark" || value === "system") {
 		return value;
 	}
-	return "dark";
+	return document.documentElement.dataset.theme === "light" ? "light" : "dark";
 }
 
 function getSystemTheme(): Theme {

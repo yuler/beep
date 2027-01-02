@@ -28,10 +28,12 @@ import { m } from "@/locale/paraglide/messages";
 
 export function BeepQuickCreate({
 	slug,
+	initialPrompt,
 	onCreated,
-	defaultChannels = [],
+	defaultChannels,
 }: {
 	slug: string;
+	initialPrompt?: string;
 	onCreated: () => Promise<void> | void;
 	defaultChannels?: NotificationChannel[];
 }) {
@@ -72,6 +74,7 @@ export function BeepQuickCreate({
 		slug,
 		defaultChannels,
 		onCreated,
+		initialPrompt,
 		resetOnSuccess: true,
 	});
 

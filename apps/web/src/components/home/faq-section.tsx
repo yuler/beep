@@ -24,6 +24,7 @@ const faqs = [
 		q: m.marketing_faq_q5,
 		a: m.marketing_faq_a5,
 	},
+	{ q: m.marketing_faq_q6, a: m.marketing_faq_a6 },
 ] as const;
 
 export function FaqSection() {
@@ -34,7 +35,10 @@ export function FaqSection() {
 	}
 
 	return (
-		<section className="border-t border-line bg-ground py-16 md:py-24 text-ink">
+		<section
+			id="faq"
+			className="border-t border-line bg-ground py-16 md:py-24 text-ink"
+		>
 			<div className="mx-auto max-w-3xl px-4 md:px-6 lg:px-8">
 				{/* Section Heading */}
 				<div className="mx-auto max-w-2xl text-center">
